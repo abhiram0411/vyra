@@ -101,3 +101,7 @@ The account dialog now uses the session's last sign-in time as a display hint. F
 The production-client test in scripts/check-github.mjs simulates an hour-old sign-in, dialog cancellation, GitHub return, a server rejection, another fresh confirmation, a 503 and successful 204. It checks the request count and body so callbacks cannot silently submit a deletion. It also exercises the previous export checks. No real account deletion was issued. A successful end-to-end deletion with a disposable hosted account is still pending.
 
 Production 2c5db0cb-c593-4c1f-b670-0154f6740ba2 from 6f13b0b passed all 15 unit and 22 end-to-end tests, release checks, browser-only storage checks and simulated hosted checks. The dependency audit reported zero known vulnerabilities. Initial live requests during propagation returned old HTML on several paths and the browser check timed out. A second verification matched all 46 files and both app routes with expected headers. Chromium then passed the full reauthentication, cancellation, confirmation, export and logout simulation using the live frontend with locally intercepted Supabase responses.
+
+### RELEASE-06 · Live account deletion confirmed · 2026-12-15
+
+The user reported a successful account deletion through VYRA. Supabase logged HTTP 204 at 05:21 IST. A read-only check for the deleted account returned zero authentication users, workspace records, photo reservations and stored photos. The check inspected counts only. The user previously confirmed downloading an export JSON from the live app.
