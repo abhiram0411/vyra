@@ -12,10 +12,11 @@ export default defineConfig({
   timeout: 45_000,
   use: {
     baseURL: url,
+    actionTimeout: 10_000,
     launchOptions: {
       executablePath: existsSync('/usr/bin/chromium') ? '/usr/bin/chromium' : undefined,
     },
-    viewport: {width: 1440, height: 960},
+    viewport: { width: 1440, height: 960 },
     locale: 'en-IN',
     timezoneId: 'Asia/Kolkata',
     colorScheme: 'light',
@@ -23,8 +24,8 @@ export default defineConfig({
   },
   webServer: {
     command: 'npm run dev -- --host 127.0.0.1 --port 4173 --strictPort',
-    url,
+    url: url + '/api/local',
     reuseExistingServer: false,
-    env: {VYRA_DB: '.local/e2e.sqlite', VITE_SUPABASE_URL: '', VITE_SUPABASE_ANON_KEY: ''},
+    env: { VYRA_DB: 'memory://', VITE_SUPABASE_URL: '', VITE_SUPABASE_PUBLISHABLE_KEY: '' },
   },
 })

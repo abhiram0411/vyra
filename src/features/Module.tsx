@@ -74,6 +74,14 @@ function Summary({ctx,day,select}:{ctx:Context;day:string;select:(d:string)=>voi
 function Card({r,ctx,day}:{r:Entry;ctx:Context;day:string}){
  const {rows,edit,write,open,today,toggle}=ctx
  const {kind}=r
+ const [checking,check]=useState<number>()
+ async function toggleCheck(index:number){
+ if(ctx.busy)return
+ check(index)
+ try{
+ await write([{...r,items:r.items?.map((s,j)=>j===index?{...s,done:!s.done}:s)}])
+ }finally{check(undefined)}
+ }
  const pieces=r.pieces?.map(id=>rows.find(x=>x.id===id&&x.kind==='inventory')!).filter(Boolean)
  const link=(()=>{try{return cleanUrl(r.url||'')}catch{return undefined}})()
  const inventory=kind==='inventory'
@@ -100,7 +108,7 @@ function Card({r,ctx,day}:{r:Entry;ctx:Context;day:string}){
  </div>
  {!!sets.length&&<div className="stack">{sets.map((s,i)=><p key={i}>{s.exercise} · {s.reps} × {s.weight} {r.units} · {s.actual?'Logged':'Planned'}</p>)}
  <small>Logged volume · {rounded(sets.reduce((n,s)=>n+(s.actual?s.reps*s.weight:0),0))} {r.units}</small></div>}
- {r.items?.map((i,n)=>r.template?<label className="check" key={n}><input type="checkbox" checked={i.done} onChange={()=>write([{...r,items:r.items?.map((s,j)=>j===n?{...s,done:!s.done}:s)}])}/>{i.text}</label>:<p key={n}>{i.text}</p>)}
+ {r.items?.map((i,n)=>r.template?<label className="check" key={n}><input type="checkbox" checked={checking===n?!i.done:i.done} disabled={ctx.busy} onChange={()=>toggleCheck(n)}/>{i.text}</label>:<p key={n}>{i.text}</p>)}
  <div className="row actions">
  {kind==='checklists'&&!r.template&&<button onClick={()=>write([blank('checklists',{title:r.title,template:r.id,items:r.items?.map(i=>({...i,done:false})),day:today})])}>Start checklist</button>}
  {kind==='tasks'&&!r.done&&<button onClick={()=>write([{...r,day:shift(r.day&&r.day>today?r.day:today,1),dismissed:false,snooze:undefined}])}>Postpone 1 day</button>}
