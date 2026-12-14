@@ -1,0 +1,10 @@
+import {chromium} from 'playwright'
+const browser = await chromium.launch({executablePath:'/usr/bin/chromium',args:['--no-sandbox','--enable-unsafe-swiftshader']})
+const width=+(process.argv[2]||500)
+const page=await browser.newPage({viewport:{width,height:+(process.argv[3]||width)}})
+page.on('console', msg=>console.log(msg.text()))
+page.on('pageerror', e=>console.log(e))
+await page.goto('http://localhost:4712/src/design/__poster.html',{waitUntil:'networkidle'})
+await page.waitForTimeout(600)
+await page.screenshot({path:'src/design/__capture.png', omitBackground:true})
+await browser.close()
