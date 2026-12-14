@@ -1,0 +1,75 @@
+import type { Entry, Session } from './model'
+export const browserOption = import.meta.env.VITE_BROWSER_OPTION === 'true'
+export const browserSession = 'vyra-device-open'
+function hasLocalSession() {
+  try {
+    return sessionStorage.getItem(browserSession) === 'yes'
+  } catch {
+    return false
+  }
+}
+// Pick a single data adapter for the lifetime of the document. Crossing this
+// boundary always reloads the app so private records and query caches cannot mix.
+export const device = import.meta.env.VITE_DEVICE_ONLY === 'true' || (browserOption && hasLocalSession())
+const storage = () => import('./device')
+export const local = !device && import.meta.env.DEV && !import.meta.env.VITE_SUPABASE_URL
+const hosted = () => import('./hosted')
+async function request<T>(body?: object): Promise<T> {
+  const res = await fetch(
+    '/api/local',
+    body
+      ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }
+      : { cache: 'no-store' },
+  )
+  if (!res.headers.get('content-type')?.includes('application/json'))
+    throw Error('Server unavailable. Check your connection.')
+  const data = await res.json()
+  if (!res.ok) throw Error(data.error || 'Unable to complete this request.')
+  return data
+}
+export const read = async (): Promise<Session> =>
+  device ? (await storage()).read() : local ? request() : (await hosted()).read()
+export async function auth(
+  action: 'browser' | 'login' | 'signup' | 'github' | 'google',
+  email?: string,
+  password?: string,
+) {
+  if (device) return (await storage()).openDevice()
+  if (action === 'browser' && browserOption) {
+    await (await storage()).openDevice()
+    location.replace('/app')
+    return
+  }
+  if (local) await request({ action, email, password })
+  else if (action === 'github' || action === 'google') await (await hosted()).oauth(action)
+}
+export async function save(changes: Entry[], discard: string[] = []) {
+  if (device) return (await storage()).save(changes)
+  const op = crypto.randomUUID()
+  if (local) await request({ action: 'save', changes, op, discard })
+  else await (await hosted()).save(op, changes, discard)
+}
+export async function end(password?: string) {
+  if (device) return (await storage()).end(password !== undefined)
+  if (local) await request({ action: password === undefined ? 'logout' : 'delete', password })
+  else await (await hosted()).end(password !== undefined)
+}
+export async function upload(src: string) {
+  if (device) return (await storage()).upload(src)
+  return local
+    ? (await request<{ hash: string }>({ action: 'upload', image: src.split(',')[1] })).hash
+    : (await hosted()).upload(src)
+}
+export async function image(hash: string, signal?: AbortSignal) {
+  if (device) return (await storage()).image(hash)
+  return local
+    ? (await request<{ image: string }>({ action: 'image', hash })).image
+    : (await hosted()).image(hash, signal)
+}
+export function download(filename: string, data: string) {
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(new Blob([data], { type: 'application/octet-stream' }))
+  a.download = filename
+  a.click()
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000)
+}

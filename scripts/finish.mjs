@@ -1,0 +1,83 @@
+import { copyFileSync, readFileSync, writeFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { loadEnv } from 'vite'
+const { VITE_SUPABASE_URL, VITE_SITE_URL } = loadEnv('production', process.cwd())
+const origin = (value) => {
+  if (!value) return ''
+  const u = new URL(value)
+  if (u.protocol !== 'https:' || u.origin !== value) throw Error('Use a bare HTTPS origin')
+  return u.origin
+}
+const db = origin(VITE_SUPABASE_URL)
+const site = origin(VITE_SITE_URL)
+const read = (file) => readFileSync('dist' + file)
+// The production OCR worker resolves its binary relative to its own script.
+copyFileSync(
+  'node_modules/tesseract.js-core/tesseract-core-lstm.wasm',
+  'dist/assets/tesseract-core-lstm.wasm',
+)
+const html = read('/index.html').toString()
+const files = [
+  '/icon.svg',
+  '/icon-192.png',
+  '/icon-512.png',
+  '/manifest.webmanifest',
+  '/theme.js',
+  '/offline.html',
+  '/design/living-orb.webp',
+  ...Array.from(html.matchAll(/(?:href|src)="(\/assets\/[^"]+)"/g), (match) => match[1]),
+]
+const hash = createHash('sha256')
+for (const file of files) hash.update(file).update(read(file))
+writeFileSync(
+  'dist/sw.js',
+  'const version="vyra-shell-' +
+    hash.digest('hex').slice(0, 16) +
+    '",files=' +
+    JSON.stringify(files) +
+    ';\n' +
+    readFileSync('scripts/sw.js', 'utf8'),
+)
+const headers = [
+  '/*',
+  "  Content-Security-Policy: default-src 'self'; connect-src 'self' data: " +
+    db +
+    "; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; worker-src 'self' blob:; object-src 'none'; frame-ancestors 'none'; form-action 'self'; base-uri 'none'",
+  '  X-Content-Type-Options: nosniff',
+  '  Referrer-Policy: no-referrer',
+  '  X-Frame-Options: DENY',
+  '  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()',
+  '/app*',
+  '  X-Robots-Tag: noindex, nofollow',
+  '  Cache-Control: private, no-store',
+  '/sw.js',
+  '  Cache-Control: no-cache',
+  '/assets/*',
+  '  Cache-Control: public, max-age=31536000, immutable',
+  '/assets/tesseract-core-lstm.wasm',
+  '  Cache-Control: public, max-age=86400',
+  '/assets/ocr/*',
+  '  Cache-Control: public, max-age=86400',
+]
+if (site) {
+  const landing = site + '/'
+  const shareImage = site + '/design/share-card.jpg'
+  const metadata = [
+    `<link rel="canonical" href="${landing}" />`,
+    `<meta property="og:url" content="${landing}" />`,
+    `<meta property="og:image" content="${shareImage}" />`,
+    '<meta property="og:image:width" content="1200" />',
+    '<meta property="og:image:height" content="630" />',
+    '<meta property="og:image:alt" content="VYRA logo and a sculpted purple ribbon" />',
+    '<meta name="twitter:card" content="summary_large_image" />',
+  ]
+  writeFileSync('dist/index.html', html.replace('</head>', metadata.join('\n') + '\n</head>'))
+  writeFileSync(
+    'dist/sitemap.xml',
+    '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>' +
+      landing +
+      '</loc></url></urlset>',
+  )
+  writeFileSync('dist/robots.txt', read('/robots.txt') + 'Sitemap: ' + site + '/sitemap.xml\n')
+} else headers.push('/*', '  X-Robots-Tag: noindex')
+writeFileSync('dist/_headers', headers.join('\n') + '\n')

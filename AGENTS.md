@@ -1,0 +1,1 @@
+Use VYRA.md sections 1.2, 11, 13, 14 and 17. See docs/agent-progress.md for handoff. Use Node 24, npm ci, npm run lint, npm run typecheck, npm test, npm run build and npm run e2e. Keep fixtures and credentials out of source. No external deployment, paid services or new runners by default.

@@ -1,0 +1,6 @@
+src/database.types.ts
+public/design/
+dist/
+.local/
+package-lock.json
+VYRA.md

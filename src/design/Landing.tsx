@@ -1,0 +1,266 @@
+import { useRef, useState } from 'react'
+import { ArrowDown, ArrowRight, ArrowUpRight, X } from 'lucide-react'
+import * as Dialog from '@radix-ui/react-dialog'
+import { motion as m, MotionConfig } from 'motion/react'
+import type { LandingProps, Page } from '../contract'
+import { Brand, icons } from './Primitives'
+import { ThemeSwitch } from './theme'
+import { device, browserOption } from '../api'
+import { Orb } from './Orb'
+
+// Adapted from React Bits BlurText by David Haz © 2026. Only a single
+// non-looping, two-line entrance. See /design/react-bits-license.txt.
+function BlurText({ reduced }: { reduced: boolean }) {
+  const title = ['Your life,', 'interconnected.']
+  return (
+    <h1 aria-label={title.join(' ')}>
+      {title.map((line, i) => (
+        <m.span
+          key={line}
+          aria-hidden="true"
+          initial={reduced ? false : { filter: 'blur(7px)', opacity: 0.6, y: 10 }}
+          animate={{
+            filter: ['blur(7px)', 'blur(3.5px)', 'blur(0px)'],
+            opacity: [0.6, 0.85, 1],
+            y: [10, -1, 0],
+          }}
+          transition={{
+            duration: reduced ? 0 : 0.42,
+            delay: reduced ? 0 : i * 0.08,
+            times: [0, 0.5, 1],
+            ease: 'easeOut',
+          }}
+        >
+          {line}
+        </m.span>
+      ))}
+    </h1>
+  )
+}
+
+const google = import.meta.env.VITE_ENABLE_GOOGLE === 'true'
+const github = import.meta.env.VITE_ENABLE_GITHUB === 'true'
+const features: [Page, string][] = [
+  ['Planner', 'Turn tasks into routines and reuse checklists before you leave.'],
+  ['Notes', 'Write down ideas, tag them and pin what matters.'],
+  ['Fitness', 'Log every set and compare it with your last session.'],
+  ['Wardrobe', 'Build outfits from photos of clothes you own.'],
+  ['Calendar', 'See events, deadlines and workouts on one schedule.'],
+  ['Nutrition', 'Track meals, macros, supplements and water.'],
+  ['Finance', 'Check your spending against your monthly budget.'],
+  ['Shopping', 'Save product links and record what you buy.'],
+  ['Entertainment', 'Keep a watchlist with the reason each title caught your eye.'],
+  ['Collections', 'Group places, websites and inspiration by interest.'],
+  ['Inventory', 'Keep track of where things are and when supplies run low.'],
+  ['Inbox', 'Capture text, links or screenshots and sort them when you’re ready.'],
+]
+
+export function Landing(props: LandingProps) {
+  const { onAuth, local, error, busy, legal, reduced } = props
+  const [mode, setMode] = useState<'login' | 'signup' | null>(props.error ? 'login' : null)
+  const opener = useRef<HTMLElement | null>(null)
+  const login = mode === 'login'
+  const open = (next: 'login' | 'signup') => {
+    opener.current = document.activeElement as HTMLElement | null
+    setMode(next)
+  }
+  const policyLink = (name: 'Privacy' | 'Terms') =>
+    import.meta.env.PROD && import.meta.env.VITE_SITE_URL ? (
+      <a href={name === 'Privacy' ? '/privacy.html' : '/terms.html'}>{name}</a>
+    ) : (
+      <button className="ghost" onClick={() => legal(name)}>
+        {name}
+      </button>
+    )
+  return (
+    <MotionConfig reducedMotion={reduced ? 'always' : 'user'}>
+      <div className="landing" id="overview">
+        <a href="#intro" className="skip">
+          Skip to content
+        </a>
+        <header className="landing-nav">
+          <a href="#overview" aria-label="VYRA home">
+            <Brand />
+          </a>
+          <nav aria-label="Main">
+            <a href="#overview">Overview</a>
+            <a href="#modules">Modules</a>
+            {policyLink('Privacy')}
+          </nav>
+          <div className="entry-actions">
+            <ThemeSwitch {...props} />
+            <button className="sign-in" onClick={() => open('login')}>
+              {device ? 'Open' : 'Sign in'} <ArrowUpRight size={17} />
+            </button>
+          </div>
+        </header>
+        <main id="intro">
+          <div className="hero">
+            <div className="hero-copy">
+              <div className="eyebrow">
+                <span className="spark" aria-hidden="true">
+                  ✦
+                </span>{' '}
+                Personal life OS
+              </div>
+              <BlurText reduced={reduced} />
+              <p>
+                Plan your days, track your health and save what inspires you. One private workspace for
+                it all.
+              </p>
+              <div className="callouts">
+                <button className="primary" onClick={() => open('signup')}>
+                  Get started <ArrowRight size={19} />
+                </button>
+                <a href="#modules">
+                  Explore modules <ArrowDown size={17} />
+                </a>
+              </div>
+            </div>
+            <Orb reduced={reduced} />
+          </div>
+          <section className="module-gallery" id="modules" aria-labelledby="mods-title">
+            <div className="between">
+              <h2 id="mods-title">Your modules</h2>
+              <span>{features.length} connected tools</span>
+            </div>
+            <div className="module-cards">
+              {features.map(([title, body]) => {
+                const Icon = icons[title]
+                return (
+                  <article key={title} className="module-tile">
+                    <div className="row">
+                      <span className="gem">
+                        <Icon size={22} />
+                      </span>
+                      <h3>{title}</h3>
+                    </div>
+                    <p>{body}</p>
+                  </article>
+                )
+              })}
+            </div>
+          </section>
+        </main>
+        <footer className="between">
+          <Brand />
+          <div className="row">
+            {policyLink('Privacy')}
+            {policyLink('Terms')}
+          </div>
+        </footer>
+        <Dialog.Root
+          open={!!mode}
+          onOpenChange={(visible) => {
+            if (!visible) setMode(null)
+          }}
+        >
+          <Dialog.Portal>
+            <Dialog.Overlay className="overlay" />
+            <Dialog.Content
+              className="dialog auth-panel"
+              onCloseAutoFocus={(event) => {
+                event.preventDefault()
+                opener.current?.focus()
+              }}
+            >
+              <div className="between">
+                <Brand />
+                <Dialog.Close className="icon-btn" aria-label="Close">
+                  <X />
+                </Dialog.Close>
+              </div>
+              <Dialog.Title>
+                {device ? 'Your browser workspace' : login ? 'Welcome back' : 'Create your workspace'}
+              </Dialog.Title>
+              <Dialog.Description className="muted">
+                {device
+                  ? 'This edition saves records and photos in this browser only. Anyone using this browser profile can open them. Use a personal device and export a backup before clearing site data. Cloud sign-in is closed.'
+                  : local
+                    ? 'Development server. Use a test email and a unique password.'
+                    : google || github
+                      ? 'Cloud access is invitation only. Sign in with the account on your invitation.'
+                      : 'Hosted registration is closed.'}
+              </Dialog.Description>
+              {device ? (
+                <button className="primary" disabled={busy} onClick={() => void onAuth('login')}>
+                  Use this browser
+                </button>
+              ) : local ? (
+                <form
+                  className="stack"
+                  onSubmit={(e) => {
+                    e.preventDefault()
+                    const data = new FormData(e.currentTarget)
+                    if (mode && !busy)
+                      void onAuth(mode, String(data.get('email')).trim(), String(data.get('password')))
+                  }}
+                >
+                  <label>
+                    Email
+                    <input type="email" autoComplete="email" name="email" maxLength={254} required />
+                  </label>
+                  <label>
+                    Password
+                    <input
+                      type="password"
+                      name="password"
+                      autoComplete={login ? 'current-password' : 'new-password'}
+                      minLength={12}
+                      maxLength={128}
+                      required
+                      aria-describedby="password-hint"
+                    />
+                  </label>
+                  <small id="password-hint" className="muted">
+                    Use 12 to 128 characters.
+                  </small>
+                  <button type="submit" className="primary" disabled={busy}>
+                    {login ? 'Sign in' : 'Create account'} <ArrowRight size={17} />
+                  </button>
+                  <button
+                    type="button"
+                    className="ghost"
+                    onClick={() => setMode(login ? 'signup' : 'login')}
+                  >
+                    {login ? 'Create an account' : 'Already registered? Sign in'}
+                  </button>
+                </form>
+              ) : (
+                <div className="stack">
+                  {google && (
+                    <button disabled={busy} onClick={() => void onAuth('google')}>
+                      Continue with Google
+                    </button>
+                  )}
+                  {github && (
+                    <button className="primary" disabled={busy} onClick={() => void onAuth('github')}>
+                      Continue with GitHub
+                    </button>
+                  )}
+                  {browserOption && (
+                    <>
+                      <hr />
+                      <small className="muted">
+                        Keep your entries on this device instead. Anyone using this browser profile can
+                        access them. Browser entries stay separate from your cloud account.
+                      </small>
+                      <button disabled={busy} onClick={() => void onAuth('browser')}>
+                        Use this browser
+                      </button>
+                    </>
+                  )}
+                </div>
+              )}
+              {error && (
+                <p className="error" role="alert">
+                  {error}
+                </p>
+              )}
+            </Dialog.Content>
+          </Dialog.Portal>
+        </Dialog.Root>
+      </div>
+    </MotionConfig>
+  )
+}

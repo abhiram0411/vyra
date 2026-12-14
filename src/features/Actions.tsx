@@ -1,0 +1,310 @@
+import { useState } from 'react'
+import {
+  blank,
+  labels,
+  modules,
+  money,
+  nutrition,
+  parseMoney,
+  spending,
+  suggest,
+  type Entry,
+  type Kind,
+} from '../model'
+import { device, local } from '../api'
+import { PanelFrame, type Context, type Panel } from '../workspace'
+import { fromCapture } from './Editor'
+import { search, searchText } from './search'
+export default function Actions({ panel, ctx }: { panel: Panel; ctx: Context }) {
+  const { row, type } = panel
+  const { profile, rows, today, write, edit } = ctx
+  const [query, set] = useState('')
+  const guess = suggest(searchText(row))
+  const [dest, pick] = useState(guess)
+  const [problem, fail] = useState('')
+  const [owned, own] = useState(true)
+  const [expense, spend] = useState(true)
+  const [qty, quantity] = useState(1)
+  const [date, day] = useState(today)
+  const [garment, wear] = useState(row.category?.toLowerCase() === 'clothing' ? 'Top' : '')
+  const [password, secret] = useState('')
+  const titles = {
+    purchase: 'Record purchase',
+    erase: device ? 'Clear browser data' : 'Delete account',
+    delete: 'Delete ' + labels[row.kind],
+    organize: 'Organize capture',
+    search: 'Search & ask VYRA',
+    edit: '',
+  }
+  function purchase() {
+    try {
+      const wish = row.id,
+        category = row.category,
+        title = row.title,
+        currency = row.currency
+      const changes: Entry[] = [{ ...row, status: 'Purchased' }]
+      if (expense)
+        changes.push(
+          blank('transactions', {
+            wish,
+            category,
+            title,
+            currency,
+            status: 'Expense',
+            amount: parseMoney(query),
+            day: date,
+          }),
+        )
+      if (owned)
+        changes.push(
+          blank('inventory', {
+            wish,
+            category,
+            title,
+            photo: row.photo,
+            garment: garment || undefined,
+            quantity: qty,
+            unit: 'pcs',
+            status: 'Available',
+          }),
+        )
+      void write(changes)
+    } catch (e) {
+      fail((e as Error).message)
+    }
+  }
+  const q = query.trim().toLowerCase()
+  const { found, answer } = search(rows, query, today, profile)
+  const [limit, more] = useState(40)
+  const sum = spending(rows, today.slice(0, 7), profile.currency!)
+  const food = nutrition(rows, today)
+  return (
+    <PanelFrame title={titles[type]} ctx={ctx}>
+      {type === 'search' && (
+        <>
+          <label>
+            Search your workspace
+            <input
+              type="search"
+              placeholder="Try a title, tag or “where is my charger”"
+              value={query}
+              onChange={(e) => set(e.target.value)}
+            />
+          </label>
+          <div className="card stack">
+            <small className="muted">Calculated from your entries · {today}</small>
+            {answer && <p role="status">{answer}</p>}
+            {!q && (
+              <div className="row">
+                {['How much did I spend?', 'Protein today', 'Latest workout'].map((h) => (
+                  <button type="button" key={h} onClick={() => set(h)}>
+                    {h}
+                  </button>
+                ))}
+              </div>
+            )}
+            {!profile.hidden?.includes('Finance') && !q && (
+              <button
+                onClick={() => {
+                  ctx.close()
+                  ctx.go('Finance')
+                }}
+              >
+                Net spending this month · {money(sum.net, profile.currency)}
+              </button>
+            )}
+            {!profile.hidden?.includes('Nutrition') && !q && (
+              <button
+                onClick={() => {
+                  ctx.close()
+                  ctx.go('Nutrition')
+                }}
+              >
+                Today · {Math.round(food.calories)} kcal logged · {food.water} ml water
+                {food.unknown.size ? ' · partial values' : ''}
+              </button>
+            )}
+          </div>
+          <p className="muted">
+            {found.length} {q ? 'matching' : 'recent'} records
+          </p>
+          {found.slice(0, limit).map((r) => (
+            <button className="search-match" key={r.kind + r.id} onClick={() => edit(r)}>
+              <span>{r.title}</span>
+              <small>
+                {[
+                  modules[r.kind],
+                  r.day,
+                  r.location,
+                  r.reason,
+                  r.sets
+                    ?.filter((s) => s.actual)
+                    .map((s) => s.exercise + ' ' + s.reps + ' × ' + s.weight + r.units)
+                    .join(', '),
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </small>
+            </button>
+          ))}
+          {found.length > limit && <button onClick={() => more(limit + 40)}>Show more results</button>}
+        </>
+      )}
+      {type === 'organize' && (
+        <>
+          <p>{row.title}</p>
+          <span className="muted">Suggested from your text · {modules[guess]}</span>
+          <label>
+            Destination
+            <select value={dest} onChange={(e) => pick(e.target.value as Kind)}>
+              {(
+                [
+                  'shows',
+                  'notes',
+                  'tasks',
+                  'events',
+                  'wishes',
+                  'discoveries',
+                  'transactions',
+                  'foods',
+                  'inventory',
+                ] as Kind[]
+              ).map((k) => (
+                <option key={k} value={k}>
+                  {modules[k]}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button className="primary" onClick={() => edit(fromCapture(row, dest), row)}>
+            Continue
+          </button>
+        </>
+      )}
+      {type === 'purchase' && (
+        <form
+          className="stack"
+          onSubmit={(e) => {
+            e.preventDefault()
+            purchase()
+          }}
+        >
+          <p>
+            {row.title} · {row.currency}
+          </p>
+          <label className="check">
+            <input type="checkbox" checked={expense} onChange={(e) => spend(e.target.checked)} />
+            Create expense
+          </label>
+          {expense && (
+            <div className="fields">
+              <label>
+                Actual cost
+                <input
+                  type="number"
+                  min=".01"
+                  step=".01"
+                  value={query}
+                  required
+                  onChange={(e) => set(e.target.value)}
+                />
+              </label>
+              <label>
+                Purchase date
+                <input type="date" required value={date} onChange={(e) => day(e.target.value)} />
+              </label>
+            </div>
+          )}
+          <label className="check">
+            <input type="checkbox" checked={owned} onChange={(e) => own(e.target.checked)} />
+            Add to inventory
+          </label>
+          {owned && (
+            <div className="fields">
+              <label>
+                Quantity
+                <input
+                  type="number"
+                  required
+                  min="1"
+                  max="100000"
+                  value={qty}
+                  onChange={(e) => quantity(Number(e.target.value))}
+                />
+              </label>
+              <label>
+                Garment type
+                <select value={garment} onChange={(e) => wear(e.target.value)}>
+                  <option value="">Not clothing</option>
+                  {['Top', 'Bottom', 'One-piece', 'Layer', 'Footwear', 'Accessory'].map((g) => (
+                    <option key={g}>{g}</option>
+                  ))}
+                </select>
+              </label>
+            </div>
+          )}
+          <small>Records an existing purchase. No order or payment will be made.</small>
+          <button disabled={ctx.busy} className="primary">
+            Confirm purchase
+          </button>
+        </form>
+      )}
+      {type === 'delete' && (
+        <>
+          <p>Permanently delete “{row.title}”? You can’t undo this.</p>
+          <div className="row">
+            <button onClick={ctx.close}>Cancel</button>
+            <button
+              disabled={ctx.busy}
+              className="danger"
+              onClick={() => write([{ ...row, remove: true }])}
+            >
+              Delete
+            </button>
+          </div>
+        </>
+      )}
+      {type === 'erase' && (
+        <form
+          className="stack"
+          onSubmit={(e) => {
+            e.preventDefault()
+            ctx.logout(password).catch((e) => fail(e.message))
+          }}
+        >
+          <p>
+            {device
+              ? 'This permanently removes all VYRA records and photos from this browser.'
+              : 'This permanently removes your account, records and photos.'}{' '}
+            Export a copy first if needed.
+          </p>
+          {device ? null : local ? (
+            <label>
+              Password
+              <input
+                type="password"
+                value={password}
+                required
+                onChange={(e) => secret(e.target.value)}
+              />
+            </label>
+          ) : (
+            <p>Sign in again within five minutes before deleting.</p>
+          )}
+          <label>
+            Type DELETE to confirm
+            <input required pattern="DELETE" />
+          </label>
+          <button className="danger">
+            {device ? 'Permanently clear workspace' : 'Permanently delete account'}
+          </button>
+        </form>
+      )}
+      {problem && (
+        <span role="alert" className="error">
+          {problem}
+        </span>
+      )}
+    </PanelFrame>
+  )
+}
