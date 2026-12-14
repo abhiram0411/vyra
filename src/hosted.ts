@@ -81,10 +81,10 @@ export async function upload(src: string) {
   if (error && error.statusCode !== '409') check(error)
   return hash
 }
-export async function image(hash: string): Promise<string> {
+export async function image(hash: string, signal?: AbortSignal): Promise<string> {
   const { data, error } = await db()
     .storage.from('photos')
-    .download((await session())!.user.id + '/' + hash)
+    .download((await session())!.user.id + '/' + hash, {}, { signal })
   check(error)
   return new Promise((resolve, reject) => {
     const reader = new FileReader()

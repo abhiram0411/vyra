@@ -60,11 +60,11 @@ export async function upload(src: string) {
     ? (await request<{ hash: string }>({ action: 'upload', image: src.split(',')[1] })).hash
     : (await hosted()).upload(src)
 }
-export async function image(hash: string) {
+export async function image(hash: string, signal?: AbortSignal) {
   if (device) return (await storage()).image(hash)
   return local
     ? (await request<{ image: string }>({ action: 'image', hash })).image
-    : (await hosted()).image(hash)
+    : (await hosted()).image(hash, signal)
 }
 export function download(filename: string, data: string) {
   const a = document.createElement('a')

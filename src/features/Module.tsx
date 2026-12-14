@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useQueries } from '@tanstack/react-query'
 import { ArrowLeft, ArrowRight, Check, ExternalLink, Pencil, Plus, Trash2 } from 'lucide-react'
 import type { Context } from '../workspace'
@@ -57,18 +57,34 @@ function Photos({ rows }: { rows: Entry[] }) {
 function Settings({ ctx }: { ctx: Context }) {
   const { session, profile, rows, open } = ctx
   const [msg, tell] = useState('')
+  const [exporting, setExporting] = useState(false)
+  const activeExport = useRef<AbortController | null>(null)
+  useEffect(() => () => activeExport.current?.abort(), [])
   async function backup() {
+    if (activeExport.current) return
+    const controller = new AbortController()
+    activeExport.current = controller
+    setExporting(true)
     tell('Preparing your export…')
     try {
+      // Uploads reserve storage before the file exists. Only saved entries define attachments.
+      const hashes = new Set(rows.flatMap((row) => (row.photo ? [row.photo] : [])))
       const photos: Record<string, string> = {}
-      for (const m of session.media || []) photos[m.hash] = await image(m.hash)
+      for (const hash of hashes) {
+        photos[hash] = await image(hash, controller.signal)
+        if (controller.signal.aborted) return
+      }
       download(
         'vyra-' + ctx.today + '.json',
         JSON.stringify({ version: 1, records: rows, photos }, null, 2),
       )
       tell('Export ready. Keep this file private.')
     } catch {
-      tell('Export failed. Check your connection and retry.')
+      if (!controller.signal.aborted)
+        tell('Export failed. Check your saved photos and connection, then retry.')
+    } finally {
+      activeExport.current = null
+      if (!controller.signal.aborted) setExporting(false)
     }
   }
   return (
@@ -110,7 +126,9 @@ function Settings({ ctx }: { ctx: Context }) {
               : 'Private Supabase workspace.'}{' '}
           Text recognition runs on your device.
         </small>
-        <button onClick={backup}>Export data</button>
+        <button onClick={backup} disabled={exporting}>
+          Export data
+        </button>
         {msg && <p role="status">{msg}</p>}
         <button className="danger" onClick={() => open({ type: 'erase', row: profile })}>
           {device ? 'Clear browser data' : 'Delete account'}

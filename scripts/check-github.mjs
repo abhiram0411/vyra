@@ -35,6 +35,16 @@ try {
     units: 'kg',
     rev: 1,
   }
+  const photo = readFileSync('dist/design/living-orb.webp')
+  const hash = createHash('sha256').update(photo).digest('hex')
+  const reservation = 'a'.repeat(64)
+  const records = [
+    { kind: 'profiles', data: profile },
+    { kind: 'captures', data: { id: randomUUID(), title: 'Photo', rev: 1, photo: hash } },
+    { kind: 'inventory', data: { id: randomUUID(), title: 'Item', rev: 1, photo: hash } },
+  ]
+  const requests = []
+  let photoStatus = 200
   await page.route('**/*', async (route) => {
     const req = route.request()
     const u = new URL(req.url())
@@ -95,9 +105,26 @@ try {
     if (u.pathname === '/auth/v1/logout') return route.fulfill({ status: 204, headers })
     if (u.pathname === '/rest/v1/workspace') {
       read = true
-      return route.fulfill({ json: [{ kind: 'profiles', data: profile }], headers })
+      return route.fulfill({ json: records, headers })
     }
-    if (u.pathname === '/rest/v1/media') return route.fulfill({ json: [], headers })
+    if (u.pathname === '/rest/v1/media') {
+      return route.fulfill({
+        json: [
+          { hash, bytes: photo.length },
+          { hash: reservation, bytes: 1024 },
+        ],
+        headers,
+      })
+    }
+    const prefix = '/storage/v1/object/photos/' + id + '/'
+    if (u.pathname.startsWith(prefix)) {
+      const key = u.pathname.slice(prefix.length)
+      requests.push(key)
+      const status = key === hash ? photoStatus : 404
+      if (status !== 200)
+        return route.fulfill({ status, json: { message: 'Photo unavailable' }, headers })
+      return route.fulfill({ body: photo, contentType: 'image/webp', headers })
+    }
     errors.push(u.pathname)
     return route.abort()
   })
@@ -111,11 +138,53 @@ try {
   await button('Continue with GitHub').click()
   await button('Sign out').waitFor()
   assert(verified && read)
+  await button('Profile settings').click()
+  const downloads = []
+  page.on('download', (file) => downloads.push(file))
+  const exportButton = button('Export data')
+  const status = page.getByRole('status').filter({ hasText: /Export (ready|failed)/ })
+  for (photoStatus of [404, 403, 200]) {
+    requests.length = 0
+    await exportButton.click()
+    await status.waitFor()
+    assert.deepEqual(requests, [hash], 'Fetch each linked photo once and skip unused reservations')
+    if (photoStatus !== 200) {
+      assert.match(await status.innerText(), /Export failed/)
+      continue
+    }
+    assert.match(await status.innerText(), /Export ready/)
+  }
+  if (!downloads.length) await page.waitForEvent('download')
+  assert.equal(downloads.length, 1)
+  const [file] = downloads
+  const backup = JSON.parse(readFileSync(await file.path(), 'utf8'))
+  await file.delete()
+  assert.deepEqual(backup, {
+    version: 1,
+    records: records.map(({ kind, data }) => ({ ...data, kind })),
+    photos: { [hash]: 'data:image/webp;base64,' + photo.toString('base64') },
+  })
+  const releasePhoto = Promise.withResolvers()
+  await page.route('**/storage/v1/object/photos/**', async (route) => {
+    await releasePhoto.promise
+    await route.fallback()
+  })
+  const pendingPhoto = page.waitForRequest('**/storage/v1/object/photos/**')
+  await exportButton.click()
+  const request = await pendingPhoto
+  await page.getByText('Preparing your export…').waitFor()
+  assert(await exportButton.isDisabled())
+  const aborted = page.waitForEvent('requestfailed', (failed) => failed === request)
   await button('Sign out').click()
   await button('Get started').waitFor()
+  releasePhoto.resolve()
+  await aborted
+  assert.equal(downloads.length, 1)
   assert.equal(await page.getByRole('alert').count(), 0)
   assert.deepEqual(errors, [])
-  console.log('Local GitHub callback test passed: decline, retry, S256, session, records, logout.')
+  console.log(
+    'GitHub simulation passed with PKCE, export retries, shared photo, interrupted upload and logout.',
+  )
 } finally {
   await browser.close()
 }
