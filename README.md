@@ -1,5 +1,7 @@
 # VYRA
 
+[Open VYRA on Cloudflare Pages](https://vyra-workspace.pages.dev) · Choose **Get started → Use this browser**. The deployed edition stores entries in the current browser profile. Export a backup before clearing site data. Cloud accounts remain closed.
+
 An invitation-only personal organizer built with React 19, Vite, PostgreSQL and Supabase. The development app works without cloud credentials. The account build uses Supabase OAuth and never enables development passwords. The [browser edition](docs/release.md#browser-edition-on-cloudflare-pages) keeps records on a personal device without an account.
 
 ## Local development on a cloud machine
