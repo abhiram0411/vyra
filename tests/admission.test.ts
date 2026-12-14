@@ -12,6 +12,7 @@ it('binds a private invitation to both the GitHub ID and email', async () => {
       create table auth.identities(user_id uuid references auth.users, provider text, provider_id text);
     `)
     await db.exec(readFileSync('supabase/migrations/004_github_admission.sql', 'utf8'))
+    await db.exec(readFileSync('supabase/migrations/005_public_beta_control.sql', 'utf8'))
     await db.exec("insert into vyra.admission values('pilot@example.invalid','12345')")
     const register = (provider: string, id: string | null, email = 'pilot@example.invalid') =>
       db.transaction(async (tx) => {
@@ -31,7 +32,27 @@ it('binds a private invitation to both the GitHub ID and email', async () => {
     await expect(register('github', null)).rejects.toThrow('Registration paused')
     await register('github', '12345', 'Pilot@example.invalid')
     expect((await db.query('select user_id from vyra.members')).rows).toHaveLength(1)
+    await db.exec('update vyra.registration set public_open=true')
+    await register('github', '22222', 'other@example.invalid')
+    await expect(register('email', '33333', 'bad@example.invalid')).rejects.toThrow(
+      'Registration paused',
+    )
+    await expect(register('github', 'bad', 'bad@example.invalid')).rejects.toThrow('Registration paused')
+    await db.exec(`
+      insert into auth.users(email,password,raw_app_meta_data)
+      select 'capacity-' || n || '@example.invalid', '', '{"provider":"github"}'::jsonb
+      from generate_series(1,48) n
+    `)
+    await expect(register('github', '33333', 'full@example.invalid')).rejects.toThrow(
+      'Registration paused',
+    )
+    await db.exec('update vyra.registration set public_open=false')
+    await db.exec("delete from auth.users where email like 'capacity-%'")
+    await expect(register('github', '33333', 'closed@example.invalid')).rejects.toThrow(
+      'Registration paused',
+    )
     await db.exec('set role authenticated')
+    await expect(db.query('select * from vyra.registration')).rejects.toThrow()
     await expect(db.query('select * from vyra.admission')).rejects.toThrow()
   } finally {
     await db.close()
