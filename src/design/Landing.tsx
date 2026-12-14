@@ -179,7 +179,7 @@ export function Landing(props: LandingProps) {
                   : local
                     ? 'Development server. Use a test email and a unique password.'
                     : google || github
-                      ? 'Cloud access is invitation only. Sign in with the account on your invitation.'
+                      ? 'VYRA is in limited beta. Continue with your cloud account.'
                       : 'Hosted registration is closed.'}
               </Dialog.Description>
               {device ? (
@@ -238,6 +238,15 @@ export function Landing(props: LandingProps) {
                       Continue with GitHub
                     </button>
                   )}
+                  {!login &&
+                    (github || google) &&
+                    import.meta.env.PROD &&
+                    import.meta.env.VITE_SITE_URL && (
+                      <small className="muted">
+                        The beta is for adults 18 and older. Review the {policyLink('Terms')} and{' '}
+                        {policyLink('Privacy')} policy before creating an account.
+                      </small>
+                    )}
                   {browserOption && (
                     <>
                       <hr />

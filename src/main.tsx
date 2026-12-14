@@ -126,7 +126,7 @@ function App() {
         busy={busy}
         error={
           error ||
-          (returning ? 'Cloud sign-in did not finish. Try the invited account or use this browser.' : '')
+          (returning ? 'Cloud sign-in did not finish. Try signing in again or use this browser.' : '')
         }
         onAuth={login}
         legal={show}

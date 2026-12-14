@@ -105,3 +105,13 @@ Production 2c5db0cb-c593-4c1f-b670-0154f6740ba2 from 6f13b0b passed all 15 unit 
 ### RELEASE-06 · Live account deletion confirmed · 2026-12-15
 
 The user reported a successful account deletion through VYRA. Supabase logged HTTP 204 at 05:21 IST. A read-only check for the deleted account returned zero authentication users, workspace records, photo reservations and stored photos. The check inspected counts only. The user previously confirmed downloading an export JSON from the live app.
+
+### RELEASE-07 · Public beta preparation · 2026-12-15
+
+The cloud signup dialog now describes limited beta access and shows the age requirement, Terms and Privacy links before signup. OAuth failure copy lets an eligible user retry without assuming they have an invitation. The production-client simulation checks the signup content and links, then exercises OAuth, export and deletion using synthetic responses.
+
+Public signup is closed. The live registration table reported one member, a private photo bucket, about 13 MB of database data and about 152 KB in photo reservations. The Supabase organization is on Free. The live Auth settings endpoint advertised both GitHub and Email. The Supabase advisor reported disabled leaked-password protection. Migration 005 blocks non-GitHub registration, and the local admission test covers this in both modes. The project-level Email provider is still enabled, which conflicts with the GitHub-only release configuration. Astra should review and disable the unused Email provider, confirm the live Auth settings and verify the GitHub callback. Do not enable a paid password protection feature for an unused password provider.
+
+The prior live export and deletion checks are complete. The hosted backup and restoration drill in docs/release.md and the jurisdiction review in VYRA.md remain open. Google Search Console still needs ownership verification for the HTTPS URL-prefix property. The owner received a notification requesting Google's public HTML verification tag or file.
+
+Search Console returned a wrong-content message because the requested verification path served the app's HTML fallback. Vite now copies the owner-supplied 53-byte Google verification file into the build unchanged. The account signup copy and verification file passed the build, desktop and mobile release checks, 15 unit tests, 22 end-to-end tests and the simulated GitHub flow.
