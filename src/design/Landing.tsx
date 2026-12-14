@@ -64,6 +64,14 @@ export function Landing(props: LandingProps) {
     opener.current = document.activeElement as HTMLElement | null
     setMode(next)
   }
+  const policyLink = (name: 'Privacy' | 'Terms') =>
+    import.meta.env.PROD && import.meta.env.VITE_SITE_URL ? (
+      <a href={name === 'Privacy' ? '/privacy.html' : '/terms.html'}>{name}</a>
+    ) : (
+      <button className="ghost" onClick={() => legal(name)}>
+        {name}
+      </button>
+    )
   return (
     <MotionConfig reducedMotion={reduced ? 'always' : 'user'}>
       <div className="landing" id="overview">
@@ -77,9 +85,7 @@ export function Landing(props: LandingProps) {
           <nav aria-label="Main">
             <a href="#overview">Overview</a>
             <a href="#modules">Modules</a>
-            <button className="ghost" onClick={() => legal('Privacy')}>
-              Privacy
-            </button>
+            {policyLink('Privacy')}
           </nav>
           <div className="entry-actions">
             <ThemeSwitch {...props} />
@@ -139,12 +145,8 @@ export function Landing(props: LandingProps) {
         <footer className="between">
           <Brand />
           <div className="row">
-            <button className="ghost" onClick={() => legal('Privacy')}>
-              Privacy
-            </button>
-            <button className="ghost" onClick={() => legal('Terms')}>
-              Terms
-            </button>
+            {policyLink('Privacy')}
+            {policyLink('Terms')}
           </div>
         </footer>
         <Dialog.Root

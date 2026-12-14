@@ -4,7 +4,25 @@ import { chromium } from 'playwright'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { gzipSync } from 'node:zlib'
 import assert from 'node:assert/strict'
-const csp = readFileSync('dist/_headers', 'utf8').match(/Content-Security-Policy: (.*)/)[1]
+const headers = readFileSync('dist/_headers', 'utf8')
+const csp = headers.match(/Content-Security-Policy: (.*)/)[1]
+assert.match(headers, /\/app\*\n  X-Robots-Tag: noindex, nofollow\n  Cache-Control: private, no-store/)
+const publicSite = existsSync('dist/sitemap.xml')
+if (publicSite) {
+  const html = readFileSync('dist/index.html', 'utf8')
+  const sitemap = readFileSync('dist/sitemap.xml', 'utf8')
+  const landing = html.match(/<link rel="canonical" href="([^"]+)" \/>/)?.[1]
+  assert(landing)
+  assert.equal(new URL(landing).pathname, '/')
+  assert.deepEqual(
+    [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((entry) => entry[1]),
+    [landing],
+  )
+  assert(html.includes(`property="og:url" content="${landing}"`))
+  assert(html.includes(`property="og:image" content="${landing}design/share-card.jpg"`))
+  assert(existsSync('dist/design/share-card.jpg'))
+  assert(readFileSync('dist/robots.txt', 'utf8').includes(`Sitemap: ${landing}sitemap.xml`))
+}
 const server = await preview({
   preview: {
     host: '127.0.0.1',
@@ -44,6 +62,20 @@ try {
     })
     await page.goto(origin, { waitUntil: 'networkidle' })
     await page.getByRole('button', { name: 'Get started' }).first().waitFor()
+    if (publicSite) {
+      for (const [label, path] of [
+        ['Privacy', '/privacy.html'],
+        ['Terms', '/terms.html'],
+      ]) {
+        assert.equal(
+          await page.getByRole('link', { name: label, exact: true }).first().getAttribute('href'),
+          path,
+        )
+        const response = await context.request.get(origin + path)
+        assert.equal(response.status(), 200)
+        assert.match(await response.text(), /<h1>[^<]+<\/h1>/)
+      }
+    }
     await page.evaluate(async () => {
       await navigator.serviceWorker.ready
     })
