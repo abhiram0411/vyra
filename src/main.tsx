@@ -26,7 +26,8 @@ function App() {
   useEffect(() => {
     const sync = () => system(media.matches)
     media.addEventListener('change', sync)
-    if (!('BroadcastChannel' in window)) return () => media.removeEventListener('change', sync)
+    if (api.device || !('BroadcastChannel' in window))
+      return () => media.removeEventListener('change', sync)
     const tab = (channel.current = new BroadcastChannel('vyra-session'))
     tab.onmessage = () => {
       query.clear()
@@ -65,7 +66,7 @@ function App() {
     report('')
     try {
       await api.auth(...args)
-      if (api.local) {
+      if (api.device || api.local) {
         nav('/app', { replace: true })
         await reset()
       }
@@ -110,7 +111,13 @@ function App() {
       <Landing {...look} local={api.local} busy={busy} error={error} onAuth={login} legal={show} />
       {legal && (
         <Modal title={legal} close={() => show(undefined)}>
-          {legal === 'Privacy' ? (
+          {api.device ? (
+            <p>
+              {legal === 'Privacy'
+                ? 'Your entries and photos stay in this browser profile. They are not sent to VYRA or AI providers. Cloudflare serves the app and processes web requests. Closing your workspace does not lock it. Settings lets you export or permanently clear the stored entries and photos.'
+                : 'This is a single-browser preview. Use a personal browser and avoid sensitive records. Clearing browser data or using private browsing can erase entries. Export backups regularly. Reminders work while the app is open.'}
+            </p>
+          ) : legal === 'Privacy' ? (
             <>
               <p>
                 Your account stores the entries and optimized photos you choose to save. Image cleanup

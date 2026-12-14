@@ -3,7 +3,7 @@ import { useQueries } from '@tanstack/react-query'
 import { ArrowLeft, ArrowRight, Check, ExternalLink, Pencil, Plus, Trash2 } from 'lucide-react'
 import type { Context } from '../workspace'
 import { PhotoStack, DepthCard, ThemeSwitch } from '../design'
-import { image, download, local } from '../api'
+import { image, download, device, local } from '../api'
 import {
   blank,
   labels,
@@ -103,15 +103,17 @@ function Settings({ ctx }: { ctx: Context }) {
           {rounded((session.media || []).reduce((n, r) => n + r.bytes, 0) / 1048576)} / 10 MiB photos
         </p>
         <small>
-          {local
-            ? 'Development account on this cloud machine. Use test data only.'
-            : 'Private Supabase workspace.'}{' '}
+          {device
+            ? 'Saved only in this browser. Export before clearing site data.'
+            : local
+              ? 'Development account on this cloud machine. Use test data only.'
+              : 'Private Supabase workspace.'}{' '}
           Text recognition runs on your device.
         </small>
         <button onClick={backup}>Export data</button>
         {msg && <p role="status">{msg}</p>}
         <button className="danger" onClick={() => open({ type: 'erase', row: profile })}>
-          Delete account
+          {device ? 'Clear browser data' : 'Delete account'}
         </button>
       </section>
     </div>
@@ -169,7 +171,16 @@ function Calendar({ ctx, day, select }: { ctx: Context; day: string; select: (d:
             return (
               <button
                 key={d}
-                aria-label={d + ', ' + items.length + ' scheduled'}
+                aria-label={
+                  new Date(d + 'T12:00').toLocaleDateString('en-GB', {
+                    day: 'numeric',
+                    month: 'long',
+                    year: 'numeric',
+                  }) +
+                  ', ' +
+                  items.length +
+                  ' scheduled'
+                }
                 aria-pressed={day === d}
                 className={d.slice(0, 7) !== day.slice(0, 7) ? 'muted' : ''}
                 onClick={() => select(d)}

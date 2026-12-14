@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import { PhotoStack } from '../design'
-import { image } from '../api'
+import { device, image } from '../api'
 import type { Entry } from '../model'
 import { product } from './product'
 import workerPath from 'tesseract.js/dist/worker.min.js?url'
@@ -248,7 +248,12 @@ export default function PhotoEditor({
           }}
         />
       </label>
-      <small className="muted">Up to 5 MiB. Only the optimized image uploads when you save.</small>
+      <small className="muted">
+        Up to 5 MiB.{' '}
+        {device
+          ? 'The optimized photo stays in this browser.'
+          : 'Only the optimized image uploads when you save.'}
+      </small>
       <canvas hidden ref={original} />
       <canvas
         className="mask-editor"

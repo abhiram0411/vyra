@@ -11,7 +11,7 @@ import {
   type Entry,
   type Kind,
 } from '../model'
-import { local } from '../api'
+import { device, local } from '../api'
 import { PanelFrame, type Context, type Panel } from '../workspace'
 import { fromCapture } from './Editor'
 import { search, searchText } from './search'
@@ -30,7 +30,7 @@ export default function Actions({ panel, ctx }: { panel: Panel; ctx: Context }) 
   const [password, secret] = useState('')
   const titles = {
     purchase: 'Record purchase',
-    erase: 'Delete account',
+    erase: device ? 'Clear browser data' : 'Delete account',
     delete: 'Delete ' + labels[row.kind],
     organize: 'Organize capture',
     search: 'Search & ask VYRA',
@@ -273,9 +273,12 @@ export default function Actions({ panel, ctx }: { panel: Panel; ctx: Context }) 
           }}
         >
           <p>
-            This permanently removes your account, records and photos. Export a copy first if needed.
+            {device
+              ? 'This permanently removes all VYRA records and photos from this browser.'
+              : 'This permanently removes your account, records and photos.'}{' '}
+            Export a copy first if needed.
           </p>
-          {local ? (
+          {device ? null : local ? (
             <label>
               Password
               <input
@@ -292,7 +295,9 @@ export default function Actions({ panel, ctx }: { panel: Panel; ctx: Context }) 
             Type DELETE to confirm
             <input required pattern="DELETE" />
           </label>
-          <button className="danger">Permanently delete account</button>
+          <button className="danger">
+            {device ? 'Permanently clear workspace' : 'Permanently delete account'}
+          </button>
         </form>
       )}
       {problem && (

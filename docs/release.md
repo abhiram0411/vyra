@@ -27,3 +27,19 @@ The `vyra.admission` table is empty by default. Only lowercase, explicitly appro
 - For an authorized service backup, freeze new writes, capture a consistent database dump and separate private bucket objects using the provider's approved export tools. Encrypt both immediately in owner-controlled storage. Record checksums, schema version and the object manifest separately. Keep credentials outside the archive. Restore only into an isolated, empty project with the matching schema. Check owners, counts, object hashes and anonymous denial. Test access using two consenting test accounts. Destroy temporary plaintext after verification. The automated AES-GCM round trip covers disposable embedded data only.
 - For an incident, close admission, pause changes and retain minimal redacted diagnostics. Rotate affected secrets at the provider and revoke exposed sessions. Redeploy the last verified artifact only when schema compatibility is established. Reconcile storage reservations against the owned objects and linked records. Failed uploads may leave reserved bytes. Do not remove referenced objects, force-push Git history or drop tables as a rollback method.
 - If the project cannot serve traffic within free limits, pause enrollment and optional enrichment, preserve access to exports and deletion where possible, and notify the owner. Do not auto-upgrade.
+
+## Browser edition on Cloudflare Pages
+
+The public browser edition restores the original interface from 1cc2add. This target is separate from the invitation-only hosted account release above. It serves only static content. Use the "Use this browser" action on a personal device. All entries and images stay in IndexedDB in the browser profile for this exact origin. Closing the workspace returns to the public page. Anyone who can use the same browser profile can reopen the data without a password. Do not use shared computers or save sensitive data. Private windows, storage eviction and clearing site data can remove it. Export a copy from Settings regularly. Exports are plaintext. Clearing the workspace deletes its stored entries and photos. Appearance preferences remain separate.
+
+From the repository root with the locked packages installed, run
+
+```sh
+VITE_DEVICE_ONLY=true VITE_SUPABASE_URL= VITE_SUPABASE_PUBLISHABLE_KEY= VITE_SITE_URL=https://vyra-workspace.pages.dev npm run build
+npm run test:release
+node scripts/check-device.mjs
+```
+
+Supply only the generated static dist files and the generated _headers configuration to Pages Direct Upload on project vyra-workspace, production branch main. Record the SHA of the source checkpoint on feature/mvp. Exclude Functions and external bindings. No credentials are required in the deployed files. Confirm the deployment reports success, verify the canonical URL and deep links, and retain the last verified deployment for rollback. Do not replace this origin with an account-only version that makes local records inaccessible. Keep a way to access and export browser data before enabling a cloud migration. No automatic upload or migration is authorized.
+
+The normal development and hosted builds use their existing adapters. Leave VITE_DEVICE_ONLY unset for those targets. The independent local account suite continues to exercise PostgreSQL ownership and linked writes. The browser edition has no public registration or cloud account data. Verify OAuth, storage, deletion and remaining launch gates separately before allowing hosted enrollment.

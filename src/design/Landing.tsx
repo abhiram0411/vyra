@@ -5,6 +5,7 @@ import { motion as m, MotionConfig } from 'motion/react'
 import type { LandingProps, Page } from '../contract'
 import { Brand, icons } from './Primitives'
 import { ThemeSwitch } from './theme'
+import { device } from '../api'
 import { Orb } from './Orb'
 
 // Adapted from React Bits BlurText by David Haz © 2026. Only a single
@@ -17,9 +18,7 @@ function BlurText({ reduced }: { reduced: boolean }) {
         <m.span
           key={line}
           aria-hidden="true"
-          initial={
-            reduced ? false : { filter: 'blur(7px)', opacity: 0.6, y: 10 }
-          }
+          initial={reduced ? false : { filter: 'blur(7px)', opacity: 0.6, y: 10 }}
           animate={{
             filter: ['blur(7px)', 'blur(3.5px)', 'blur(0px)'],
             opacity: [0.6, 0.85, 1],
@@ -42,10 +41,7 @@ function BlurText({ reduced }: { reduced: boolean }) {
 const google = import.meta.env.VITE_ENABLE_GOOGLE === 'true'
 const github = import.meta.env.VITE_ENABLE_GITHUB === 'true'
 const features: [Page, string][] = [
-  [
-    'Planner',
-    'Turn tasks into routines and reuse checklists before you leave.',
-  ],
+  ['Planner', 'Turn tasks into routines and reuse checklists before you leave.'],
   ['Notes', 'Write down ideas, tag them and pin what matters.'],
   ['Fitness', 'Log every set and compare it with your last session.'],
   ['Wardrobe', 'Build outfits from photos of clothes you own.'],
@@ -53,16 +49,10 @@ const features: [Page, string][] = [
   ['Nutrition', 'Track meals, macros, supplements and water.'],
   ['Finance', 'Check your spending against your monthly budget.'],
   ['Shopping', 'Save product links and record what you buy.'],
-  [
-    'Entertainment',
-    'Keep a watchlist with the reason each title caught your eye.',
-  ],
+  ['Entertainment', 'Keep a watchlist with the reason each title caught your eye.'],
   ['Collections', 'Group places, websites and inspiration by interest.'],
   ['Inventory', 'Keep track of where things are and when supplies run low.'],
-  [
-    'Inbox',
-    'Capture text, links or screenshots and sort them when you’re ready.',
-  ],
+  ['Inbox', 'Capture text, links or screenshots and sort them when you’re ready.'],
 ]
 
 export function Landing(props: LandingProps) {
@@ -94,7 +84,7 @@ export function Landing(props: LandingProps) {
           <div className="entry-actions">
             <ThemeSwitch {...props} />
             <button className="sign-in" onClick={() => open('login')}>
-              Sign in <ArrowUpRight size={17} />
+              {device ? 'Open' : 'Sign in'} <ArrowUpRight size={17} />
             </button>
           </div>
         </header>
@@ -109,8 +99,8 @@ export function Landing(props: LandingProps) {
               </div>
               <BlurText reduced={reduced} />
               <p>
-                Plan your days, track your health and save what inspires you.
-                One private workspace for it all.
+                Plan your days, track your health and save what inspires you. One private workspace for
+                it all.
               </p>
               <div className="callouts">
                 <button className="primary" onClick={() => open('signup')}>
@@ -123,11 +113,7 @@ export function Landing(props: LandingProps) {
             </div>
             <Orb reduced={reduced} />
           </div>
-          <section
-            className="module-gallery"
-            id="modules"
-            aria-labelledby="mods-title"
-          >
+          <section className="module-gallery" id="modules" aria-labelledby="mods-title">
             <div className="between">
               <h2 id="mods-title">Your modules</h2>
               <span>{features.length} connected tools</span>
@@ -183,38 +169,34 @@ export function Landing(props: LandingProps) {
                 </Dialog.Close>
               </div>
               <Dialog.Title>
-                {login ? 'Welcome back' : 'Create your workspace'}
+                {device ? 'Your browser workspace' : login ? 'Welcome back' : 'Create your workspace'}
               </Dialog.Title>
               <Dialog.Description className="muted">
-                {local
-                  ? 'Development server. Use a test email and a unique password.'
-                  : google || github
-                    ? 'Continue with your preferred account.'
-                    : 'Hosted registration is closed.'}
+                {device
+                  ? 'This edition saves records and photos in this browser only. Anyone using this browser profile can open them. Use a personal device and export a backup before clearing site data. Cloud sign-in is closed.'
+                  : local
+                    ? 'Development server. Use a test email and a unique password.'
+                    : google || github
+                      ? 'Continue with your preferred account.'
+                      : 'Hosted registration is closed.'}
               </Dialog.Description>
-              {local ? (
+              {device ? (
+                <button className="primary" disabled={busy} onClick={() => void onAuth('login')}>
+                  Use this browser
+                </button>
+              ) : local ? (
                 <form
                   className="stack"
                   onSubmit={(e) => {
                     e.preventDefault()
                     const data = new FormData(e.currentTarget)
                     if (mode && !busy)
-                      void onAuth(
-                        mode,
-                        String(data.get('email')).trim(),
-                        String(data.get('password')),
-                      )
+                      void onAuth(mode, String(data.get('email')).trim(), String(data.get('password')))
                   }}
                 >
                   <label>
                     Email
-                    <input
-                      type="email"
-                      autoComplete="email"
-                      name="email"
-                      maxLength={254}
-                      required
-                    />
+                    <input type="email" autoComplete="email" name="email" maxLength={254} required />
                   </label>
                   <label>
                     Password
@@ -232,34 +214,25 @@ export function Landing(props: LandingProps) {
                     Use 12 to 128 characters.
                   </small>
                   <button type="submit" className="primary" disabled={busy}>
-                    {login ? 'Sign in' : 'Create account'}{' '}
-                    <ArrowRight size={17} />
+                    {login ? 'Sign in' : 'Create account'} <ArrowRight size={17} />
                   </button>
                   <button
                     type="button"
                     className="ghost"
                     onClick={() => setMode(login ? 'signup' : 'login')}
                   >
-                    {login
-                      ? 'Create an account'
-                      : 'Already registered? Sign in'}
+                    {login ? 'Create an account' : 'Already registered? Sign in'}
                   </button>
                 </form>
               ) : (
                 <div className="stack">
                   {google && (
-                    <button
-                      disabled={busy}
-                      onClick={() => void onAuth('google')}
-                    >
+                    <button disabled={busy} onClick={() => void onAuth('google')}>
                       Continue with Google
                     </button>
                   )}
                   {github && (
-                    <button
-                      disabled={busy}
-                      onClick={() => void onAuth('github')}
-                    >
+                    <button disabled={busy} onClick={() => void onAuth('github')}>
                       Continue with GitHub
                     </button>
                   )}

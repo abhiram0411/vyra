@@ -173,7 +173,7 @@ export default function Workspace(props: Props) {
       logout={() => logout().catch((e) => report(e.message))}
       reminders={profile.reminders ? rows.filter((r) => due(r, today, time)).length : 0}
     >
-      {offline && (
+      {offline && !api.device && (
         <p role="status" className="error">
           Offline. Reconnect before saving.
         </p>
@@ -195,7 +195,7 @@ export default function Workspace(props: Props) {
           <Home
             {...nav}
             today={today}
-            add={(p) => add(mainKind(p))}
+            add={(p) => add(mainKind(p), p === 'Planner' ? { day: today } : {})}
             tasks={tasks.map((r) => ({ ...r, done: !!r.done, time: r.clock?.slice(0, 5) || '' }))}
             complete={(id) => toggle(tasks.find((r) => r.id === id)!)}
             {...food}

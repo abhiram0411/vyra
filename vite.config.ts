@@ -2,7 +2,16 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwind from '@tailwindcss/vite'
 import { localServer } from './server/local'
-export default defineConfig({
+export default defineConfig(({ command }) => ({
+  resolve: {
+    alias:
+      command === 'build'
+        ? {
+            'tesseract.js-core/tesseract-core-lstm.wasm.js?url':
+              'tesseract.js-core/tesseract-core-lstm.js?url',
+          }
+        : undefined,
+  },
   plugins: [
     react(),
     tailwind(),
@@ -41,4 +50,4 @@ export default defineConfig({
       },
     },
   },
-})
+}))

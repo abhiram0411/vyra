@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync } from 'node:fs'
+import { copyFileSync, readFileSync, writeFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { loadEnv } from 'vite'
 const { VITE_SUPABASE_URL, VITE_SITE_URL } = loadEnv('production', process.cwd())
@@ -11,6 +11,11 @@ const origin = (value) => {
 const db = origin(VITE_SUPABASE_URL)
 const site = origin(VITE_SITE_URL)
 const read = (file) => readFileSync('dist' + file)
+// The production OCR worker resolves its binary relative to its own script.
+copyFileSync(
+  'node_modules/tesseract.js-core/tesseract-core-lstm.wasm',
+  'dist/assets/tesseract-core-lstm.wasm',
+)
 const html = read('/index.html').toString()
 const files = [
   '/icon.svg',
@@ -49,6 +54,8 @@ const headers = [
   '  Cache-Control: no-cache',
   '/assets/*',
   '  Cache-Control: public, max-age=31536000, immutable',
+  '/assets/tesseract-core-lstm.wasm',
+  '  Cache-Control: public, max-age=86400',
   '/assets/ocr/*',
   '  Cache-Control: public, max-age=86400',
 ]

@@ -17,22 +17,12 @@ import {
 import { MotionConfig } from 'motion/react'
 import * as Dialog from '@radix-ui/react-dialog'
 import { Brand, DepthCard, icons } from './Primitives'
+import { device } from '../api'
 import { ThemeSwitch } from './theme'
 import type { ShellProps, HomeProps, Page } from '../contract'
 
 export function Shell(props: ShellProps) {
-  const {
-    page,
-    enabled,
-    go,
-    logout,
-    search,
-    capture,
-    reminders,
-    children,
-    name,
-    reduced,
-  } = props
+  const { page, enabled, go, logout, search, capture, reminders, children, name, reduced } = props
   const [collapsed, collapse] = useState(false)
   const [open, show] = useState(false)
   useEffect(() => {
@@ -70,12 +60,12 @@ export function Shell(props: ShellProps) {
   const signOut = (
     <button
       className="ghost"
-      aria-label="Sign out"
-      title="Sign out"
+      aria-label={device ? 'Close workspace' : 'Sign out'}
+      title={device ? 'Close workspace' : 'Sign out'}
       onClick={logout}
     >
       <LogOut />
-      <span>Sign out</span>
+      <span>{device ? 'Close workspace' : 'Sign out'}</span>
     </button>
   )
   const calendar = enabled.includes('Calendar')
@@ -102,11 +92,7 @@ export function Shell(props: ShellProps) {
         </aside>
         <div className="app-body">
           <header className="app-top">
-            <button
-              className="ghost phone-brand"
-              aria-label="VYRA home"
-              onClick={() => go('Home')}
-            >
+            <button className="ghost phone-brand" aria-label="VYRA home" onClick={() => go('Home')}>
               <Brand />
             </button>
             <button
@@ -147,10 +133,7 @@ export function Shell(props: ShellProps) {
           </main>
         </div>
         <nav className="tab-bar" aria-label="Shortcuts">
-          <button
-            aria-current={page === 'Home' ? 'page' : undefined}
-            onClick={() => go('Home')}
-          >
+          <button aria-current={page === 'Home' ? 'page' : undefined} onClick={() => go('Home')}>
             <House />
             Home
           </button>
@@ -161,10 +144,7 @@ export function Shell(props: ShellProps) {
             </Dialog.Trigger>
             <Dialog.Portal>
               <Dialog.Overlay className="overlay" />
-              <Dialog.Content
-                className="dialog launcher"
-                aria-describedby={undefined}
-              >
+              <Dialog.Content className="dialog launcher" aria-describedby={undefined}>
                 <div className="between">
                   <Dialog.Title>Modules</Dialog.Title>
                   <Dialog.Close className="icon-btn" aria-label="Close">
@@ -260,11 +240,7 @@ export function Home(props: HomeProps) {
         {heading('Planner', 'Today’s tasks')}
         {!!tasks.length && (
           <div className="between">
-            <progress
-              aria-label="Tasks completed"
-              value={done}
-              max={tasks.length}
-            />
+            <progress aria-label="Tasks completed" value={done} max={tasks.length} />
             <small className="muted">
               {done} of {tasks.length} complete
             </small>
@@ -273,12 +249,7 @@ export function Home(props: HomeProps) {
         {tasks.length ? (
           <div className="list">
             {tasks.slice(0, 5).map((t) => (
-              <button
-                className="task"
-                key={t.id}
-                aria-pressed={t.done}
-                onClick={() => complete(t.id)}
-              >
+              <button className="task" key={t.id} aria-pressed={t.done} onClick={() => complete(t.id)}>
                 {t.done ? <Check /> : <Circle />}
                 <span>{t.title}</span>
                 <small>{t.time}</small>
@@ -328,9 +299,7 @@ export function Home(props: HomeProps) {
           {Math.round(protein)} g protein · {Math.round(water)} ml water
         </p>
         {props.incomplete && (
-          <small className="muted">
-            Some nutrition values are missing. Totals are partial.
-          </small>
+          <small className="muted">Some nutrition values are missing. Totals are partial.</small>
         )}
       </DepthCard>
     ),
@@ -338,16 +307,8 @@ export function Home(props: HomeProps) {
       <DepthCard className="money-today">
         {heading('Finance', 'Spending')}
         <p className="metric">{spent}</p>
-        <p className="muted">
-          {budget ? 'of ' + budget + ' budget' : 'This month'}
-        </p>
-        {budget && (
-          <progress
-            aria-label="Monthly budget used"
-            value={budgetRatio}
-            max={1}
-          />
-        )}
+        <p className="muted">{budget ? 'of ' + budget + ' budget' : 'This month'}</p>
+        {budget && <progress aria-label="Monthly budget used" value={budgetRatio} max={1} />}
       </DepthCard>
     ),
     Inbox: (
@@ -362,23 +323,12 @@ export function Home(props: HomeProps) {
             ))}
           </ul>
         ) : (
-          empty(
-            'Inbox',
-            'Save a thought, link or screenshot.',
-            'Capture something',
-          )
+          empty('Inbox', 'Save a thought, link or screenshot.', 'Capture something')
         )}
       </div>
     ),
   }
-  const order: Page[] = [
-    'Planner',
-    'Calendar',
-    'Fitness',
-    'Nutrition',
-    'Finance',
-    'Inbox',
-  ]
+  const order: Page[] = ['Planner', 'Calendar', 'Fitness', 'Nutrition', 'Finance', 'Inbox']
   const visible = order.filter((mod) => enabled.includes(mod))
   return (
     <div className="page dashboard">

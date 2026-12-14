@@ -1,6 +1,6 @@
 # VYRA
 
-An invitation-only personal organizer built with React 19, Vite, PostgreSQL and Supabase. The development app works without cloud credentials. The production build uses Supabase OAuth and never enables development passwords.
+An invitation-only personal organizer built with React 19, Vite, PostgreSQL and Supabase. The development app works without cloud credentials. The account build uses Supabase OAuth and never enables development passwords. The [browser edition](docs/release.md#browser-edition-on-cloudflare-pages) keeps records on a personal device without an account.
 
 ## Local development on a cloud machine
 
@@ -15,4 +15,4 @@ When serving in an authenticated Codex Cloud preview, bind to 0.0.0.0 on the ass
 - `npm run build` emits `dist/` with the manifest, service worker, restrictive headers, static assets and dependency notices. `npm run preview` serves that bundle only. The development API and Cloudflare Functions do not run in Vite Preview.
 - For hosted login, deployment, account deletion, backup, and security checks see [the release runbook](docs/release.md).
 
-See [the brief](VYRA.md), [progress](docs/agent-progress.md), [design evidence](docs/design.md), [QA evidence](docs/quality.md) and [notices](THIRD_PARTY_NOTICES.md). The current branch is a development checkpoint. Public release is gated.
+See [the brief](VYRA.md), [progress](docs/agent-progress.md), [design evidence](docs/design.md), [QA evidence](docs/quality.md) and [notices](THIRD_PARTY_NOTICES.md). The current branch is a development checkpoint. Cloud account enrollment is gated.

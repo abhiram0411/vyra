@@ -1,5 +1,7 @@
 import type { Entry, Session } from './model'
-export const local = import.meta.env.DEV && !import.meta.env.VITE_SUPABASE_URL
+export const device = import.meta.env.VITE_DEVICE_ONLY === 'true'
+const storage = () => import('./device')
+export const local = !device && import.meta.env.DEV && !import.meta.env.VITE_SUPABASE_URL
 const hosted = () => import('./hosted')
 async function request<T>(body?: object): Promise<T> {
   const res = await fetch(
@@ -14,30 +16,36 @@ async function request<T>(body?: object): Promise<T> {
   if (!res.ok) throw Error(data.error || 'Unable to complete this request.')
   return data
 }
-export const read = async (): Promise<Session> => (local ? request() : (await hosted()).read())
+export const read = async (): Promise<Session> =>
+  device ? (await storage()).read() : local ? request() : (await hosted()).read()
 export async function auth(
   action: 'login' | 'signup' | 'github' | 'google',
   email?: string,
   password?: string,
 ) {
+  if (device) return (await storage()).openDevice()
   if (local) await request({ action, email, password })
   else if (action === 'github' || action === 'google') await (await hosted()).oauth(action)
 }
 export async function save(changes: Entry[], discard: string[] = []) {
+  if (device) return (await storage()).save(changes)
   const op = crypto.randomUUID()
   if (local) await request({ action: 'save', changes, op, discard })
   else await (await hosted()).save(op, changes, discard)
 }
 export async function end(password?: string) {
+  if (device) return (await storage()).end(password !== undefined)
   if (local) await request({ action: password === undefined ? 'logout' : 'delete', password })
   else await (await hosted()).end(password !== undefined)
 }
 export async function upload(src: string) {
+  if (device) return (await storage()).upload(src)
   return local
     ? (await request<{ hash: string }>({ action: 'upload', image: src.split(',')[1] })).hash
     : (await hosted()).upload(src)
 }
 export async function image(hash: string) {
+  if (device) return (await storage()).image(hash)
   return local
     ? (await request<{ image: string }>({ action: 'image', hash })).image
     : (await hosted()).image(hash)
