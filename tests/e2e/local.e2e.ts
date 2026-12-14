@@ -40,9 +40,9 @@ test('local sessions isolate records, reject stale writes and roll back partial 
     expect((await session(other)).records).toEqual([])
     const invalid = { kind: 'inventory', id: randomUUID(), title: 'Tea', rev: 0, quantity: -1 }
     const update = { ...task, rev: 1, title: 'Updated errand' }
-    expect((await post(owner, { action: 'save', op: randomUUID(), changes: [update, invalid] })).ok()).toBe(
-      false,
-    )
+    expect(
+      (await post(owner, { action: 'save', op: randomUUID(), changes: [update, invalid] })).ok(),
+    ).toBe(false)
     expect((await session(owner)).records).toEqual(saved.records)
     expect((await post(owner, { action: 'delete', password: credentials.password })).ok()).toBe(true)
     expect(await session(owner)).toEqual({ user: null })

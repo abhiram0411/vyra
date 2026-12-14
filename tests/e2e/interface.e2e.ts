@@ -43,6 +43,7 @@ test.describe('motion on', () => {
     await page.goto('/')
     const fallback = page.locator('.orb-art img').first()
     await expect(fallback).toBeVisible()
+    await page.locator('.orb-art').hover()
     await button(page, 'Sign in').first().click()
     await expect(page.getByRole('dialog').getByLabel('Email')).toBeEditable()
     await expect(page.locator('.orb-art canvas')).toHaveCount(0)
@@ -60,6 +61,8 @@ test.describe('motion on', () => {
     })
     await page.goto('/')
     const mesh = page.locator('.orb-art[data-ready=true] canvas')
+    await expect(page.locator('canvas')).toHaveCount(0)
+    await button(page, 'Rotate sculpture').focus()
     await expect(mesh).toBeVisible({ timeout: 15_000 })
     await button(page, 'Rotate sculpture').press('Enter')
     const toggle = page.getByRole('button', { name: /Switch to (light|dark) mode/ })
@@ -87,7 +90,9 @@ test.describe('motion on', () => {
   })
 })
 
-test('authenticated dashboard and empty editor have accessible controls', async ({ workspace: page }) => {
+test('authenticated dashboard and empty editor have accessible controls', async ({
+  workspace: page,
+}) => {
   await accessible(page)
   await openModule(page, 'Notes')
   await button(page, 'Add note').first().click()

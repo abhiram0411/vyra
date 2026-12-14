@@ -1,7 +1,9 @@
 import { expect } from '@playwright/test'
 import { add, authenticate, button, openModule, records, save, signup, test } from './helpers'
 
-test('notes stay literal, persist after logout and stay private on a shared browser', async ({ page }) => {
+test('notes stay literal, persist after logout and stay private on a shared browser', async ({
+  page,
+}) => {
   const user = await signup(page)
   await openModule(page, 'Notes')
   const title = 'Owner only <b>letter</b>'
@@ -31,7 +33,9 @@ test('notes stay literal, persist after logout and stay private on a shared brow
   await expect(note).toBeVisible()
 })
 
-test('a due task projects to Home and Calendar from the same planner record', async ({ workspace: page }) => {
+test('a due task projects to Home and Calendar from the same planner record', async ({
+  workspace: page,
+}) => {
   const title = 'Return library books'
   await openModule(page, 'Planner')
   const dialog = await add(page, 'task', title)
@@ -64,7 +68,7 @@ test('a screenshot and its reason move from Inbox to Entertainment and stay sear
   await dialog
     .locator('input[type=file]')
     .setInputFiles({ name: 'film.png', mimeType: 'image/png', buffer: shot })
-  await expect(button(dialog,'Read text on device')).toBeVisible()
+  await expect(button(dialog, 'Read text on device')).toBeVisible()
   await save(dialog)
   await openModule(page, 'Inbox')
   await button(page, 'Organize').click()

@@ -27,7 +27,11 @@ export function account() {
   return { email: `test-${randomUUID()}@example.invalid`, password: randomUUID() }
 }
 
-export async function authenticate(page: Page, credentials: ReturnType<typeof account>, signup: boolean) {
+export async function authenticate(
+  page: Page,
+  credentials: ReturnType<typeof account>,
+  signup: boolean,
+) {
   if (page.url() === 'about:blank') await page.goto('/')
   await button(page, signup ? 'Get started' : 'Sign in')
     .first()

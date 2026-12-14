@@ -46,14 +46,14 @@ test('three independent sets persist and reload in the workout editor', async ({
   await page.reload()
   await expect(page.getByText('Morning routine', { exact: true })).toBeVisible()
   expect(await records(page, 'workouts')).toMatchObject([{ sets }])
-  await button(page,'Finish workout').click()
+  await button(page, 'Finish workout').click()
   await save(dialog)
-  await expect(page.locator('article').getByText('Completed',{exact:true})).toBeVisible()
-  const followup = await add(page,'workout','Next session')
+  await expect(page.locator('article').getByText('Completed', { exact: true })).toBeVisible()
+  const followup = await add(page, 'workout', 'Next session')
   await followup.getByLabel('Exercise').fill(sets[0].exercise)
   await expect(followup.getByText(/Previous · 10 × 10 kg/)).toBeVisible()
-  await button(followup,'Cancel').click()
-  expect(await records(page,'workouts')).toMatchObject([{status:'Completed',sets}])
+  await button(followup, 'Cancel').click()
+  expect(await records(page, 'workouts')).toMatchObject([{ status: 'Completed', sets }])
 })
 
 test('per-100 g serving scales protein and preserves unknown fibre', async ({ workspace: page }) => {
@@ -72,9 +72,9 @@ test('per-100 g serving scales protein and preserves unknown fibre', async ({ wo
   const consumed = meals.filter((row) => row.status === 'Consumed')
   expect(consumed).toMatchObject([{ basis: '100 g', protein: 10, quantity: 150 }])
   expect(consumed[0].fibre).toBeUndefined()
-  await expect(page.getByText('fibre', {exact:true}).locator('..')).toContainText('unknown')
-  await button(page,'Reusable').click()
-  await button(page,'Edit Cooked pulses').click()
+  await expect(page.getByText('fibre', { exact: true }).locator('..')).toContainText('unknown')
+  await button(page, 'Reusable').click()
+  await button(page, 'Edit Cooked pulses').click()
   await dialog.getByLabel('Protein (g)').fill('5')
   await save(dialog)
   await expect(page.getByText(/15\s*g\b/).first()).toBeVisible()
@@ -87,16 +87,24 @@ test('a reusable departure checklist starts with unchecked items', async ({ work
   await save(dialog)
   await expect(page.getByText('Before work', { exact: true })).toBeVisible()
   expect(await records(page, 'checklists')).toMatchObject([
-    { items: [{ text: 'Keys', done:false }, { text: 'Water bottle', done:false }] },
+    {
+      items: [
+        { text: 'Keys', done: false },
+        { text: 'Water bottle', done: false },
+      ],
+    },
   ])
-  await button(page,'Start checklist').click()
-  const key = page.getByRole('checkbox',{name:'Keys'})
+  await button(page, 'Start checklist').click()
+  const key = page.getByRole('checkbox', { name: 'Keys' })
   await key.check()
   await expect(key).toBeChecked()
-  const rows = await records(page,'checklists')
-  const template = rows.find(r=>!r.template)
-  expect(template).toMatchObject({items:[{done:false},{done:false}]})
-  expect(rows.find(r=>r.template)).toMatchObject({template:template?.id,items:[{done:true},{done:false}]})
+  const rows = await records(page, 'checklists')
+  const template = rows.find((r) => !r.template)
+  expect(template).toMatchObject({ items: [{ done: false }, { done: false }] })
+  expect(rows.find((r) => r.template)).toMatchObject({
+    template: template?.id,
+    items: [{ done: true }, { done: false }],
+  })
 })
 
 test('wardrobe photos and garment details share one owned item', async ({ workspace: page }) => {
@@ -105,12 +113,12 @@ test('wardrobe photos and garment details share one owned item', async ({ worksp
   const dialog = await add(page, 'garment', title)
   await dialog.getByLabel('Garment type').selectOption({ label: 'Top' })
   await dialog.locator('input[type=file]').setInputFiles('public/design/living-orb.webp')
-  await button(dialog,'Remove background').click()
+  await button(dialog, 'Remove background').click()
   await expect(dialog.getByText(/Review edges/)).toBeVisible()
-  await button(dialog,'Erase').click()
-  const canvas=dialog.locator('canvas:visible')
+  await button(dialog, 'Erase').click()
+  const canvas = dialog.locator('canvas:visible')
   await canvas.click()
-  await button(dialog,'Restore').click()
+  await button(dialog, 'Restore').click()
   await canvas.click()
   await fits(page)
   await save(dialog)
@@ -119,21 +127,21 @@ test('wardrobe photos and garment details share one owned item', async ({ worksp
   expect(await records(page, 'inventory')).toMatchObject([
     { title, garment: 'Top', photo: expect.stringMatching(/^[a-f0-9]{64}$/) },
   ])
-  const bottom = await add(page,'garment','Blue jeans')
-  await bottom.getByLabel('Garment type').selectOption({label:'Bottom'})
+  const bottom = await add(page, 'garment', 'Blue jeans')
+  await bottom.getByLabel('Garment type').selectOption({ label: 'Bottom' })
   await save(bottom)
-  await button(page,'Save outfit').click()
+  await button(page, 'Save outfit').click()
   await save(dialog)
-  const owned = await records(page,'inventory')
-  const outfits = await records(page,'outfits')
+  const owned = await records(page, 'inventory')
+  const outfits = await records(page, 'outfits')
   expect(outfits).toHaveLength(1)
-  expect(outfits[0].pieces).toEqual(expect.arrayContaining(owned.map(r=>r.id)))
-  await button(page,'Edit Blue jeans').click()
-  await dialog.getByLabel('Availability').selectOption({label:'Laundry'})
+  expect(outfits[0].pieces).toEqual(expect.arrayContaining(owned.map((r) => r.id)))
+  await button(page, 'Edit Blue jeans').click()
+  await dialog.getByLabel('Availability').selectOption({ label: 'Laundry' })
   await save(dialog)
-  await expect(button(page,'Save outfit')).toHaveCount(0)
+  await expect(button(page, 'Save outfit')).toHaveCount(0)
   await page.reload()
-  await expect(page.getByRole('heading',{name:title+' + Blue jeans'})).toBeVisible()
+  await expect(page.getByRole('heading', { name: title + ' + Blue jeans' })).toBeVisible()
   await openModule(page, 'Inventory')
   await expect(page.getByText(title, { exact: true })).toHaveCount(1)
 })

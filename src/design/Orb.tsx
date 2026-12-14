@@ -29,11 +29,7 @@ function supportsScene() {
     deviceMemory?: number
     connection?: { saveData?: boolean }
   }
-  if (
-    (device.deviceMemory ?? 8) < 4 ||
-    device.hardwareConcurrency <= 2 ||
-    device.connection?.saveData
-  )
+  if ((device.deviceMemory ?? 8) < 4 || device.hardwareConcurrency <= 2 || device.connection?.saveData)
     return false
   try {
     const context = document
@@ -49,19 +45,22 @@ function supportsScene() {
 export function Orb({ reduced }: { reduced: boolean }) {
   const ref = useRef<HTMLDivElement>(null)
   const [lost, setLost] = useState(false)
+  const [requested, requestScene] = useState(false)
+  function interact() {
+    if (requested || reduced || lost) return
+    if ('IntersectionObserver' in window && supportsScene()) requestScene(true)
+    else setLost(true)
+  }
   const [active, setActive] = useState(false)
   const [ready, setReady] = useState(false)
   const [target, setTarget] = useState(rest)
   const onReady = useCallback(() => setReady(true), [])
   const onLost = useCallback(() => setLost(true), [])
   useEffect(() => {
-    if (reduced || lost || !ref.current || !('IntersectionObserver' in window))
-      return
+    if (!requested || reduced || lost || !ref.current) return
     let visible = false
-    let supported: boolean | undefined
     const check = () => {
-      if (visible && !document.hidden && (supported ??= supportsScene()))
-        setActive(true)
+      if (visible && !document.hidden) setActive(true)
       else {
         setReady(false)
         setActive(false)
@@ -77,7 +76,7 @@ export function Orb({ reduced }: { reduced: boolean }) {
       observer.disconnect()
       document.removeEventListener('visibilitychange', check)
     }
-  }, [reduced, lost])
+  }, [reduced, lost, requested])
   const enabled = !reduced && !lost && active
   return (
     <div className="orb-stage" ref={ref}>
@@ -91,23 +90,21 @@ export function Orb({ reduced }: { reduced: boolean }) {
         data-ready={enabled && ready}
         aria-hidden="true"
         onPointerMove={(e) => {
-          if (!enabled || e.pointerType !== 'mouse') return
+          if (reduced || lost || e.pointerType !== 'mouse') return
+          interact()
           const rect = e.currentTarget.getBoundingClientRect()
           setTarget({
             x: rest.x + (e.clientY - rect.top) / rect.height - 0.5,
             y: rest.y + (e.clientX - rect.left) / rect.width - 0.5,
           })
         }}
-        onPointerDown={() => enabled && setTarget({ x: 0.57, y: -0.5 })}
+        onPointerDown={() => {
+          interact()
+          setTarget({ x: 0.57, y: -0.5 })
+        }}
         onPointerLeave={() => enabled && setTarget(rest)}
       >
-        <img
-          width="1100"
-          height="1100"
-          fetchPriority="high"
-          src="/design/living-orb.webp"
-          alt=""
-        />
+        <img width="1100" height="1100" fetchPriority="high" src="/design/living-orb.webp" alt="" />
         {enabled && (
           <SafeCanvas lost={onLost}>
             <Suspense fallback={null}>
@@ -119,17 +116,16 @@ export function Orb({ reduced }: { reduced: boolean }) {
       <div className="orbit orbit-front" aria-hidden="true">
         <i />
       </div>
-      {enabled && ready && (
+      {!lost && !reduced && (
         <button
           type="button"
           className="orb-key"
-          onFocus={() => setTarget({ x: 0.11, y: 0.4 })}
+          onFocus={() => {
+            interact()
+            setTarget({ x: 0.11, y: 0.4 })
+          }}
           onBlur={() => setTarget(rest)}
-          onClick={() =>
-            setTarget((t) =>
-              t.y > 0 ? { x: -0.22, y: -0.42 } : { x: 0.22, y: 0.4 },
-            )
-          }
+          onClick={() => setTarget((t) => (t.y > 0 ? { x: -0.22, y: -0.42 } : { x: 0.22, y: 0.4 }))}
         >
           Rotate sculpture
         </button>

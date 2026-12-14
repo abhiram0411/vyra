@@ -1,0 +1,18 @@
+# VYRA software and asset notices
+
+The build uses the lockfile to emit installed runtime package names, source links, versions and available license texts in `dist/licenses.txt`. The application includes these additional notices.
+
+| Component | Terms and use |
+| --- | --- |
+| React, React DOM, React Router, Motion, Radix UI, TanStack Query, Tailwind CSS and Zod | Open source. See the installed package notices for each release. |
+| React Bits BlurText | David Haz, MIT with Commons Clause. Adapted for the landing headline. Preserve [the notice](public/design/react-bits-license.txt). This project does not resell the component. |
+| GSAP | [Standard no-charge license](https://gsap.com/standard-license/). Used for the original theme transition. |
+| Three.js and React Three Fiber | MIT. The [Fiber notice](public/design/fiber-license.txt) ships alongside the custom WebGL scene and its rendered fallback. |
+| Inter Variable | Self-hosted under SIL Open Font License 1.1 via Fontsource. |
+| Lucide | ISC and applicable MIT icon notices. |
+| Tesseract.js and Tesseract.js Core | Apache 2.0. English language data from @tesseract.js-data/eng 1.0.0, 4.0.0_best_int, used only after the user requests OCR. The packaging declares MIT. See [English traineddata](https://github.com/tesseract-ocr/tessdata_fast) for the upstream Apache license. |
+| Supabase JS | MIT. Hosted account, data and storage connections. |
+| PGlite | Apache 2.0 and PostgreSQL license. Development and tests only. |
+| Playwright, axe-core, Vite, Vitest, TypeScript, ESLint and Prettier | Development and test tooling. The lockfile includes their versions. No axe-core or browser binaries are distributed in the production bundle. |
+
+The VYRA mark, procedural knot, theme effect and photo background removal code were created for this project. No character assets, third-party film clips, garment photos, product catalogs or paid models are bundled. Product import reads user-provided Schema.org JSON with local image data only. Ensure distribution rights for any new data or media. Review the exact lockfile and applicable license terms again before public launch.

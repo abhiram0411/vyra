@@ -13,3 +13,11 @@ Owner created a dedicated Supabase Free project. Confirmed zero users, tables, s
 ## Resumed verification
 Remote and local SHA matched at 8db916a. A2 and A3 sessions expired after contributing the visual system, design report and independent Playwright tests. A1 resumed review directly. The permission migration was present on Supabase. Security advisor returned only 3 informational notices on deliberately closed internal tables. Auth settings showed email only, blocked by the database invite and provider trigger. GitHub OAuth still needs owner configuration.
 The first full rerun passed 17/18. The controlled checklist checkbox reverted between click and server confirmation. It now shows the pending change while locked and reverts on failure. Unmodified checklist regression and real English OCR from a generated test image passed together (2/2). The test asserts zero uploads before confirmation.
+
+## Verification and release preparation
+Checkpoint b2a69e1 added test coverage, a Cloudflare account endpoint and offline shell. Expanded from 18 to 22 browser tests and from 7 to 13 Vitest checks. All passed before the final performance adjustment. Added local permitted product file parsing, grounded search answers, explicit mobile fallbacks, WebP container checks, a production cache audit and encrypted backup round trip. The first Lighthouse 13.8 laboratory run found high blocking time when the 3D renderer initialized during page load. Move initialization to user interaction and retest. No external service upgrade or public deployment.
+
+## Final performance pass
+The separate interface rerun passed 5/5 after deferring the 3D bundle until interaction. See docs/design.md for before/after Lighthouse and exact gzip sizes. Production build, no-store and offline checks, ESLint, TypeScript and common credential scan passed. npm audit returned zero known vulnerabilities. Code and documentation are on feature/mvp. Cloud preview runs on port 3000 with VYRA_DB=.local/preview. This is a development database, independent from Supabase.
+
+Remaining release work is tracked in docs/release.md. Keep production closed until external OAuth, hosted photo and deletion checks, verified billing limits, operational and physical-device checks, and owner release authorization are complete. No public URL or recurring background worker has been created.
