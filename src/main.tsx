@@ -1,0 +1,55 @@
+import {lazy,Suspense,useRef,useState,useEffect} from 'react'
+import {createRoot} from 'react-dom/client'
+import {BrowserRouter,useNavigate} from 'react-router-dom'
+import {QueryClient,QueryClientProvider,useQuery} from '@tanstack/react-query'
+import * as api from './api'
+import {Landing} from './design'
+import {Modal} from './modal'
+import type {LandingProps} from './contract'
+import './ui.css'
+const Workspace=lazy(()=>import('./workspace'))
+const query=new QueryClient({defaultOptions:{queries:{retry:false,refetchOnWindowFocus:true,networkMode:'always'}}})
+const media=matchMedia('(prefers-reduced-motion: reduce)')
+const root=document.documentElement
+function App(){
+ const nav=useNavigate()
+ const channel=useRef<BroadcastChannel|null>(null)
+ const [dark,theme]=useState(root.dataset.theme==='dark')
+ const [reduce,motion]=useState(root.dataset.motion==='reduce')
+ const [os,system]=useState(media.matches)
+ const [error,report]=useState('')
+ const [busy,wait]=useState(false)
+ const [legal,show]=useState<'Privacy'|'Terms'>()
+ const {data,isPending,isError,refetch}=useQuery({queryKey:['workspace'],queryFn:api.read})
+ useEffect(()=>{
+ const sync=()=>system(media.matches)
+ media.addEventListener('change',sync)
+ if(!('BroadcastChannel' in window))return ()=>media.removeEventListener('change',sync)
+ const tab=channel.current=new BroadcastChannel('vyra-session')
+ tab.onmessage=()=>{query.clear();location.reload()}
+ return ()=>{media.removeEventListener('change',sync);tab.close()}
+ },[])
+ function appearance(key:'motion'|'theme',value:string){
+ root.dataset[key]=value
+ try{localStorage.setItem('vyra-'+key,value)}catch{report('Appearance will reset when you leave.')}
+ }
+ const look={dark,reduced:reduce||os,toggleTheme:()=>{appearance('theme',dark?'light':'dark');theme(!dark)}}
+ async function reset(){
+ await query.cancelQueries({queryKey:['workspace']});query.setQueryData(['workspace'],{user:null});
+ channel.current?.postMessage('changed')
+ query.removeQueries({queryKey:['photo']})
+ await refetch()
+ }
+ const login:LandingProps['onAuth']=async(...args)=>{
+ wait(true);report('')
+ try{await api.auth(...args);if(api.local){nav('/app',{replace:true});await reset()}}
+ catch(e){report((e as Error).message)}finally{wait(false)}
+ }
+ if(isPending)return <main className="loading" role="status">Opening VYRA…</main>
+ if(!data&&isError)return <main className="loading">Workspace unavailable. Check your connection. <button onClick={()=>refetch()}>Retry</button></main>
+ return data?.user?<Suspense fallback={<p className="loading">Opening workspace…</p>}><Workspace key={data.user.id} session={data} look={look} reduce={reduce} setReduce={v=>{motion(v);appearance('motion',v?'reduce':'full')}} logout={async(password?:string)=>{await api.end(password);nav('/',{replace:true});await reset()}}/></Suspense>:
+ <><Landing {...look} local={api.local} busy={busy} error={error} onAuth={login} legal={show}/>
+ {legal&&<Modal title={legal} close={()=>show(undefined)}>{legal==='Privacy'?<><p>Your account stores the entries and optimized photos you choose to save. Image cleanup and text recognition run in this browser. We do not use advertising trackers or send your records to an AI service.</p><p>{api.local?'This private development instance stores data on the cloud development machine. Use test data and a unique test password. Data may disappear when the machine is removed.':'Hosted accounts use Supabase for sign-in and storage and Cloudflare for delivery.'}</p><p>Export or permanently delete your workspace in Settings. Sign out on shared devices. Appearance preferences stay on the device.</p></>:<><p>VYRA is an invitation-only prototype. Use only material you have permission to store. Keep independent backups and avoid sensitive documents or banking credentials.</p><p>Wellness and budget calculations are for personal record keeping. Check your entries and any automated suggestions. Reminders work in the app and delivery is not guaranteed.</p></>}</Modal>}</>
+}
+createRoot(document.getElementById('root')!).render(<QueryClientProvider client={query}><BrowserRouter><App/></BrowserRouter></QueryClientProvider>)
+if(import.meta.env.PROD&&'serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{})

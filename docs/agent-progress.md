@@ -5,3 +5,7 @@
 - DESIGN-01 · A2 design · in progress. Owns src/design, public/design and design evidence. Real responsive shell, dashboard and landing on src/contract.ts. Verify animation, fallback, keyboard and device budgets.
 - QA-01 · A3 independent quality · in progress. Owns Playwright suite, accessibility review and quality evidence. Verify persisted flows, account isolation, mobile reflow. No production fixtures.
 - RELEASE-01 · gated. No public deployment without approval, security, verified OAuth and free quotas. No automatic CI spending.
+
+## Integration at 06:10 UTC
+Cloud GitHub access verified after owner created private repository. Merged initial README from 9d83cf6, pushed first checkpoint 5afd2f7. MVP screens now use the same persisted records across modules. A2 visual implementation integrated. A3 testing in progress. Seven unit/integration tests passed including real PostgreSQL RLS and atomicity. First build passed with optional Three chunk warning.
+Owner created a dedicated Supabase Free project. Confirmed zero users, tables, storage buckets and prior migrations before installing 001 + 002 as one transaction. Hosted signup is allowlisted and closed. Generated client types. Verified 20/20 application tables use RLS. GitHub OAuth provider and release configuration still gated. Cloud development credentials stay on the development machine.

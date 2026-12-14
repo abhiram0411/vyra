@@ -25,6 +25,7 @@ export interface ShellProps extends Navigation,Appearance {
   logout:()=>void
 }
 export interface HomeProps extends Navigation {
+  incomplete?:boolean
   today:string
   tasks:{id:string,title:string,done:boolean,time:string}[]
   complete:(id:string)=>void
