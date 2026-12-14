@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js'
+import { SignInRequired } from './api'
 import type { Entry, Session } from './model'
 const url = import.meta.env.VITE_SUPABASE_URL,
   key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY
@@ -27,6 +28,7 @@ export async function read(): Promise<Session> {
   check(files.error)
   return {
     user: { id: s.user.id, email: s.user.email || '' },
+    signedInAt: Date.parse(s.user.last_sign_in_at || '') || 0,
     records: (rows.data || []).map((r) => ({ ...r.data, kind: r.kind })),
     media: files.data || [],
   }
@@ -39,21 +41,28 @@ export async function oauth(provider: 'google' | 'github') {
       .error,
   )
 }
-async function account(action: string, hashes?: string[]) {
+async function account(
+  input: { action: 'discard'; hashes: string[] } | { action: 'delete'; userId: string },
+) {
+  const current = await session()
+  if (!current || (input.action === 'delete' && current.user.id !== input.userId))
+    throw new SignInRequired()
+  const headers = { Authorization: 'Bearer ' + current.access_token }
+  const body = input.action === 'delete' ? { action: 'delete' } : input
+  let response: Response | undefined
   if (import.meta.env.VITE_EDGE_ACCOUNT === 'true') {
-    const { error } = await db().functions.invoke('vyra-account', { body: { action, hashes } })
-    if (error) throw Error('Account operation failed. Sign in again and retry.')
-    return
+    const result = await db().functions.invoke('vyra-account', { body, headers })
+    response = result.response
+  } else {
+    response = await fetch('/api/account', {
+      method: 'POST',
+      headers: { ...headers, 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    })
   }
-  const res = await fetch('/api/account', {
-    method: 'POST',
-    headers: {
-      Authorization: 'Bearer ' + (await session())?.access_token,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({ action, hashes }),
-  })
-  if (!res.ok) throw Error('Account operation failed. Sign in again and retry.')
+  if (response?.status === 401 || response?.status === 403) throw new SignInRequired()
+  if (response?.status !== 204)
+    throw Error('VYRA could not confirm the account change. Check your connection and try again.')
 }
 export async function save(op: string, changes: Entry[], discard: string[]) {
   const { error } = await db().rpc('apply_changes', { op_id: op, changes })
@@ -61,10 +70,10 @@ export async function save(op: string, changes: Entry[], discard: string[]) {
     throw Error(
       error.code === 'P0001' ? error.message : 'Could not save. Check duplicate entries and links.',
     )
-  if (discard.length) await account('discard', discard).catch(() => undefined)
+  if (discard.length) await account({ action: 'discard', hashes: discard }).catch(() => undefined)
 }
-export async function end(remove: boolean) {
-  if (remove) await account('delete')
+export async function end(userId: string, remove: boolean) {
+  if (remove) await account({ action: 'delete', userId })
   check((await db().auth.signOut({ scope: 'local' })).error)
 }
 export async function upload(src: string) {

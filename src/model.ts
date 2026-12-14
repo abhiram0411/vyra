@@ -100,6 +100,7 @@ export interface Entry {
 }
 export type Session = {
   user: { id: string; email: string } | null
+  signedInAt?: number
   records?: Entry[]
   media?: { hash: string; bytes: number }[]
 }

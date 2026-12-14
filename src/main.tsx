@@ -107,7 +107,7 @@ function App() {
           appearance('motion', v ? 'reduce' : 'full')
         }}
         logout={async (password?: string) => {
-          await api.end(password)
+          await api.end(data.user!.id, password)
           setReturning(false)
           if (api.device && api.browserOption) {
             location.replace('/')
