@@ -24,7 +24,7 @@ export interface Appearance {
 export interface LandingProps extends Appearance {
   local: boolean
   onAuth: (
-    mode: 'login' | 'signup' | 'github' | 'google',
+    mode: 'browser' | 'login' | 'signup' | 'github' | 'google',
     email?: string,
     password?: string,
   ) => Promise<void>

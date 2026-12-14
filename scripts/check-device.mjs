@@ -4,7 +4,7 @@ import { chromium } from 'playwright'
 import { existsSync, readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 const csp = readFileSync('dist/_headers', 'utf8').match(/Content-Security-Policy: (.*)/)[1]
-assert(!csp.includes('supabase.co'))
+if (process.env.VITE_BROWSER_OPTION !== 'true') assert(!csp.includes('supabase.co'))
 const server = await preview({
   preview: {
     host: '127.0.0.1',

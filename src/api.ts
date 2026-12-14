@@ -1,5 +1,16 @@
 import type { Entry, Session } from './model'
-export const device = import.meta.env.VITE_DEVICE_ONLY === 'true'
+export const browserOption = import.meta.env.VITE_BROWSER_OPTION === 'true'
+export const browserSession = 'vyra-device-open'
+function hasLocalSession() {
+  try {
+    return sessionStorage.getItem(browserSession) === 'yes'
+  } catch {
+    return false
+  }
+}
+// Pick a single data adapter for the lifetime of the document. Crossing this
+// boundary always reloads the app so private records and query caches cannot mix.
+export const device = import.meta.env.VITE_DEVICE_ONLY === 'true' || (browserOption && hasLocalSession())
 const storage = () => import('./device')
 export const local = !device && import.meta.env.DEV && !import.meta.env.VITE_SUPABASE_URL
 const hosted = () => import('./hosted')
@@ -19,11 +30,16 @@ async function request<T>(body?: object): Promise<T> {
 export const read = async (): Promise<Session> =>
   device ? (await storage()).read() : local ? request() : (await hosted()).read()
 export async function auth(
-  action: 'login' | 'signup' | 'github' | 'google',
+  action: 'browser' | 'login' | 'signup' | 'github' | 'google',
   email?: string,
   password?: string,
 ) {
   if (device) return (await storage()).openDevice()
+  if (action === 'browser' && browserOption) {
+    await (await storage()).openDevice()
+    location.replace('/app')
+    return
+  }
   if (local) await request({ action, email, password })
   else if (action === 'github' || action === 'google') await (await hosted()).oauth(action)
 }

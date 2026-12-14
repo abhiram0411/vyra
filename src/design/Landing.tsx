@@ -5,7 +5,7 @@ import { motion as m, MotionConfig } from 'motion/react'
 import type { LandingProps, Page } from '../contract'
 import { Brand, icons } from './Primitives'
 import { ThemeSwitch } from './theme'
-import { device } from '../api'
+import { device, browserOption } from '../api'
 import { Orb } from './Orb'
 
 // Adapted from React Bits BlurText by David Haz © 2026. Only a single
@@ -57,7 +57,7 @@ const features: [Page, string][] = [
 
 export function Landing(props: LandingProps) {
   const { onAuth, local, error, busy, legal, reduced } = props
-  const [mode, setMode] = useState<'login' | 'signup' | null>(null)
+  const [mode, setMode] = useState<'login' | 'signup' | null>(props.error ? 'login' : null)
   const opener = useRef<HTMLElement | null>(null)
   const login = mode === 'login'
   const open = (next: 'login' | 'signup') => {
@@ -177,7 +177,7 @@ export function Landing(props: LandingProps) {
                   : local
                     ? 'Development server. Use a test email and a unique password.'
                     : google || github
-                      ? 'Continue with your preferred account.'
+                      ? 'Cloud access is invitation only. Sign in with the account on your invitation.'
                       : 'Hosted registration is closed.'}
               </Dialog.Description>
               {device ? (
@@ -232,9 +232,21 @@ export function Landing(props: LandingProps) {
                     </button>
                   )}
                   {github && (
-                    <button disabled={busy} onClick={() => void onAuth('github')}>
+                    <button className="primary" disabled={busy} onClick={() => void onAuth('github')}>
                       Continue with GitHub
                     </button>
+                  )}
+                  {browserOption && (
+                    <>
+                      <hr />
+                      <small className="muted">
+                        Keep your entries on this device instead. Anyone using this browser profile can
+                        access them. Browser entries stay separate from your cloud account.
+                      </small>
+                      <button disabled={busy} onClick={() => void onAuth('browser')}>
+                        Use this browser
+                      </button>
+                    </>
                   )}
                 </div>
               )}

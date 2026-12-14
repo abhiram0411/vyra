@@ -1,8 +1,9 @@
 // Explicit single-browser edition. No authentication, server access or cloud data.
+import { browserSession as flag } from './api'
 import type { Entry, Session } from './model'
 
 type Folder = { records: Entry[]; media: { hash: string; bytes: number }[] }
-const flag = 'vyra-device-open'
+
 let prepared: { hash: string; src: string; bytes: number } | undefined
 const unavailable = 'Browser storage unavailable. Allow site data or free up space, then retry.'
 

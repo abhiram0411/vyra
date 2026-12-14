@@ -1,0 +1,39 @@
+import { readFileSync } from 'node:fs'
+import { expect, it } from 'vitest'
+import { openDb } from '../server/db'
+
+it('binds a private invitation to both the GitHub ID and email', async () => {
+  const db = await openDb()
+  try {
+    await db.exec(`
+      create table vyra.admission(email text primary key);
+      alter table vyra.admission enable row level security;
+      alter table auth.users add column raw_app_meta_data jsonb;
+      create table auth.identities(user_id uuid references auth.users, provider text, provider_id text);
+    `)
+    await db.exec(readFileSync('supabase/migrations/004_github_admission.sql', 'utf8'))
+    await db.exec("insert into vyra.admission values('pilot@example.invalid','12345')")
+    const register = (provider: string, id: string | null, email = 'pilot@example.invalid') =>
+      db.transaction(async (tx) => {
+        const user = crypto.randomUUID()
+        await tx.query(
+          "insert into auth.users(id,email,password,raw_app_meta_data) values ($1,$2,'',$3)",
+          [user, email, JSON.stringify({ provider })],
+        )
+        await tx.query('insert into auth.identities values ($1,$2,$3)', [user, provider, id])
+      })
+    await expect(register('email', '12345')).rejects.toThrow('Registration paused')
+    await expect(register('google', '12345')).rejects.toThrow('Registration paused')
+    await expect(register('github', '12345', 'other@example.invalid')).rejects.toThrow(
+      'Registration paused',
+    )
+    await expect(register('github', '22222')).rejects.toThrow('Registration paused')
+    await expect(register('github', null)).rejects.toThrow('Registration paused')
+    await register('github', '12345', 'Pilot@example.invalid')
+    expect((await db.query('select user_id from vyra.members')).rows).toHaveLength(1)
+    await db.exec('set role authenticated')
+    await expect(db.query('select * from vyra.admission')).rejects.toThrow()
+  } finally {
+    await db.close()
+  }
+}, 30000)

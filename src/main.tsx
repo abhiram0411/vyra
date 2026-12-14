@@ -13,8 +13,15 @@ const query = new QueryClient({
 })
 const media = matchMedia('(prefers-reduced-motion: reduce)')
 const root = document.documentElement
+const callback =
+  api.browserOption &&
+  !api.device &&
+  (new URLSearchParams(location.search).has('code') ||
+    new URLSearchParams(location.search).has('error') ||
+    new URLSearchParams(location.hash.slice(1)).has('error'))
 function App() {
   const nav = useNavigate()
+  const [returning, setReturning] = useState(callback)
   const channel = useRef<BroadcastChannel | null>(null)
   const [dark, theme] = useState(root.dataset.theme === 'dark')
   const [reduce, motion] = useState(root.dataset.motion === 'reduce')
@@ -101,6 +108,11 @@ function App() {
         }}
         logout={async (password?: string) => {
           await api.end(password)
+          setReturning(false)
+          if (api.device && api.browserOption) {
+            location.replace('/')
+            return
+          }
           nav('/', { replace: true })
           await reset()
         }}
@@ -108,7 +120,17 @@ function App() {
     </Suspense>
   ) : (
     <>
-      <Landing {...look} local={api.local} busy={busy} error={error} onAuth={login} legal={show} />
+      <Landing
+        {...look}
+        local={api.local}
+        busy={busy}
+        error={
+          error ||
+          (returning ? 'Cloud sign-in did not finish. Try the invited account or use this browser.' : '')
+        }
+        onAuth={login}
+        legal={show}
+      />
       {legal && (
         <Modal title={legal} close={() => show(undefined)}>
           {api.device ? (
@@ -119,6 +141,13 @@ function App() {
             </p>
           ) : legal === 'Privacy' ? (
             <>
+              {api.browserOption && (
+                <p>
+                  “Use this browser” stores records and photos only in this browser profile. Anyone with
+                  access to it can reopen the workspace. Export a backup before clearing site data. No
+                  entries move between browser and cloud workspaces.
+                </p>
+              )}
               <p>
                 Your account stores the entries and optimized photos you choose to save. Image cleanup
                 and text recognition run in this browser. We do not use advertising trackers or send your

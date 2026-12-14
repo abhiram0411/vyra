@@ -30,3 +30,23 @@ it('rejects cross-origin deletion, client-selected owners and missing secrets', 
   expect(await post({ action: 'discard', hashes: ['../other'] })).toBe(400)
   expect(await post({ action: 'delete' })).toBe(503)
 })
+
+it('bounds requests without content-length and rejects invalid tokens before any account access', async () => {
+  const origin = 'https://example.test'
+  const submit = async (body: string, auth?: string) => {
+    const request = new Request('https://project.example.invalid/functions/v1/vyra-account', {
+      method: 'POST',
+      headers: {
+        Origin: origin,
+        'Content-Type': 'application/json',
+        ...(auth ? { Authorization: auth } : {}),
+      },
+      body,
+    })
+    return (await onRequest({ request, env: { SITE_ORIGIN: origin } })).status
+  }
+  expect(await submit('{"action":"delete"}')).toBe(401)
+  expect(await submit(' '.repeat(2050), 'Bearer sample')).toBe(413)
+  expect(await submit('{"action":"discard","hashes":["wrong"]}', 'Bearer sample')).toBe(400)
+  expect(await submit('{"action":"delete"}', 'Bearer sample')).toBe(503)
+})

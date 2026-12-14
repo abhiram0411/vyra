@@ -32,12 +32,19 @@ export async function read(): Promise<Session> {
   }
 }
 export async function oauth(provider: 'google' | 'github') {
+  if (import.meta.env.VITE_SITE_URL && location.origin !== import.meta.env.VITE_SITE_URL)
+    throw Error('Open the official site to sign in.')
   check(
     (await db().auth.signInWithOAuth({ provider, options: { redirectTo: location.origin + '/app' } }))
       .error,
   )
 }
 async function account(action: string, hashes?: string[]) {
+  if (import.meta.env.VITE_EDGE_ACCOUNT === 'true') {
+    const { error } = await db().functions.invoke('vyra-account', { body: { action, hashes } })
+    if (error) throw Error('Account operation failed. Sign in again and retry.')
+    return
+  }
   const res = await fetch('/api/account', {
     method: 'POST',
     headers: {

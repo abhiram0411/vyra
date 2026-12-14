@@ -43,3 +43,23 @@ node scripts/check-device.mjs
 Supply only the generated static dist files and the generated _headers configuration to Pages Direct Upload on project vyra-workspace, production branch main. Record the SHA of the source checkpoint on feature/mvp. Exclude Functions and external bindings. No credentials are required in the deployed files. Confirm the deployment reports success, verify the canonical URL and deep links, and retain the last verified deployment for rollback. Do not replace this origin with an account-only version that makes local records inaccessible. Keep a way to access and export browser data before enabling a cloud migration. No automatic upload or migration is authorized.
 
 The normal development and hosted builds use their existing adapters. Leave VITE_DEVICE_ONLY unset for those targets. The independent local account suite continues to exercise PostgreSQL ownership and linked writes. The browser edition has no public registration or cloud account data. Verify OAuth, storage, deletion and remaining launch gates separately before allowing hosted enrollment.
+
+## GitHub pilot alongside the browser edition
+
+The current pilot keeps the browser edition at the same origin. A tab that already has a browser workspace open can return to the landing screen with Close workspace. The GitHub option requires an invitation. Choosing it never imports IndexedDB data. The two storage adapters are separated by a full page load. The shared device warning still applies.
+
+The hosted VYRA project now also has migration 004. Only the specifically approved GitHub account may register. The admission row binds the lowercase invited email and immutable numeric GitHub provider ID. Provider metadata comes from Supabase Auth. An identity trigger checks auth.identities during signup. No invitation details belong in Git or the public site. Removing an invitation blocks new enrollments and does not remove an existing user. Keep other providers and public enrollment closed. Do not grant a second invitation without explicit permission.
+
+The pilot uses a Supabase Edge Function named vyra-account. Deploy the three files in supabase/functions/vyra-account together using the Deno import map. It uses the built-in Supabase server environment, with no administrative key in Pages or the browser. JWT verification is in the handler via Auth getUser before admin operations. The legacy gateway JWT check is disabled to support asymmetric signing. Do not remove the handler check. CORS accepts only https://vyra-workspace.pages.dev. Destructive requests require recent OAuth. The fallback Cloudflare Pages Function imports the same handler and is unused by the pilot.
+
+With the project's public Supabase URL and publishable key in the ignored production env file, build and test in a subshell.
+
+```sh
+(
+ export VITE_SITE_URL=https://vyra-workspace.pages.dev VITE_ENABLE_GITHUB=true VITE_ENABLE_GOOGLE=false
+ export VITE_BROWSER_OPTION=true VITE_DEVICE_ONLY=false VITE_EDGE_ACCOUNT=true
+ npm run build && npm run test:release && node scripts/check-github.mjs && node scripts/check-device.mjs
+)
+```
+
+Upload the public dist assets and _headers through Cloudflare Pages Direct Upload. Never include environment files or server code. The local callback check intercepts provider requests and tests PKCE, cancellation, retry and logout. Live provider authorization requires the invited account holder. Use only the official origin for sign-in. Browser-edition release e987957f is the rollback target. A rollback does not delete browser or hosted data.
