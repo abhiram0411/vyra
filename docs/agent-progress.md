@@ -147,3 +147,9 @@ Live Privacy and Terms checks passed in Chromium at 320 px and 1366 px. Both pag
 Added a 640 px WebP for the landing hero with matching preload and responsive image settings. The 36,360 byte variant replaces the 87,966 byte original on phones where it has sufficient resolution. Desktop retains the original. The offline notice does not use the hero, so the service worker no longer forces a download of it during installation. The production build and release checks passed. Lighthouse no longer flagged oversized image delivery on mobile. Mobile performance scored 96 in this lab run versus 97 in the previous run.
 
 Cloudflare production deployment fb0e5b2c-b367-47b0-b3e8-ece1efcdf42f finished successfully. Early probes saw the previous deployment during propagation. The final verification matched all 49 assets and both app routes, including privacy headers.
+
+### Launch recheck after handoff
+
+The owner resumed work. Production enrollment remains closed with one member. Anonymous requests to workspace records and photo metadata returned HTTP 401. The sitemap returned the public homepage entry. The hosted restore secrets remain unbound. Google indexing remains unconfirmed.
+
+The live Supabase Auth settings endpoint again advertises both GitHub and Email, superseding the earlier GitHub-only readback. No provider settings were changed by this check. Under the owner's model workflow, hand this regression to Astra before opening registration. The live Privacy and Terms cover the main implemented data flows and adult beta eligibility. Jurisdiction review remains pending.
