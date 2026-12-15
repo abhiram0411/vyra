@@ -133,3 +133,7 @@ Ran scripts/drill-recovery.sh against PostgreSQL 17 in two Docker containers wit
 This verifies a disposable PostgreSQL and file archive recovery. Hosted Supabase backup and restore through the real provider, the GitHub-only provider configuration correction and the public signup decision remain open. The drill made no changes to production.
 
 The owner disabled the Email provider. Live Supabase settings now advertise GitHub as the only enabled provider. A live PKCE authorization request redirected to GitHub with the expected Supabase callback. The check stopped before GitHub consent.
+
+### RELEASE-07 · Hosted restore target prepared · 2026-12-15
+
+The owner created a separate Supabase project for the restore drill. Confirmed the target was empty before applying VYRA migrations 001 through 006. Readback confirmed closed signup, a private photos bucket, zero users and zero workspace records. The target is in a different region from live Vyra. Use synthetic data for the initial hosted drill. The PostgreSQL and Storage credentials for the target still need secure binding. Live data was not copied.
