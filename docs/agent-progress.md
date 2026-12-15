@@ -137,3 +137,7 @@ The owner disabled the Email provider. Live Supabase settings now advertise GitH
 ### RELEASE-07 · Hosted restore target prepared · 2026-12-15
 
 The owner created a separate Supabase project for the restore drill. Confirmed the target was empty before applying VYRA migrations 001 through 006. Readback confirmed closed signup, a private photos bucket, zero users and zero workspace records. The target is in a different region from live Vyra. Use synthetic data for the initial hosted drill. The PostgreSQL and Storage credentials for the target still need secure binding. Live data was not copied.
+
+### RELEASE-07 · Lighthouse audit
+
+Lighthouse 13.8 scored the production homepage build at 97 for mobile performance and 100 for desktop performance. Accessibility, Best Practices and SEO scored 100 on both. Largest Contentful Paint was 2.26 seconds on mobile and 0.51 seconds on desktop. The audit ran against a local preview of the production build. Lighthouse flagged opportunities in image delivery, the network dependency tree and render-blocking resources. Google indexing is still unconfirmed. The hosted recovery drill still needs secure credentials for the isolated project.
