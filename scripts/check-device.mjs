@@ -1,7 +1,8 @@
+import { executablePath } from './chromium.ts'
 // Verify the exact browser-only build, including its CSP and production OCR assets.
 import { preview } from 'vite'
 import { chromium } from 'playwright'
-import { existsSync, readFileSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 const csp = readFileSync('dist/_headers', 'utf8').match(/Content-Security-Policy: (.*)/)[1]
 if (process.env.VITE_BROWSER_OPTION !== 'true') assert(!csp.includes('supabase.co'))
@@ -14,7 +15,7 @@ const server = await preview({
   },
 })
 const browser = await chromium.launch({
-  executablePath: existsSync('/usr/bin/chromium') ? '/usr/bin/chromium' : undefined,
+  executablePath,
 })
 try {
   const origin = 'http://127.0.0.1:4182'

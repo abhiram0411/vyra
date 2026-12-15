@@ -1,3 +1,4 @@
+import { executablePath } from './chromium.ts'
 // Smoke-test a production build with its real CSP, no external requests or user data.
 import { preview } from 'vite'
 import { chromium } from 'playwright'
@@ -32,7 +33,7 @@ const server = await preview({
   },
 })
 const browser = await chromium.launch({
-  executablePath: existsSync('/usr/bin/chromium') ? '/usr/bin/chromium' : undefined,
+  executablePath,
 })
 const origin = 'http://127.0.0.1:4174'
 try {

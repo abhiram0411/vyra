@@ -2,7 +2,7 @@
 
 ## Start here
 
-Feature development is paused at the owner's request. This handoff preserves GitHub main at `866933d`, which includes all current feature work through `4319207`. Resume from `handoff/codex-migration`. The live site is [VYRA](https://vyra-workspace.pages.dev). It runs a private GitHub beta alongside a browser-only edition. Public cloud signup is closed. The last live deployment recorded in this snapshot is Cloudflare Pages deployment `fb0e5b2c-b367-47b0-b3e8-ece1efcdf42f` from `d67c02f`. GitHub main also contains later documentation.
+The owner resumed the release checks on 15 December 2026. This handoff preserves GitHub main at `866933d`, which includes all current feature work through `4319207`. Resume from `handoff/codex-migration`. The live site is [VYRA](https://vyra-workspace.pages.dev). It runs a private GitHub beta alongside a browser-only edition. Public cloud signup is closed. The last live deployment recorded in this snapshot is Cloudflare Pages deployment `fb0e5b2c-b367-47b0-b3e8-ece1efcdf42f` from `d67c02f`. GitHub main also contains later documentation.
 
 [VYRA.md](VYRA.md) is the complete original v2 requirements document and matches the owner's upload. Read its MVP matrix before judging scope. [AGENTS.md](AGENTS.md) gives the development rules. [Design](docs/design.md), [QA](docs/quality.md), [release and recovery](docs/release.md) and the [progress log](docs/agent-progress.md) preserve decisions, commands and evidence. Some early entries describe older configurations. This handoff and the latest chronological checkpoints take precedence for current status.
 
@@ -45,7 +45,7 @@ npm run dev -- --host 127.0.0.1
 
 Open the URL printed by Vite. No cloud keys are needed. Use a test email and a unique test password of 12 to 128 characters. No email is sent. Persistent development data is under `.local/vyra`. Use `VYRA_DB=memory:// npm run dev -- --host 127.0.0.1` for disposable data. For an authenticated cloud preview use the assigned port and bind to `0.0.0.0`. On a different cloud machine, use `__VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS` for the exact preview hostname. Keep development access private.
 
-`npm run check` runs the secret scan, lint, unit tests, strict types, build, release checks and Playwright. Ports 4173 and 4174 should be free. Use system Chromium if supported or run `npx playwright install chromium`. Use `npm audit` for dependency advisories. `npm run build` emits `dist/`. `npm run preview` serves the static bundle without the development API. The Docker/GPG/OpenSSL recovery drill is in `scripts/drill-recovery.sh` and uses disposable PostgreSQL 17 containers.
+`npm run check` runs the secret scan, lint, unit tests, strict types, build, release checks and Playwright. Ports 4173 and 4174 should be free. Set VYRA_CHROMIUM_PATH to a trusted Chromium executable if needed. Otherwise the checks probe the system launcher and fall back to Playwright. Install its browser with `npx playwright install chromium`. Use `npm audit` for dependency advisories. `npm run build` emits `dist/`. `npm run preview` serves the static bundle without the development API. The Docker/GPG/OpenSSL recovery drill is in `scripts/drill-recovery.sh` and uses disposable PostgreSQL 17 containers.
 
 ## Environment and service setup
 
@@ -59,7 +59,7 @@ Use the checked-in `.env.example` for names and safe defaults. Restore values vi
 | Optional Pages Function fallback | Uses `SUPABASE_URL` and `SUPABASE_SECRET_KEY` as server-only settings. The live build uses the Edge Function. |
 | Local and isolated restore | `VYRA_DB` is the dev/test database path or `memory://`. Planned isolated hosted drill bindings are `VYRA_RESTORE_DB_URL` and `VYRA_RESTORE_STORAGE_KEY`. They are not required to run the app. |
 
-GitHub OAuth client credentials live in the Supabase dashboard. GitHub's callback is the Supabase Auth HTTPS callback. Supabase site URL uses the live Pages origin, with the exact `/app` return URL allowed. The production project is GitHub-only. Email and Google providers are off. Reconnect GitHub, Cloudflare, Supabase and Search Console under the authorized identities in the new Codex account. The code archive does not transfer those accounts, credentials, dashboard configuration, cloud records, photos, browser data or session history. Reuse the existing authorized integrations if the same owner continues operating them.
+GitHub OAuth client credentials live in the Supabase dashboard. GitHub's callback is the Supabase Auth HTTPS callback. Supabase site URL uses the live Pages origin, with the exact `/app` return URL allowed. The intended policy is GitHub only. The live Auth settings endpoint currently advertises both GitHub and Email. Keep enrollment closed pending a verified correction. Reconnect GitHub, Cloudflare, Supabase and Search Console under the authorized identities in the new Codex account. The code archive does not transfer those accounts, credentials, dashboard configuration, cloud records, photos, browser data or session history. Reuse the existing authorized integrations if the same owner continues operating them.
 
 ## Database migrations
 
@@ -76,12 +76,14 @@ All six are on production and the separate, empty hosted restore project. Start 
 
 ## Verification and known limits
 
+QA-02 resumed from 363f18c on 15 December 2026. Release smoke tests and both dual-mode simulations passed with an isolated Chromium 158 executable. See [progress](docs/agent-progress.md) for environment details.
+
 | Evidence | Result and scope |
 | --- | --- |
 | Last full app suites | 15 Vitest checks and 22 Playwright tests passed during the beta and Google verification release. The later responsive image release passed production build and release checks. See the progress log for individual commits. |
 | Hosted flows | Approved accounts completed GitHub sign-in, task persistence and photo upload/delete. Owner confirmed a live JSON export. Account deletion returned 204 and readback found zero auth users, workspace rows, media reservations and photos for the deleted account. |
 | Browser and OAuth simulations | Browser-only persistence, OCR, export and erase passed. The simulated GitHub flow covers PKCE decline/retry, sign-out, export with shared photo and interrupted uploads, reauthentication, confirmation and deletion responses. These are separate from the real account checks. |
-| Recovery | Disposable encrypted PostgreSQL and photo recovery passed with original bytes and owner-only access. Managed Supabase restore with synthetic data remains pending. |
+| Recovery | Disposable encrypted PostgreSQL and photo recovery passed with original bytes and owner-only access. The isolated managed transaction verified synthetic note and reservation visibility for two identities and rolled back. Archive and Storage byte recovery remain pending. |
 | Accessibility and performance | Live policy pages passed axe and layout checks at 320 and 1366 px. Owner reported physical phone testing complete. Latest recorded Lighthouse lab run had 96 mobile and 100 desktop performance, and 100 for Accessibility, Best Practices and SEO. Lab checks do not establish field metrics or full WCAG conformance. |
 | Deployment and SEO | Final live comparison matched 49 assets plus two app routes and privacy headers. Google verification files are live and the owner reported submitting the sitemap. Google processing and homepage indexing are unconfirmed. |
 
@@ -90,9 +92,9 @@ Previously fixed issues include OAuth redirect mismatch, Storage authorization p
 ## Exact continuation order
 
 1. Connect the new Codex account to the authorized GitHub repository and choose the handoff branch. Read this file, AGENTS.md and the original brief. Run `npm ci` and `npm run check` from a clean clone when work resumes. If you use the ZIP, extract it before installing. Use the existing code and checkpoint history.
-2. Keep features paused until the owner authorizes resuming. Restore only the secure bindings needed for the chosen work. Check the live services with read-only access and keep the browser-only edition available.
+2. Resolve the advertised Email provider regression with the authorized operator and confirm only GitHub remains enabled. Restore only the secure bindings needed for the chosen work. Check the live services with read-only access and keep the browser-only edition available.
 3. Finish the hosted recovery drill in the separate project. It is empty apart from the six migrations and the private bucket. Securely bind its pooler URL and Storage secret. Use synthetic data because the target is in a different region. Follow the recovery runbook to check restored records, photo hashes and private access. A backup of production data is a separate operation requiring a secure source connection and an approved destination.
-4. Confirm sitemap processing and homepage indexing in Search Console using URL Inspection. Keep both published verification files in place. Record the owner-confirmed physical phone testing and complete the applicable Privacy and Terms jurisdiction review.
+4. Use the verified property account (the current Search Console session lists no property). Confirm sitemap processing and homepage indexing in Search Console using URL Inspection. Keep both published verification files in place. Record the owner-confirmed physical phone testing and complete the applicable Privacy and Terms jurisdiction review.
 5. Once the required checks and owner authorization are in place, open capped GitHub enrollment with the existing singleton setting `vyra.registration.public_open`. Verify a new, uninvited GitHub account and an existing account. The immediate rollback is setting `public_open` to false. Follow the runbook for deployment rollback and incident response.
 6. Use the existing private beta and tests to validate any later work. Record what changed, what passed and what remains. Preserve zero additional spend.
 

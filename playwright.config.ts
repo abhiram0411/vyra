@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs'
+import { executablePath } from './scripts/chromium.ts'
 import { defineConfig } from '@playwright/test'
 
 const url = 'http://127.0.0.1:4173'
@@ -14,7 +14,7 @@ export default defineConfig({
     baseURL: url,
     actionTimeout: 10_000,
     launchOptions: {
-      executablePath: existsSync('/usr/bin/chromium') ? '/usr/bin/chromium' : undefined,
+      executablePath,
     },
     viewport: { width: 1440, height: 960 },
     locale: 'en-IN',

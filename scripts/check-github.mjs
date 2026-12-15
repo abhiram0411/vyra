@@ -1,14 +1,15 @@
+import { executablePath } from './chromium.ts'
 // Exercise the deployed build's PKCE return, including a declined authorization.
 // All responses are intercepted locally. No provider account or hosted records are used.
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
 import { createHash, randomUUID } from 'node:crypto'
-import { existsSync, readFileSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 const origin = new URL(readFileSync('dist/sitemap.xml', 'utf8').match(/<loc>([^<]+)/)[1]).origin
 const csp = readFileSync('dist/_headers', 'utf8').match(/Content-Security-Policy: (.*)/)[1]
 const db = csp.match(/https:\/\/[a-z]+\.supabase\.co/)[0]
 const browser = await chromium.launch({
-  executablePath: existsSync('/usr/bin/chromium') ? '/usr/bin/chromium' : undefined,
+  executablePath,
 })
 try {
   const page = await browser.newPage({ serviceWorkers: 'block', reducedMotion: 'reduce' })
