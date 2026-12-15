@@ -104,7 +104,15 @@ export function Orb({ reduced }: { reduced: boolean }) {
         }}
         onPointerLeave={() => enabled && setTarget(rest)}
       >
-        <img width="1100" height="1100" fetchPriority="high" src="/design/living-orb.webp" alt="" />
+        <img
+          width="1100"
+          height="1100"
+          fetchPriority="high"
+          src="/design/living-orb.webp"
+          srcSet="/design/living-orb-640.webp 640w, /design/living-orb.webp 1100w"
+          sizes="(max-width: 600px) min(80vw, 389px), 1100px"
+          alt=""
+        />
         {enabled && (
           <SafeCanvas lost={onLost}>
             <Suspense fallback={null}>
