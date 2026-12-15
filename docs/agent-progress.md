@@ -157,3 +157,5 @@ The live Supabase Auth settings endpoint again advertises both GitHub and Email,
 ### Isolated hosted database rehearsal
 
 On the separate empty Supabase restore project, a transaction loaded two synthetic GitHub identities, one note and its photo reservation. The owner could read the note and reservation through the normal database view and policies. The second identity could read neither. The transaction rolled back, with zero users, workspace records or reservations remaining and registration still closed. This verifies relational reload and ownership in managed PostgreSQL. It does not restore a PostgreSQL archive or upload actual photo bytes through Storage. The full hosted drill still needs the secure target database and Storage bindings.
+
+The technical Privacy and Terms comparison is recorded in docs/privacy-launch-review.md. The published pages describe the primary data flows. Operator responsibilities, provider retention and applicable jurisdiction requirements still need confirmation.
