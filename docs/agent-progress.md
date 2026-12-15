@@ -153,3 +153,7 @@ Cloudflare production deployment fb0e5b2c-b367-47b0-b3e8-ece1efcdf42f finished s
 The owner resumed work. Production enrollment remains closed with one member. Anonymous requests to workspace records and photo metadata returned HTTP 401. The sitemap returned the public homepage entry. The hosted restore secrets remain unbound. Google indexing remains unconfirmed.
 
 The live Supabase Auth settings endpoint again advertises both GitHub and Email, superseding the earlier GitHub-only readback. No provider settings were changed by this check. Under the owner's model workflow, hand this regression to Astra before opening registration. The live Privacy and Terms cover the main implemented data flows and adult beta eligibility. Jurisdiction review remains pending.
+
+### Isolated hosted database rehearsal
+
+On the separate empty Supabase restore project, a transaction loaded two synthetic GitHub identities, one note and its photo reservation. The owner could read the note and reservation through the normal database view and policies. The second identity could read neither. The transaction rolled back, with zero users, workspace records or reservations remaining and registration still closed. This verifies relational reload and ownership in managed PostgreSQL. It does not restore a PostgreSQL archive or upload actual photo bytes through Storage. The full hosted drill still needs the secure target database and Storage bindings.
