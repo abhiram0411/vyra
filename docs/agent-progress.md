@@ -141,3 +141,5 @@ The owner created a separate Supabase project for the restore drill. Confirmed t
 ### RELEASE-07 · Lighthouse audit
 
 Lighthouse 13.8 scored the production homepage build at 97 for mobile performance and 100 for desktop performance. Accessibility, Best Practices and SEO scored 100 on both. Largest Contentful Paint was 2.26 seconds on mobile and 0.51 seconds on desktop. The audit ran against a local preview of the production build. Lighthouse flagged opportunities in image delivery, the network dependency tree and render-blocking resources. Google indexing is still unconfirmed. The hosted recovery drill still needs secure credentials for the isolated project.
+
+Live Privacy and Terms checks passed in Chromium at 320 px and 1366 px. Both pages returned HTTP 200, fit without horizontal scrolling, linked to each other and displayed the support email. Axe reported no violations for the WCAG 2.0 and 2.1 A and AA rules checked. This was an automated accessibility check. The hosted restore still awaits secure credentials.
