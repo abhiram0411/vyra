@@ -1,4 +1,4 @@
-// Explicit, read-only preflight for the GitHub pilot. Never contact production in local CI.
+// Explicit, read-only preflight for the private pilot. Never contact production in local CI.
 import { loadEnv } from 'vite'
 import { z } from 'zod'
 
@@ -20,10 +20,6 @@ if (!response.ok) throw Error('Auth settings unavailable (HTTP ' + response.stat
 const result = z.object({ external: z.record(z.string(), z.boolean()) }).safeParse(await response.json())
 if (!result.success) throw Error('Unexpected Auth settings response. Review before release.')
 const providers = result.data.external
-if (
-  !providers.github ||
-  providers.email !== false ||
-  Object.values(providers).filter(Boolean).length !== 1
-)
-  throw Error('Expected GitHub only, with Email explicitly disabled. Keep enrollment closed.')
-console.log('Auth settings advertise GitHub only. Verify enrollment separately.')
+if (!providers.github || !providers.email || Object.values(providers).filter(Boolean).length !== 2)
+  throw Error('Expected exactly GitHub and Email. Keep enrollment closed.')
+console.log('Auth settings advertise GitHub and Email. Verify enrollment separately.')
