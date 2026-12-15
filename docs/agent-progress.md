@@ -203,3 +203,9 @@ With owner approval, made encrypted PostgreSQL 17.12 archives from disposable sy
 The cleanup request stalled after photo removal. Readback confirmed the object was gone. Removed only the two synthetic accounts and invitations. Verified zero users, members, entries, media, invitations and objects, registration closed. Replaced the temporary function with a JWT-protected HTTP 410 stub (version 2). No database or Storage secrets were exported.
 
 The owner approved the Abhiram Dasari Search Console account. Added its requested HTML verification file alongside both existing files. Rebuilt and passed release checks. Only the new verification file changed in the static manifest.
+
+### RELEASE-14 · Google ownership verified · 15 December 2026
+
+Published 6026595 to Pages as 214625ed-62b3-433f-95e7-e5affab6f590. Only the third HTML verification file changed in the deployment manifest. Verified all three files, the homepage, sitemap and /app/notes. The latter remained private, no-store and noindex. Robots advertises the correct URL. The XML matched the built file with HTTP 200 and application/xml.
+
+Google confirmed HTML ownership for the owner-approved Abhiram Dasari account. URL Inspection reported the homepage unknown to Google. Google rejected the indexing request because the daily quota was exhausted. Sitemap resubmission succeeded, but on refresh the report still showed Couldn’t fetch with zero discovered pages. Recheck after processing and quota reset. No private URLs submitted.
