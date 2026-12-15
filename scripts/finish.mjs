@@ -24,7 +24,6 @@ const files = [
   '/manifest.webmanifest',
   '/theme.js',
   '/offline.html',
-  '/design/living-orb.webp',
   ...Array.from(html.matchAll(/(?:href|src)="(\/assets\/[^"]+)"/g), (match) => match[1]),
 ]
 const hash = createHash('sha256')

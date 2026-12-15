@@ -19,11 +19,14 @@ try {
   let verified = false
   let accept = false
   let read = false
+  let accountStatus = 403
+  const deletions = []
   const id = randomUUID()
   const user = {
     id,
     email: 'pilot@example.invalid',
     role: 'authenticated',
+    last_sign_in_at: new Date(Date.now() - 3600000).toISOString(),
     app_metadata: { provider: 'github' },
     user_metadata: {},
   }
@@ -101,6 +104,10 @@ try {
         headers,
       })
     }
+    if (u.pathname === '/functions/v1/vyra-account') {
+      deletions.push(req.postDataJSON())
+      return route.fulfill({ status: accountStatus, headers })
+    }
     if (u.pathname === '/auth/v1/user') return route.fulfill({ json: user, headers })
     if (u.pathname === '/auth/v1/logout') return route.fulfill({ status: 204, headers })
     if (u.pathname === '/rest/v1/workspace') {
@@ -130,6 +137,12 @@ try {
   })
   const button = (name) => page.getByRole('button', { name, exact: true }).first()
   await page.goto(origin)
+  await button('Get started').click()
+  const signup = page.getByRole('dialog', { name: 'Create your workspace' })
+  await signup.getByText('The beta is for adults 18 and older.', { exact: false }).waitFor()
+  assert.equal(await signup.getByRole('link', { name: 'Terms' }).getAttribute('href'), '/terms.html')
+  assert.equal(await signup.getByRole('link', { name: 'Privacy' }).getAttribute('href'), '/privacy.html')
+  await page.keyboard.press('Escape')
   await button('Sign in').click()
   await button('Continue with GitHub').click()
   await page.getByRole('alert').waitFor()
@@ -181,6 +194,43 @@ try {
   await aborted
   assert.equal(downloads.length, 1)
   assert.equal(await page.getByRole('alert').count(), 0)
+  await button('Sign in').click()
+  await button('Continue with GitHub').click()
+  await button('Profile settings').click()
+  await button('Delete account').click()
+  const reauth = button('Sign in again with GitHub')
+  const confirm = page.getByLabel('Type DELETE to confirm')
+  await reauth.waitFor()
+  assert.equal(await confirm.count(), 0)
+  await page.keyboard.press('Escape')
+  await button('Delete account').click()
+  user.last_sign_in_at = new Date().toISOString()
+  async function reauthenticate() {
+    const returned = page.waitForResponse((r) => r.url().startsWith(db + '/auth/v1/token'))
+    await reauth.click()
+    await returned
+    await button('Profile settings').click()
+    await button('Delete account').click()
+    assert.equal(await confirm.inputValue(), '')
+  }
+  await reauthenticate()
+  assert.equal(deletions.length, 0)
+  const erase = button('Permanently delete account')
+  await confirm.fill('DELETE')
+  await erase.click()
+  await reauth.waitFor()
+  await reauthenticate()
+  assert.equal(deletions.length, 1)
+  accountStatus = 503
+  await confirm.fill('DELETE')
+  await erase.click()
+  await page.getByText(/could not confirm the account change/).waitFor()
+  assert.equal(await reauth.count(), 0)
+  accountStatus = 204
+  await erase.click()
+  await button('Get started').waitFor()
+  assert.deepEqual(deletions, Array(3).fill({ action: 'delete' }))
+  console.log('Simulated deletion passed for stale sign-in, cancel, new confirmation, 403, 503 and 204.')
   assert.deepEqual(errors, [])
   console.log(
     'GitHub simulation passed with PKCE, export retries, shared photo, interrupted upload and logout.',

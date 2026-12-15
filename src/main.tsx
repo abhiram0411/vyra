@@ -107,7 +107,7 @@ function App() {
           appearance('motion', v ? 'reduce' : 'full')
         }}
         logout={async (password?: string) => {
-          await api.end(password)
+          await api.end(data.user!.id, password)
           setReturning(false)
           if (api.device && api.browserOption) {
             location.replace('/')
@@ -126,7 +126,7 @@ function App() {
         busy={busy}
         error={
           error ||
-          (returning ? 'Cloud sign-in did not finish. Try the invited account or use this browser.' : '')
+          (returning ? 'Cloud sign-in did not finish. Try signing in again or use this browser.' : '')
         }
         onAuth={login}
         legal={show}

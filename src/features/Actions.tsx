@@ -11,7 +11,7 @@ import {
   type Entry,
   type Kind,
 } from '../model'
-import { device, local } from '../api'
+import { auth, device, local, SignInRequired } from '../api'
 import { PanelFrame, type Context, type Panel } from '../workspace'
 import { fromCapture } from './Editor'
 import { search, searchText } from './search'
@@ -28,6 +28,11 @@ export default function Actions({ panel, ctx }: { panel: Panel; ctx: Context }) 
   const [date, day] = useState(today)
   const [garment, wear] = useState(row.category?.toLowerCase() === 'clothing' ? 'Top' : '')
   const [password, secret] = useState('')
+  const [submitting, submit] = useState(false)
+  // The server independently checks the OAuth event in the verified token.
+  const [reauth, requireLogin] = useState(
+    () => !device && !local && Date.now() - (ctx.session.signedInAt ?? 0) > 300000,
+  )
   const titles = {
     purchase: 'Record purchase',
     erase: device ? 'Clear browser data' : 'Delete account',
@@ -264,12 +269,42 @@ export default function Actions({ panel, ctx }: { panel: Panel; ctx: Context }) 
           </div>
         </>
       )}
-      {type === 'erase' && (
+      {type === 'erase' && reauth && (
+        <>
+          <p role="status">Account deletion requires a GitHub sign-in within the last five minutes.</p>
+          <p>
+            Sign in as {ctx.session.user?.email}, then open Settings and choose Delete account again.
+          </p>
+          <button
+            disabled={submitting}
+            onClick={async () => {
+              submit(true)
+              fail('')
+              try {
+                await auth('github')
+              } catch {
+                fail('Could not start GitHub sign-in. Check your connection and try again.')
+                submit(false)
+              }
+            }}
+          >
+            Sign in again with GitHub
+          </button>
+        </>
+      )}
+      {type === 'erase' && !reauth && (
         <form
           className="stack"
           onSubmit={(e) => {
             e.preventDefault()
-            ctx.logout(password).catch((e) => fail(e.message))
+            if (submitting) return
+            submit(true)
+            fail('')
+            ctx.logout(password).catch((error) => {
+              submit(false)
+              if (error instanceof SignInRequired) requireLogin(true)
+              else fail(error.message)
+            })
           }}
         >
           <p>
@@ -289,13 +324,13 @@ export default function Actions({ panel, ctx }: { panel: Panel; ctx: Context }) 
               />
             </label>
           ) : (
-            <p>Sign in again within five minutes before deleting.</p>
+            <p>Account to delete: {ctx.session.user?.email}</p>
           )}
           <label>
             Type DELETE to confirm
             <input required pattern="DELETE" />
           </label>
-          <button className="danger">
+          <button className="danger" disabled={submitting}>
             {device ? 'Permanently clear workspace' : 'Permanently delete account'}
           </button>
         </form>

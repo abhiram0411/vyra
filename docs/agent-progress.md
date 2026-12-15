@@ -83,3 +83,67 @@ Live homepage, robots, sitemap, policy and workspace shell requests returned 200
 Settings now builds the attachment list from the unique photo references in all saved records, including hidden modules. Unused reservations cannot block the JSON download. The existing storage quota calculation still counts reservations. This release does not delete or reclaim stored objects. If a saved photo cannot be read, the user can retry the full export. Settings prevents overlapping exports and cancels an active cloud download when the user leaves Settings or signs out.
 
 The new regression in scripts/check-github.mjs failed on the previous production build because it requested an unused reservation after fetching the saved photo. It passes on the new build. The intercepted Storage responses cover 404 and 403 for a linked photo, followed by a successful retry. Two entries share the photo. The test verifies the records, exact WebP data, one request per linked photo, one completed file and cancellation on logout. The hosted simulation uses only synthetic data. A consenting user's actual cloud export with media is still pending. The owner deferred cloud account deletion testing.
+
+Cloudflare production deployment c46585e0-2b6b-4e39-a81f-be1a28f41f05 succeeded from GitHub e2fc32b. The previous deployment is d198a5c5-bed8-485e-a530-601ec33893a3. The production build passed secret scanning, lint, type checking, 15 unit tests, 22 end-to-end tests, mobile and desktop release checks and browser-only storage tests. npm audit reported zero known vulnerabilities. Vite still reports the deferred 3D chunk size warning. The 390 px and 1366 px release runs recorded zero layout shift. All 46 live files and both workspace routes matched the build with expected privacy headers. The public site's actual frontend also passed the export regression with intercepted GitHub and Supabase responses in Chromium. Real-account export, deferred account deletion and Search Console verification remain open.
+
+### RELEASE-05 · Live export confirmed and account deletion reauthentication handoff · 2026-12-15
+
+The user confirmed Export data downloaded a JSON file on the live site. The contents and media in that live file were not inspected. Keep the private export in the user's possession.
+
+The user reported “Account operation failed. Sign in again and retry.” The Edge Function logs show two HTTP 403 POSTs at 05:11 IST on December 15. Both CORS preflights returned 204, and two corresponding Auth session checks returned 200. The same OAuth session was about 6 hours and 15 minutes old. The handler accepts OAuth authentication within the preceding five minutes and rejects older sessions before it queries photo reservations or calls the admin deletion API. The matched session remained present. No account or storage deletion was attempted by the assistant.
+
+Astra handoff. Preserve the server's recent OAuth requirement. Improve the Settings flow so expired reauthentication leads to an explicit GitHub sign-in and a fresh destructive confirmation. A stale session must never trigger automatic deletion after returning from OAuth. Distinguish the reauthentication response from generic backend failures. Test the fresh and stale paths and cancellation with synthetic data before a live test with a disposable account.
+
+### RELEASE-06 · GitHub reauthentication for account deletion · 2026-12-15
+
+The account dialog now uses the session's last sign-in time as a display hint. For an older or unknown sign-in it offers GitHub sign-in and explains how to reopen Settings. A fresh dialog shows the account email and requires the user to type DELETE. No deletion intent or prior confirmation is carried across OAuth. The server enforces the existing five-minute OAuth rule. The client checks the active user against the displayed workspace and pins the corresponding bearer token to the request. A 401 or 403 returns to the sign-in prompt. Other service failures show a separate error. Only HTTP 204 confirms completion.
+
+The production-client test in scripts/check-github.mjs simulates an hour-old sign-in, dialog cancellation, GitHub return, a server rejection, another fresh confirmation, a 503 and successful 204. It checks the request count and body so callbacks cannot silently submit a deletion. It also exercises the previous export checks. No real account deletion was issued. A successful end-to-end deletion with a disposable hosted account is still pending.
+
+Production 2c5db0cb-c593-4c1f-b670-0154f6740ba2 from 6f13b0b passed all 15 unit and 22 end-to-end tests, release checks, browser-only storage checks and simulated hosted checks. The dependency audit reported zero known vulnerabilities. Initial live requests during propagation returned old HTML on several paths and the browser check timed out. A second verification matched all 46 files and both app routes with expected headers. Chromium then passed the full reauthentication, cancellation, confirmation, export and logout simulation using the live frontend with locally intercepted Supabase responses.
+
+### RELEASE-06 · Live account deletion confirmed · 2026-12-15
+
+The user reported a successful account deletion through VYRA. Supabase logged HTTP 204 at 05:21 IST. A read-only check for the deleted account returned zero authentication users, workspace records, photo reservations and stored photos. The check inspected counts only. The user previously confirmed downloading an export JSON from the live app.
+
+### RELEASE-07 · Public beta preparation · 2026-12-15
+
+The cloud signup dialog now describes limited beta access and shows the age requirement, Terms and Privacy links before signup. OAuth failure copy lets an eligible user retry without assuming they have an invitation. The production-client simulation checks the signup content and links, then exercises OAuth, export and deletion using synthetic responses.
+
+Public signup is closed. The live registration table reported one member, a private photo bucket, about 13 MB of database data and about 152 KB in photo reservations. The Supabase organization is on Free. The live Auth settings endpoint advertised both GitHub and Email. The Supabase advisor reported disabled leaked-password protection. Migration 005 blocks non-GitHub registration, and the local admission test covers this in both modes. The project-level Email provider is still enabled, which conflicts with the GitHub-only release configuration. Astra should review and disable the unused Email provider, confirm the live Auth settings and verify the GitHub callback. Do not enable a paid password protection feature for an unused password provider.
+
+The prior live export and deletion checks are complete. The hosted backup and restoration drill in docs/release.md and the jurisdiction review in VYRA.md remain open. Google Search Console still needs ownership verification for the HTTPS URL-prefix property. The owner received a notification requesting Google's public HTML verification tag or file.
+
+Search Console returned a wrong-content message because the requested verification path served the app's HTML fallback. Vite now copies the owner-supplied 53-byte Google verification file into the build unchanged. The account signup copy and verification file passed the build, desktop and mobile release checks, 15 unit tests, 22 end-to-end tests and the simulated GitHub flow.
+
+Cloudflare production deployment 35458693-90bf-494a-bdff-cc0aecfd1324 from 9a3a37e serves the original Google verification file. The requested .html URL redirects on the same hostname to the extensionless file and returns HTTP 200. Its response body matches the uploaded file byte for byte. All 47 static files and two app routes matched the tested release and expected headers. The owner has been notified to complete Search Console verification. Public signup remains closed.
+
+The owner confirmed that Search Console accepted ownership verification for https://vyra-workspace.pages.dev/. The live sitemap still lists the public homepage. Sitemap submission and indexing status have not been confirmed. The cloud browser could not initialize, and this workspace has no Search Console API connection.
+
+Search Console subsequently displayed an access error for the selected Google account on the exact HTTPS URL-prefix property. The deployed verification URL still returned HTTP 200 after a same-host redirect and matched the original file byte for byte. Account access needs to be established in Search Console before sitemap submission can proceed.
+
+The owner supplied a second Search Console verification file for the Google account that received the access error. Cloudflare deployment 1360047c-37f9-48b6-9182-70c489a0cb9b from fbf574a added the new file and retained the original. Both verification files match the uploaded bytes. All 48 static files and two app routes matched production, with expected privacy headers. Search Console verification with the new file and sitemap submission are pending.
+
+The owner reported submitting sitemap.xml in Google Search Console. The active Search Console tab was the Sitemaps view for the exact HTTPS URL-prefix property. The public sitemap returned HTTP 200 and matched the deployed file. Google processing and homepage indexing have yet to be confirmed.
+
+### RELEASE-07 · Disposable backup and restore drill · 2026-12-15
+
+Ran scripts/drill-recovery.sh against PostgreSQL 17 in two Docker containers with networking disabled. All six VYRA migrations applied to synthetic Auth and Storage fixtures. The encrypted database and photo archives passed checksum verification. The fresh database restored two members, closed registration, the private bucket and an owned note with its photo reference. The reconstructed photo matched the source SHA-256. The owner could read the note and Storage metadata. The non-owner saw neither, and the anonymous role saw no Storage rows. The local restore and admission Vitest cases also passed. The drill cleaned up its containers, volume data, temporary archives and key.
+
+This verifies a disposable PostgreSQL and file archive recovery. Hosted Supabase backup and restore through the real provider, the GitHub-only provider configuration correction and the public signup decision remain open. The drill made no changes to production.
+
+The owner disabled the Email provider. Live Supabase settings now advertise GitHub as the only enabled provider. A live PKCE authorization request redirected to GitHub with the expected Supabase callback. The check stopped before GitHub consent.
+
+### RELEASE-07 · Hosted restore target prepared · 2026-12-15
+
+The owner created a separate Supabase project for the restore drill. Confirmed the target was empty before applying VYRA migrations 001 through 006. Readback confirmed closed signup, a private photos bucket, zero users and zero workspace records. The target is in a different region from live Vyra. Use synthetic data for the initial hosted drill. The PostgreSQL and Storage credentials for the target still need secure binding. Live data was not copied.
+
+### RELEASE-07 · Lighthouse audit
+
+Lighthouse 13.8 scored the production homepage build at 97 for mobile performance and 100 for desktop performance. Accessibility, Best Practices and SEO scored 100 on both. Largest Contentful Paint was 2.26 seconds on mobile and 0.51 seconds on desktop. The audit ran against a local preview of the production build. Lighthouse flagged opportunities in image delivery, the network dependency tree and render-blocking resources. Google indexing is still unconfirmed. The hosted recovery drill still needs secure credentials for the isolated project.
+
+Live Privacy and Terms checks passed in Chromium at 320 px and 1366 px. Both pages returned HTTP 200, fit without horizontal scrolling, linked to each other and displayed the support email. Axe reported no violations for the WCAG 2.0 and 2.1 A and AA rules checked. This was an automated accessibility check. The hosted restore still awaits secure credentials.
+
+Added a 640 px WebP for the landing hero with matching preload and responsive image settings. The 36,360 byte variant replaces the 87,966 byte original on phones where it has sufficient resolution. Desktop retains the original. The offline notice does not use the hero, so the service worker no longer forces a download of it during installation. The production build and release checks passed. Lighthouse no longer flagged oversized image delivery on mobile. Mobile performance scored 96 in this lab run versus 97 in the previous run.
+
+Cloudflare production deployment fb0e5b2c-b367-47b0-b3e8-ece1efcdf42f finished successfully. Early probes saw the previous deployment during propagation. The final verification matched all 49 assets and both app routes, including privacy headers.

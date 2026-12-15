@@ -49,10 +49,11 @@ export async function save(changes: Entry[], discard: string[] = []) {
   if (local) await request({ action: 'save', changes, op, discard })
   else await (await hosted()).save(op, changes, discard)
 }
-export async function end(password?: string) {
+export class SignInRequired extends Error {}
+export async function end(userId: string, password?: string) {
   if (device) return (await storage()).end(password !== undefined)
   if (local) await request({ action: password === undefined ? 'logout' : 'delete', password })
-  else await (await hosted()).end(password !== undefined)
+  else await (await hosted()).end(userId, password !== undefined)
 }
 export async function upload(src: string) {
   if (device) return (await storage()).upload(src)

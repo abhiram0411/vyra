@@ -16,7 +16,13 @@
     />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="VYRA" />
-    <link rel="preload" as="image" href="/design/living-orb.webp" fetchpriority="high" />
+    <link
+      rel="preload"
+      as="image"
+      imagesrcset="/design/living-orb-640.webp 640w, /design/living-orb.webp 1100w"
+      imagesizes="(max-width: 600px) min(80vw, 389px), 1100px"
+      fetchpriority="high"
+    />
     <link rel="apple-touch-icon" href="/icon-192.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="icon" href="/icon.svg" />
