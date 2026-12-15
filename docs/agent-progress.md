@@ -195,3 +195,11 @@ The connector returned 500 for the large asset uploads. Direct Pages asset uploa
 ### RELEASE-12 · India operator review · 15 December 2026
 
 The owner confirmed an India-only launch scope and personal responsibility for requests at the published address. Expanded the internal privacy review with data flows, support handling, incident triage, relevant government sources and outstanding coverage, processor and retention decisions. No public policy edits, location filtering or legal certification. Keep registration closed.
+
+### RELEASE-13 · Isolated recovery and Search Console preparation
+
+With owner approval, made encrypted PostgreSQL 17.12 archives from disposable synthetic data and a separate photo archive. The local full restore passed. Imported the two data-only pg_restore inserts into the already migrated Frankfurt target with two synthetic identities. Restored one 36,360-byte WebP through the Storage API and verified its SHA-256 on download. SQL role checks showed one owner note, reservation and object, zero visible to the other identity and zero anonymous photo rows. These were database policy checks, not real user sign-ins. No production data was used.
+
+The cleanup request stalled after photo removal. Readback confirmed the object was gone. Removed only the two synthetic accounts and invitations. Verified zero users, members, entries, media, invitations and objects, registration closed. Replaced the temporary function with a JWT-protected HTTP 410 stub (version 2). No database or Storage secrets were exported.
+
+The owner approved the Abhiram Dasari Search Console account. Added its requested HTML verification file alongside both existing files. Rebuilt and passed release checks. Only the new verification file changed in the static manifest.
