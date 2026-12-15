@@ -8,3 +8,9 @@ dist/
 playwright-report/
 test-results/
 coverage/
+
+# Upstream design skills installed locally by tools/install-design-skills.sh
+/.agents/skills/scrolltide-ai-studio/
+/.agents/skills/ui-ux-pro-max/
+/.agents/skills/taste-skill/
+/.agents/skills/hallmark/
