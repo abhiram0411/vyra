@@ -125,3 +125,9 @@ Search Console subsequently displayed an access error for the selected Google ac
 The owner supplied a second Search Console verification file for the Google account that received the access error. Cloudflare deployment 1360047c-37f9-48b6-9182-70c489a0cb9b from fbf574a added the new file and retained the original. Both verification files match the uploaded bytes. All 48 static files and two app routes matched production, with expected privacy headers. Search Console verification with the new file and sitemap submission are pending.
 
 The owner reported submitting sitemap.xml in Google Search Console. The active Search Console tab was the Sitemaps view for the exact HTTPS URL-prefix property. The public sitemap returned HTTP 200 and matched the deployed file. Google processing and homepage indexing have yet to be confirmed.
+
+### RELEASE-07 · Disposable backup and restore drill · 2026-12-15
+
+Ran scripts/drill-recovery.sh against PostgreSQL 17 in two Docker containers with networking disabled. All six VYRA migrations applied to synthetic Auth and Storage fixtures. The encrypted database and photo archives passed checksum verification. The fresh database restored two members, closed registration, the private bucket and an owned note with its photo reference. The reconstructed photo matched the source SHA-256. The owner could read the note and Storage metadata. The non-owner saw neither, and the anonymous role saw no Storage rows. The local restore and admission Vitest cases also passed. The drill cleaned up its containers, volume data, temporary archives and key.
+
+This verifies a disposable PostgreSQL and file archive recovery. Hosted Supabase backup and restore through the real provider, the GitHub-only provider configuration correction and the public signup decision remain open. The drill made no changes to production.
