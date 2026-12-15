@@ -105,3 +105,7 @@ Previously fixed issues include OAuth redirect mismatch, Storage authorization p
 ## Archive boundary
 
 The handoff ZIP contains the tracked project snapshot, documentation, current source, migrations, test sources, public artwork and verification files, and the separate draft patch. Install dependencies from the lockfile. The ZIP excludes installed dependencies, generated builds and previews, test output, local databases, runtime data, credentials and Git metadata. Clone the repository for full Git history. No production data or secrets have been exported as part of this handoff.
+
+## D00 · UI branch · 15 December 2026
+
+The owner resumed implementation and verification on `feature/ui-redesign` from `149d942`. Use the [v3 plan](docs/VYRA_v3_UI_UX_Redesign_and_MVP_Plan.md) and [execution contract](docs/redesign-workflow.md). Production remains separate. Keep both sign-in methods, browser storage, all records, policies, original art, infrastructure and existing checks intact. This supersedes the old feature pause for branch work only. No deployment or public enrollment.

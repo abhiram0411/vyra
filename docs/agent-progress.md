@@ -213,3 +213,7 @@ Google confirmed HTML ownership for the owner-approved Abhiram Dasari account. U
 ### RELEASE-15 · Live email sign-in confirmed · 15 December 2026
 
 The owner confirmed successful email login on the production site for the existing beta account. This supersedes the pending confirmation from RELEASE-11. No new-account enrollment was tested or enabled. No deployment or provider change.
+
+### D00 · 15 December 2026 · feature/ui-redesign from 149d942
+
+A1 coordinated A2 and independent A3. A3 confirmed the six-screen source map and a regression risk. Keep the Get started accessible name used by release, browser and Playwright checks. Handoff, progress, v3 plan and execution contract only in this checkpoint. No interface, schema or live action. GitHub branch base verified. Node 24.24.0. Offline install missed cached packages, normal npm ci succeeded in a separate directory. On a disposable copy with existing installed dependencies, npm run check passed scan, lint, 15 unit tests, types and build before the missing browser stopped release checks. Isolated Chromium 158 via VYRA_CHROMIUM_PATH recovered npm run test:release at 390 and 1366 px. Initial JS 156882 and deferred scene 250878 bytes gzip on the default build. Six offline provider fixtures passed. E2E and private synthetic comparisons in progress. No hosted checks. No incremental spending, allowance unknown. Next review D01 frames and integrate foundation. Revert the checkpoint on this branch to undo the documentation.
