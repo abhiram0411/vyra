@@ -122,4 +122,4 @@ The UI now includes a photo inspector with return focus, a keyboard calendar, ad
 
 ### Local design skills
 
-From the project root, run `bash tools/install-design-skills.sh` to install the four pinned upstream packages into `.agents/skills/`. Start a new Codex session in this checkout to load `$scrolltide-ai-studio`, `$ui-ux-pro-max`, `$taste-skill` and `$hallmark`. Each copy includes its upstream license. The downloaded packages are local, so the repository can share the installer without redistributing the Scrolltide reference library.
+From the project root, run `bash tools/install-design-skills.sh` to install the four pinned upstream packages into `.agents/skills/`. Start a new Codex session in this checkout to load `$scrolltide-ai-studio`, `$ui-ux-pro-max`, `$design-taste-frontend` and `$hallmark`. Each copy includes its upstream license. The downloaded packages are local, so the repository can share the installer without redistributing the Scrolltide reference library.
