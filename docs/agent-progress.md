@@ -209,3 +209,7 @@ The owner approved the Abhiram Dasari Search Console account. Added its requeste
 Published 6026595 to Pages as 214625ed-62b3-433f-95e7-e5affab6f590. Only the third HTML verification file changed in the deployment manifest. Verified all three files, the homepage, sitemap and /app/notes. The latter remained private, no-store and noindex. Robots advertises the correct URL. The XML matched the built file with HTTP 200 and application/xml.
 
 Google confirmed HTML ownership for the owner-approved Abhiram Dasari account. URL Inspection reported the homepage unknown to Google. Google rejected the indexing request because the daily quota was exhausted. Sitemap resubmission succeeded, but on refresh the report still showed Couldn’t fetch with zero discovered pages. Recheck after processing and quota reset. No private URLs submitted.
+
+### RELEASE-15 · Live email sign-in confirmed · 15 December 2026
+
+The owner confirmed successful email login on the production site for the existing beta account. This supersedes the pending confirmation from RELEASE-11. No new-account enrollment was tested or enabled. No deployment or provider change.
