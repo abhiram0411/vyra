@@ -177,3 +177,11 @@ The new provider preflight passed six offline cases and correctly stopped on liv
 ### RELEASE-09 · Owner provider decision · 15 December 2026
 
 After 4f5a94b the owner explicitly chose to retain Email alongside GitHub. This supersedes the earlier GitHub-only provider check. All six revised offline cases and the live read-only settings check passed. The credential scan and diff check passed. No provider writes, UI changes, new login path, admission changes or deployment. The hosted app still offers GitHub only and migration 005 still requires a GitHub identity. Email delivery and login are unverified. The remaining recovery, Search Console, operator and launch gates are unchanged.
+
+### RELEASE-10 · Existing-account email sign-in · 15 December 2026
+
+Branch handoff/codex-migration from 6f00ea1. Added optional passwordless email sign-in to the hosted Sign in dialog. VITE_ENABLE_EMAIL defaults false. The button requires GitHub, public Supabase configuration and the official site origin. Requests disable user creation and reuse the /app PKCE callback. Public registration, admission policies, deletion checks, browser-only storage, artwork and animation code are unchanged.
+
+The full npm run check passed (15 Vitest, 22 Playwright) using Chromium 158. Six offline provider checks passed. The dual-mode simulation exercised invalid input, a 429, retry, existing-account request, PKCE exchange, mobile logout and GitHub recovery. The first mobile check expected desktop navigation. Opening Modules before Sign out resolved it without a layout change. GitHub simulation passed with the option on and off. The browser edition passed with the option on. No independent reviewer. The existing deferred scene size warning remains.
+
+The owner authorized one delivery test to the existing beta account. Supabase accepted the single request (HTTP 200) and the owner confirmed inbox receipt. The isolated request did not complete a live sign-in. Use a new link from an authorized browser build for end-to-end verification. No deployment, provider change or migration. Keep the production flag off until approved testing. Hosted archive and object restore, Search Console and operator review remain pending.

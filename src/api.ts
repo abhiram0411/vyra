@@ -13,7 +13,19 @@ function hasLocalSession() {
 export const device = import.meta.env.VITE_DEVICE_ONLY === 'true' || (browserOption && hasLocalSession())
 const storage = () => import('./device')
 export const local = !device && import.meta.env.DEV && !import.meta.env.VITE_SUPABASE_URL
+export const emailEnabled =
+  !device &&
+  !local &&
+  import.meta.env.VITE_ENABLE_EMAIL === 'true' &&
+  import.meta.env.VITE_ENABLE_GITHUB === 'true' &&
+  !!import.meta.env.VITE_SUPABASE_URL &&
+  !!import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY &&
+  import.meta.env.VITE_SITE_URL === location.origin
 const hosted = () => import('./hosted')
+export async function requestEmailLink(email: string) {
+  if (!emailEnabled) throw Error('Email sign-in is unavailable.')
+  await (await hosted()).requestEmailLink(email)
+}
 async function request<T>(body?: object): Promise<T> {
   const res = await fetch(
     '/api/local',

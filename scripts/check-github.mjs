@@ -17,6 +17,7 @@ try {
   const errors = []
   page.on('pageerror', (e) => errors.push(e.message))
   let challenge = ''
+  let emailRequests = 0
   let verified = false
   let accept = false
   let read = false
@@ -66,6 +67,20 @@ try {
       'Access-Control-Allow-Methods': 'POST, GET, OPTIONS',
     }
     if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers })
+    if (u.pathname === '/auth/v1/otp') {
+      const body = req.postDataJSON()
+      assert.equal(req.method(), 'POST')
+      assert.equal(body.create_user, false)
+      assert.equal(body.email, user.email)
+      assert.equal(u.searchParams.get('redirect_to'), origin + '/app')
+      assert.equal(body.code_challenge_method, 's256')
+      assert(body.code_challenge)
+      challenge = body.code_challenge
+      emailRequests++
+      if (emailRequests === 1)
+        return route.fulfill({ status: 429, headers, json: { message: 'Internal test detail' } })
+      return route.fulfill({ headers, json: {} })
+    }
     if (u.pathname === '/auth/v1/authorize') {
       const p = u.searchParams
       if (
@@ -145,6 +160,35 @@ try {
   assert.equal(await signup.getByRole('link', { name: 'Privacy' }).getAttribute('href'), '/privacy.html')
   await page.keyboard.press('Escape')
   await button('Sign in').click()
+  const emailButton = button('Continue with email')
+  if (process.env.VITE_ENABLE_EMAIL === 'true') {
+    await page.setViewportSize({ width: 320, height: 640 })
+    await emailButton.click()
+    const address = page.getByLabel('Account email')
+    const send = button('Email me a sign-in link')
+    await address.fill('invalid')
+    await send.click()
+    assert.equal(emailRequests, 0)
+    await address.fill(user.email)
+    await send.click()
+    await page.getByText(/Couldn’t request a link/).waitFor()
+    assert.equal(await page.getByText('Internal test detail').count(), 0)
+    await send.click()
+    await page.getByText(/If your account is eligible/).waitFor()
+    assert.equal(emailRequests, 2)
+    assert(!read)
+    assert(await page.evaluate(() => document.body.scrollWidth <= innerWidth))
+    await page.goto(origin + '/app?code=local-test')
+    await button('Modules').click()
+    await button('Sign out').waitFor()
+    assert(verified && read)
+    await button('Sign out').click()
+    await button('Get started').waitFor()
+    verified = read = false
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await button('Sign in').click()
+    console.log('Simulated existing-account email sign-in, retry, PKCE and logout passed.')
+  } else assert.equal(await emailButton.count(), 0)
   await button('Continue with GitHub').click()
   await page.getByRole('alert').waitFor()
   assert(!read)

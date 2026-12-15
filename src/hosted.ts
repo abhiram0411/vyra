@@ -33,6 +33,13 @@ export async function read(): Promise<Session> {
     media: files.data || [],
   }
 }
+export async function requestEmailLink(email: string) {
+  const { error } = await db().auth.signInWithOtp({
+    email,
+    options: { shouldCreateUser: false, emailRedirectTo: location.origin + '/app' },
+  })
+  if (error) throw Error('Email sign-in unavailable')
+}
 export async function oauth(provider: 'google' | 'github') {
   if (import.meta.env.VITE_SITE_URL && location.origin !== import.meta.env.VITE_SITE_URL)
     throw Error('Open the official site to sign in.')

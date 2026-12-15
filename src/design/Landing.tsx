@@ -5,7 +5,7 @@ import { motion as m, MotionConfig } from 'motion/react'
 import type { LandingProps, Page } from '../contract'
 import { Brand, icons } from './Primitives'
 import { ThemeSwitch } from './theme'
-import { device, browserOption } from '../api'
+import { device, browserOption, emailEnabled, requestEmailLink } from '../api'
 import { Orb } from './Orb'
 
 // Adapted from React Bits BlurText by David Haz © 2026. Only a single
@@ -55,8 +55,66 @@ const features: [Page, string][] = [
   ['Inbox', 'Capture text, links or screenshots and sort them when you’re ready.'],
 ]
 
+function EmailSignIn({ busy, pending }: { busy: boolean; pending: (value: boolean) => void }) {
+  const [step, setStep] = useState<'closed' | 'form' | 'sent' | 'failed'>('closed')
+  if (step === 'closed')
+    return (
+      <button disabled={busy} onClick={() => setStep('form')}>
+        Continue with email
+      </button>
+    )
+  if (step === 'sent')
+    return (
+      <>
+        <p role="status">
+          If your account is eligible, open the link in this browser to sign in. Check spam if it doesn’t
+          arrive.
+        </p>
+        <button disabled={busy} onClick={() => setStep('form')}>
+          Try another email
+        </button>
+      </>
+    )
+  return (
+    <form
+      className="stack"
+      onSubmit={async (event) => {
+        event.preventDefault()
+        if (busy) return
+        const address = String(new FormData(event.currentTarget).get('email')).trim()
+        pending(true)
+        setStep('form')
+        try {
+          await requestEmailLink(address)
+          setStep('sent')
+        } catch {
+          setStep('failed')
+        } finally {
+          pending(false)
+        }
+      }}
+    >
+      <label>
+        Account email
+        <input name="email" type="email" autoComplete="email" required maxLength={254} disabled={busy} />
+      </label>
+      <small className="muted">Use the email on your existing VYRA account.</small>
+      {step === 'failed' && (
+        <p role="alert" className="error">
+          Couldn’t request a link. Try again later or use GitHub.
+        </p>
+      )}
+      <button type="submit" disabled={busy}>
+        {busy ? 'Requesting link…' : 'Email me a sign-in link'}
+      </button>
+    </form>
+  )
+}
+
 export function Landing(props: LandingProps) {
-  const { onAuth, local, error, busy, legal, reduced } = props
+  const { onAuth, local, error, legal, reduced } = props
+  const [sending, setSending] = useState(false)
+  const busy = props.busy || sending
   const [mode, setMode] = useState<'login' | 'signup' | null>(props.error ? 'login' : null)
   const opener = useRef<HTMLElement | null>(null)
   const login = mode === 'login'
@@ -238,6 +296,7 @@ export function Landing(props: LandingProps) {
                       Continue with GitHub
                     </button>
                   )}
+                  {login && emailEnabled && <EmailSignIn busy={busy} pending={setSending} />}
                   {!login &&
                     (github || google) &&
                     import.meta.env.PROD &&
