@@ -1,6 +1,13 @@
 import { useEffect, useState } from 'react'
 import {
   ArrowUpRight,
+  ChevronUp,
+  ChevronDown,
+  Pin,
+  Eye,
+  EyeOff,
+  SlidersHorizontal,
+  ArrowRight,
   Bell,
   CalendarDays,
   Check,
@@ -14,7 +21,8 @@ import {
   Sparkles,
   X,
 } from 'lucide-react'
-import { MotionConfig } from 'motion/react'
+import { normalizeLayout } from './layout'
+import { MotionConfig, motion } from 'motion/react'
 import * as Dialog from '@radix-ui/react-dialog'
 import { Brand, DepthCard, icons } from './Primitives'
 import { device } from '../api'
@@ -53,6 +61,14 @@ export function Shell(props: ShellProps) {
         }}
       >
         <Icon />
+        {page === target && !reduced && (
+          <motion.i
+            aria-hidden="true"
+            className="rail-active"
+            layoutId="rail"
+            transition={{ duration: 0.22 }}
+          />
+        )}
         <span>{target}</span>
       </button>
     )
@@ -70,7 +86,9 @@ export function Shell(props: ShellProps) {
   )
   const calendar = enabled.includes('Calendar')
   return (
-    <MotionConfig reducedMotion={reduced ? 'always' : 'user'}>
+    <MotionConfig
+      reducedMotion={reduced || document.documentElement.dataset.motion === 'subtle' ? 'always' : 'user'}
+    >
       <div className="workspace" data-collapsed={collapsed}>
         <a href="#main" className="skip">
           Skip to content
@@ -269,7 +287,9 @@ export function Home(props: HomeProps) {
             {agenda.slice(0, 5).map((e, i) => (
               <li className="item" key={i}>
                 <small className="muted">{e.time}</small>
-                {e.title}
+                <button className="ghost" onClick={e.open}>
+                  {e.title}
+                </button>
               </li>
             ))}
           </ul>
@@ -328,8 +348,26 @@ export function Home(props: HomeProps) {
       </div>
     ),
   }
-  const order: Page[] = ['Planner', 'Calendar', 'Fitness', 'Nutrition', 'Finance', 'Inbox']
-  const visible = order.filter((mod) => enabled.includes(mod))
+  const { layout, saveLayout, next, revisit } = props
+  const [arrange, customizing] = useState(false)
+  const [dismissed, dismiss] = useState(false)
+  const { pins, hidden, order } = layout
+  const grouped = [...order.filter((p) => pins.includes(p)), ...order.filter((p) => !pins.includes(p))]
+  const visible = grouped.filter((p) => enabled.includes(p) && (arrange || !hidden.includes(p)))
+  function move(mod: Page, by: number) {
+    const same = visible.filter((p) => pins.includes(p) === pins.includes(mod))
+    const other = same[same.indexOf(mod) + by]
+    if (other)
+      saveLayout({ ...layout, order: order.map((p) => (p === mod ? other : p === other ? mod : p)) })
+  }
+  const toggleSlot = (list: Page[], mod: Page) =>
+    list.includes(mod) ? list.filter((p) => p !== mod) : [...list, mod]
+  const planner = enabled.includes('Planner') && !hidden.includes('Planner')
+  const lanes = [
+    ['Planner', 'tasks', 'Tasks completed'],
+    ['Fitness', 'workouts', 'Workouts finished'],
+    ['Nutrition', 'meals', 'Meals logged'],
+  ] as const
   return (
     <div className="page dashboard">
       <div className="page-head">
@@ -337,17 +375,153 @@ export function Home(props: HomeProps) {
           <p className="date-line">{date}</p>
           <h1>{name ? 'Hello, ' + name.split(' ')[0] : 'Today'}</h1>
         </div>
-        <button onClick={props.search}>
-          <Sparkles />
-          Ask VYRA
-        </button>
+        <div className="row">
+          <button onClick={() => customizing(!arrange)} aria-expanded={arrange}>
+            <SlidersHorizontal />
+            {arrange ? 'Done arranging' : 'Arrange dashboard'}
+          </button>
+          <button onClick={props.search}>
+            <Sparkles />
+            Ask VYRA
+          </button>
+        </div>
       </div>
-      <div className="bento">
-        {visible.map((mod) => (
-          <div key={mod} className={'summary summary-' + mod}>
-            {summary[mod]}
+      {props.layoutError && (
+        <p role="status">Layout changes will only last until you leave this page.</p>
+      )}
+      {arrange ? (
+        <section className="card between">
+          <p>Pin, hide or move summaries on this device. Your records stay in place.</p>
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={layout.rediscover}
+              onChange={(e) => saveLayout({ ...layout, rediscover: e.target.checked })}
+            />
+            Rediscover older saves weekly
+          </label>
+          <button onClick={() => saveLayout(normalizeLayout(null))}>Reset layout</button>
+        </section>
+      ) : (
+        <div className="day-stage">
+          <section className="spotlight">
+            <div className="folds" aria-hidden="true">
+              {Array.from({ length: 12 }, (_, i) => (
+                <i
+                  key={i}
+                  style={{ transform: 'rotate(' + i * 10 + 'deg) translateZ(' + i * 3 + 'px)' }}
+                />
+              ))}
+            </div>
+            <p className="kicker">Next up</p>
+            <h2>{next?.title ?? (planner ? 'Plan your first task' : 'Save a thought')}</h2>
+            <p>
+              {next?.detail ??
+                (planner
+                  ? 'Give it a time or keep it open.'
+                  : 'Keep a link, screenshot or idea for later.')}
+            </p>
+            <button onClick={next?.open ?? (planner ? () => add('Planner') : capture)}>
+              {next?.action ?? (planner ? 'Create a task' : 'New capture')}
+              <ArrowRight />
+            </button>
+          </section>
+          {lanes.some(([page]) => enabled.includes(page) && !hidden.includes(page)) && (
+            <section className="card weekly">
+              <div className="between">
+                <h2>Your week</h2>
+                <small className="muted">Last 7 days</small>
+              </div>
+              {lanes
+                .filter(([page]) => enabled.includes(page) && !hidden.includes(page))
+                .map(([page, key, label]) => {
+                  const numbers = props.week.map((day) => day[key])
+                  const high = Math.max(...numbers, 1)
+                  return (
+                    <button className="week-row" key={page} onClick={() => go(page)}>
+                      <span>{label}</span>
+                      <svg aria-hidden="true" viewBox="0 0 84 28">
+                        {numbers.map((n, i) => (
+                          <rect
+                            key={i}
+                            x={12 * i}
+                            y={27 - (24 * n) / high}
+                            height={1 + (24 * n) / high}
+                            rx="2"
+                            width="8"
+                          />
+                        ))}
+                      </svg>
+                      <strong>{numbers.reduce((a, b) => a + b, 0)}</strong>
+                    </button>
+                  )
+                })}
+            </section>
+          )}
+        </div>
+      )}
+      {revisit && !dismissed && !arrange && (
+        <section className="card between">
+          <div>
+            <small>Rediscover</small>
+            <h2>{revisit.title}</h2>
+            <p>{revisit.reason}</p>
           </div>
-        ))}
+          <button onClick={revisit.open}>Open</button>
+          <button onClick={() => dismiss(true)}>Dismiss</button>
+        </section>
+      )}
+      <div className="bento">
+        {visible.map((mod) => {
+          const same = visible.filter((p) => pins.includes(p) === pins.includes(mod))
+          return (
+            <motion.div
+              layout={arrange ? 'position' : false}
+              transition={{ duration: 0.2 }}
+              key={mod}
+              className={'summary summary-' + mod}
+            >
+              {arrange && (
+                <div className="arrange">
+                  <span>{mod}</span>
+                  <button
+                    className="icon-btn"
+                    aria-label={'Move ' + mod + ' up'}
+                    disabled={same[0] === mod}
+                    onClick={() => move(mod, -1)}
+                  >
+                    <ChevronUp />
+                  </button>
+                  <button
+                    className="icon-btn"
+                    aria-label={'Move ' + mod + ' down'}
+                    disabled={same.at(-1) === mod}
+                    onClick={() => move(mod, 1)}
+                  >
+                    <ChevronDown />
+                  </button>
+                  <button
+                    className="icon-btn"
+                    aria-label={'Pin ' + mod}
+                    aria-pressed={pins.includes(mod)}
+                    disabled={hidden.includes(mod)}
+                    onClick={() => saveLayout({ ...layout, pins: toggleSlot(pins, mod) })}
+                  >
+                    <Pin />
+                  </button>
+                  <button
+                    className="icon-btn"
+                    aria-label={(hidden.includes(mod) ? 'Show ' : 'Hide ') + mod}
+                    onClick={() => saveLayout({ ...layout, hidden: toggleSlot(hidden, mod) })}
+                  >
+                    {hidden.includes(mod) ? <EyeOff /> : <Eye />}
+                  </button>
+                </div>
+              )}
+              {!hidden.includes(mod) && summary[mod]}
+            </motion.div>
+          )
+        })}
       </div>
     </div>
   )

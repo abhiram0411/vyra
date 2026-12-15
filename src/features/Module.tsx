@@ -102,15 +102,24 @@ function Settings({ ctx }: { ctx: Context }) {
         <div className="between">
           {ctx.look.dark ? 'Dark' : 'Light'} theme <ThemeSwitch {...ctx.look} />
         </div>
-        <label className="check">
-          <input
-            type="checkbox"
-            checked={ctx.reduce}
-            onChange={(e) => ctx.setReduce(e.target.checked)}
-          />
-          Reduce motion
+        <label>
+          Motion style
+          <select
+            aria-label="Motion style"
+            value={ctx.preference}
+            onChange={(e) => ctx.setMotion(e.target.value)}
+          >
+            <option value="cinematic">Cinematic</option>
+            <option value="balanced">Balanced</option>
+            <option value="subtle">Subtle</option>
+            <option value="reduced">Reduced</option>
+          </select>
         </label>
-        <small>System motion preferences are always respected.</small>
+        <small>
+          {ctx.look.reduced && ctx.preference !== 'reduced'
+            ? 'Your system has reduced motion. Your choice will resume when that setting is off.'
+            : 'Saved on this device. System motion preferences take priority.'}
+        </small>
       </section>
       <section className="card stack">
         <h2>Data & privacy</h2>

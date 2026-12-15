@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { ArrowDown, ArrowRight, ArrowUpRight, X } from 'lucide-react'
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUpRight, X } from 'lucide-react'
 import * as Dialog from '@radix-ui/react-dialog'
 import { motion as m, MotionConfig } from 'motion/react'
 import type { LandingProps, Page } from '../contract'
@@ -7,23 +7,28 @@ import { Brand, icons } from './Primitives'
 import { ThemeSwitch } from './theme'
 import { device, browserOption, emailEnabled, requestEmailLink } from '../api'
 import { Orb } from './Orb'
+import './landing.css'
 
 // Adapted from React Bits BlurText by David Haz © 2026. Only a single
 // non-looping, two-line entrance. See /design/react-bits-license.txt.
 function BlurText({ reduced }: { reduced: boolean }) {
-  const title = ['Your life,', 'interconnected.']
+  const title = ['Your life,', 'in sync.']
   return (
     <h1 aria-label={title.join(' ')}>
       {title.map((line, i) => (
         <m.span
           key={line}
           aria-hidden="true"
-          initial={reduced ? false : { filter: 'blur(7px)', opacity: 0.6, y: 10 }}
-          animate={{
-            filter: ['blur(7px)', 'blur(3.5px)', 'blur(0px)'],
-            opacity: [0.6, 0.85, 1],
-            y: [10, -1, 0],
-          }}
+          initial={reduced ? false : { filter: 'blur(4px)', opacity: 0.85, y: 10 }}
+          animate={
+            reduced
+              ? { filter: 'blur(0px)', opacity: 1, y: 0 }
+              : {
+                  filter: ['blur(4px)', 'blur(1px)', 'blur(0px)'],
+                  opacity: [0.85, 0.95, 1],
+                  y: [10, -1, 0],
+                }
+          }
           transition={{
             duration: reduced ? 0 : 0.42,
             delay: reduced ? 0 : i * 0.08,
@@ -54,6 +59,85 @@ const features: [Page, string][] = [
   ['Inventory', 'Keep track of where things are and when supplies run low.'],
   ['Inbox', 'Capture text, links or screenshots and sort them when you’re ready.'],
 ]
+
+const stories: { title: string; steps: [Page, string][] }[] = [
+  {
+    title: 'Turn a screenshot into a watchlist.',
+    steps: [
+      ['Inbox', 'Capture a title'],
+      ['Inbox', 'Save the reason'],
+      ['Entertainment', 'Find it later'],
+    ],
+  },
+  {
+    title: 'Follow a purchase from wish to shelf.',
+    steps: [
+      ['Shopping', 'Save a wish'],
+      ['Finance', 'Record the cost'],
+      ['Inventory', 'Track the item'],
+    ],
+  },
+  {
+    title: 'Give your next workout a head start.',
+    steps: [
+      ['Calendar', 'Plan a session'],
+      ['Fitness', 'Log your sets'],
+      ['Fitness', 'Compare results'],
+    ],
+  },
+]
+
+function Connections() {
+  const [index, select] = useState(0)
+  const { title, steps } = stories[index]
+  return (
+    <section id="connections" className="connections" aria-label="Connected workflows">
+      <div>
+        <div className="story-controls">
+          <button
+            className="icon-btn"
+            aria-label="Previous workflow"
+            onClick={() => select((index + stories.length - 1) % stories.length)}
+          >
+            <ArrowLeft size={18} />
+          </button>
+          <span>
+            0{index + 1} / 0{stories.length}
+          </span>
+          <button
+            className="icon-btn"
+            aria-label="Next workflow"
+            onClick={() => select((index + 1) % stories.length)}
+          >
+            <ArrowRight size={18} />
+          </button>
+        </div>
+        <h2 aria-live="polite" aria-atomic="true">
+          {title}
+        </h2>
+      </div>
+      <ol className="story-steps" key={index}>
+        {steps.map(([page, action], i) => {
+          const Icon = icons[page]
+          return (
+            <li key={action}>
+              <a href={'#tool-' + page}>
+                <span className="story-label">
+                  <Icon size={19} /> {page}
+                </span>
+                <strong>{action}</strong>
+                <ArrowUpRight className="story-arrow" size={17} />
+              </a>
+              {i < steps.length - 1 && (
+                <ArrowRight className="story-link" size={18} aria-hidden="true" />
+              )}
+            </li>
+          )
+        })}
+      </ol>
+    </section>
+  )
+}
 
 function EmailSignIn({ busy, pending }: { busy: boolean; pending: (value: boolean) => void }) {
   const [step, setStep] = useState<'closed' | 'form' | 'sent' | 'failed'>('closed')
@@ -115,10 +199,12 @@ export function Landing(props: LandingProps) {
   const { onAuth, local, error, legal, reduced } = props
   const [sending, setSending] = useState(false)
   const busy = props.busy || sending
-  const [mode, setMode] = useState<'login' | 'signup' | null>(props.error ? 'login' : null)
+  const [mode, setMode] = useState<'login' | 'signup' | 'browser' | null>(props.error ? 'login' : null)
+  const browser = device || mode === 'browser'
+  const quiet = reduced || document.documentElement.dataset.motion === 'subtle'
   const opener = useRef<HTMLElement | null>(null)
   const login = mode === 'login'
-  const open = (next: 'login' | 'signup') => {
+  const open = (next: 'login' | 'signup' | 'browser') => {
     opener.current = document.activeElement as HTMLElement | null
     setMode(next)
   }
@@ -132,7 +218,7 @@ export function Landing(props: LandingProps) {
     )
   return (
     <MotionConfig reducedMotion={reduced ? 'always' : 'user'}>
-      <div className="landing" id="overview">
+      <div className="landing" id="overview" data-quiet={quiet}>
         <a href="#intro" className="skip">
           Skip to content
         </a>
@@ -141,12 +227,12 @@ export function Landing(props: LandingProps) {
             <Brand />
           </a>
           <nav aria-label="Main">
-            <a href="#overview">Overview</a>
+            <a href="#connections">How it works</a>
             <a href="#modules">Modules</a>
             {policyLink('Privacy')}
           </nav>
           <div className="entry-actions">
-            <ThemeSwitch {...props} />
+            <ThemeSwitch {...props} labelled />
             <button className="sign-in" onClick={() => open('login')}>
               {device ? 'Open' : 'Sign in'} <ArrowUpRight size={17} />
             </button>
@@ -155,28 +241,30 @@ export function Landing(props: LandingProps) {
         <main id="intro">
           <div className="hero">
             <div className="hero-copy">
-              <div className="eyebrow">
-                <span className="spark" aria-hidden="true">
-                  ✦
-                </span>{' '}
-                Personal life OS
-              </div>
-              <BlurText reduced={reduced} />
+              <div className="eyebrow">Your private workspace</div>
+              <BlurText reduced={quiet} />
               <p>
-                Plan your days, track your health and save what inspires you. One private workspace for
-                it all.
+                Save a thought, plan your day and find what mattered. Keep your lists, photos and
+                routines together.
               </p>
               <div className="callouts">
                 <button className="primary" onClick={() => open('signup')}>
                   Get started <ArrowRight size={19} />
                 </button>
-                <a href="#modules">
-                  Explore modules <ArrowDown size={17} />
-                </a>
+                {browserOption && !local && !device ? (
+                  <button className="browser-entry" onClick={() => open('browser')}>
+                    Use this browser
+                  </button>
+                ) : (
+                  <a href="#modules">
+                    Explore modules <ArrowDown size={17} />
+                  </a>
+                )}
               </div>
             </div>
-            <Orb reduced={reduced} />
+            <Orb reduced={quiet} />
           </div>
+          <Connections />
           <section className="module-gallery" id="modules" aria-labelledby="mods-title">
             <div className="between">
               <h2 id="mods-title">Your modules</h2>
@@ -186,7 +274,7 @@ export function Landing(props: LandingProps) {
               {features.map(([title, body]) => {
                 const Icon = icons[title]
                 return (
-                  <article key={title} className="module-tile">
+                  <article key={title} className="module-tile" id={'tool-' + title} tabIndex={-1}>
                     <div className="row">
                       <span className="gem">
                         <Icon size={22} />
@@ -229,19 +317,23 @@ export function Landing(props: LandingProps) {
                 </Dialog.Close>
               </div>
               <Dialog.Title>
-                {device ? 'Your browser workspace' : login ? 'Welcome back' : 'Create your workspace'}
+                {browser ? 'Your browser workspace' : login ? 'Welcome back' : 'Create your workspace'}
               </Dialog.Title>
               <Dialog.Description className="muted">
-                {device
-                  ? 'This edition saves records and photos in this browser only. Anyone using this browser profile can open them. Use a personal device and export a backup before clearing site data. Cloud sign-in is closed.'
+                {browser
+                  ? 'This edition saves records and photos in this browser only. Anyone using this browser profile can open them. Use a personal device and export a backup before clearing site data. Browser entries stay separate from cloud accounts.'
                   : local
                     ? 'Development server. Use a test email and a unique password.'
                     : google || github
                       ? 'VYRA is in limited beta. Continue with your cloud account.'
                       : 'Hosted registration is closed.'}
               </Dialog.Description>
-              {device ? (
-                <button className="primary" disabled={busy} onClick={() => void onAuth('login')}>
+              {browser ? (
+                <button
+                  className="primary"
+                  disabled={busy}
+                  onClick={() => void onAuth(device ? 'login' : 'browser')}
+                >
                   Use this browser
                 </button>
               ) : local ? (

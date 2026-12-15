@@ -8,6 +8,7 @@ import {
   useState,
   type ReactNode,
 } from 'react'
+import { Rotate3D } from 'lucide-react'
 
 const OrbScene = lazy(() => import('./OrbScene'))
 const rest = { x: 0.22, y: -0.08 }
@@ -99,8 +100,9 @@ export function Orb({ reduced }: { reduced: boolean }) {
           })
         }}
         onPointerDown={() => {
+          if (lost || reduced) return
           interact()
-          setTarget({ x: 0.57, y: -0.5 })
+          setTarget((t) => (t.y > 0 ? { x: 0.57, y: -0.7 } : { x: -0.28, y: 0.7 }))
         }}
         onPointerLeave={() => enabled && setTarget(rest)}
       >
@@ -133,9 +135,12 @@ export function Orb({ reduced }: { reduced: boolean }) {
             setTarget({ x: 0.11, y: 0.4 })
           }}
           onBlur={() => setTarget(rest)}
-          onClick={() => setTarget((t) => (t.y > 0 ? { x: -0.22, y: -0.42 } : { x: 0.22, y: 0.4 }))}
+          onClick={() => {
+            interact()
+            setTarget((t) => (t.y > 0 ? { x: -0.34, y: -1.02 } : { x: 0.38, y: 1.02 }))
+          }}
         >
-          Rotate sculpture
+          <Rotate3D size={18} aria-hidden="true" /> Rotate sculpture
         </button>
       )}
     </div>

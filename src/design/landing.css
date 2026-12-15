@@ -1,0 +1,326 @@
+/* Retain the existing public shell and the original violet sculpture. */
+.landing .entry-actions .tone-btn {
+  width: auto;
+  padding-inline: 14px;
+  border-radius: 12px;
+}
+.landing .entry-actions .sign-in,
+.landing .callouts button {
+  border-radius: 12px;
+}
+.landing .hero {
+  grid-template-columns: 5fr 7fr;
+  padding-block: clamp(24px, 3.2vw, 52px) clamp(64px, 6vw, 92px);
+}
+.landing .hero-copy {
+  min-width: 0;
+}
+.landing .eyebrow::before {
+  content: '';
+  width: 26px;
+  height: 2px;
+  background: currentColor;
+}
+.landing .hero h1 {
+  font-size: clamp(2.75rem, 7.3vw, 5.5rem);
+  font-weight: 600;
+  margin-block: 24px;
+}
+.landing .hero h1 > span:last-child {
+  font-size: 1.09em;
+}
+.landing .hero-copy > p {
+  max-width: 23em;
+  font-size: clamp(1rem, 1.33vw, 1.18rem);
+}
+.landing .callouts {
+  gap: 16px;
+}
+.landing .callouts button {
+  min-height: 52px;
+  padding: 12px 20px;
+  font-size: 0.96rem;
+}
+.landing .callouts .primary {
+  box-shadow: 0 6px 20px color-mix(in srgb, var(--accent) 12%, transparent);
+}
+.landing .browser-entry {
+  border-color: var(--control);
+  background: transparent;
+}
+.landing .orb-stage {
+  width: min(95%, 610px);
+  margin: -3% auto 0;
+}
+.landing .orb-stage::before {
+  inset: -15%;
+  background:
+    radial-gradient(ellipse at 51% 45%, #968cff26, transparent 58%),
+    radial-gradient(
+      ellipse at 50% 55%,
+      color-mix(in srgb, var(--accent) 10%, transparent),
+      transparent 64%
+    );
+}
+.landing .orb-stage::after {
+  left: 20%;
+  right: 20%;
+  bottom: 1%;
+  height: 7%;
+}
+.landing .orb-art {
+  inset: 0;
+  touch-action: pan-y pinch-zoom;
+}
+.landing .orbit {
+  inset: 30% -6% 26%;
+  border-color: color-mix(in srgb, var(--control) 52%, transparent);
+}
+.landing .orbit-front {
+  border-color: color-mix(in srgb, var(--accent) 65%, transparent);
+}
+.landing .orbit i:first-child {
+  background: radial-gradient(circle at 35% 30%, #fff, var(--accent) 38%, var(--text));
+}
+.landing .orb-key {
+  z-index: 2;
+  opacity: 1;
+  pointer-events: auto;
+  top: calc(100% + 2px);
+  width: max-content;
+  transform: none;
+  translate: -50% 0;
+  padding: 10px 18px;
+  font-size: 0.86rem;
+  border-radius: 30px;
+  box-shadow: var(--shadow);
+}
+.landing .orb-key svg {
+  color: var(--accent);
+}
+.landing .connections {
+  border-top: 1px solid var(--border);
+  padding-block: clamp(32px, 4.6vw, 72px);
+  display: grid;
+  grid-template-columns: 4fr 8fr;
+  align-items: center;
+  gap: clamp(20px, 4.5vw, 72px);
+}
+.landing .story-controls {
+  display: flex;
+  width: max-content;
+  align-items: center;
+  gap: 12px;
+  color: var(--muted);
+  font-size: 0.82rem;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.05em;
+}
+.landing .story-controls button {
+  border-color: var(--border);
+  background: var(--surface);
+}
+.landing .story-controls button:hover {
+  background: var(--tint);
+  color: var(--accent);
+}
+.landing .connections h2 {
+  margin-top: 16px;
+  font-size: clamp(1.55rem, 2.55vw, 2.5rem);
+  font-weight: 570;
+  max-width: 18ch;
+}
+.landing .story-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 28px;
+  perspective: 1100px;
+}
+.landing .story-steps li {
+  position: relative;
+  display: grid;
+}
+.landing .story-steps a {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  position: relative;
+  padding: clamp(12px, 1.4vw, 22px);
+  min-height: 148px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow:
+    inset 0 1px #ffffff14,
+    0 10px 24px -16px #0f19244d;
+  transition:
+    transform 0.28s,
+    box-shadow 0.28s,
+    border-color 0.28s;
+}
+.landing .story-steps li:last-child a {
+  background: var(--tint);
+}
+.landing .story-label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.81rem;
+  font-weight: 580;
+  color: var(--accent);
+}
+.landing .story-steps strong {
+  display: block;
+  padding-right: 20px;
+  font-size: clamp(1rem, 1.25vw, 1.2rem);
+  font-weight: 590;
+  line-height: 1.24;
+  letter-spacing: -0.035em;
+}
+.landing .story-arrow {
+  position: absolute;
+  bottom: clamp(12px, 1.4vw, 22px);
+  right: clamp(12px, 1.4vw, 22px);
+}
+.landing .story-link {
+  position: absolute;
+  top: calc(50% - 9px);
+  right: -23px;
+  color: var(--muted);
+}
+.landing .module-cards {
+  gap: 0 24px;
+}
+.landing .module-tile {
+  border: none;
+  border-top: 1px solid var(--border);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  padding: 20px 0;
+  transform: none;
+}
+.landing .module-tile:target {
+  outline: 2px solid var(--focus);
+  outline-offset: 4px;
+}
+.landing .module-tile p {
+  margin-top: 8px;
+}
+.landing .module-tile .gem {
+  width: 24px;
+  height: 32px;
+  background: transparent;
+  color: var(--accent);
+}
+.landing[data-quiet='true'] .callouts .primary:hover svg {
+  transform: none;
+}
+@media (prefers-reduced-motion: no-preference) and (min-width: 781px) {
+  .landing[data-quiet='false'] .story-steps li {
+    transform: rotateY(-5deg) rotateX(3deg);
+    animation: vyra-story-in 340ms cubic-bezier(0.2, 0, 0, 1) backwards;
+  }
+  .landing[data-quiet='false'] .story-steps li:nth-child(2) {
+    animation-delay: 45ms;
+  }
+  .landing[data-quiet='false'] .story-steps li:last-child {
+    animation-delay: 90ms;
+  }
+  .landing[data-quiet='false'] .story-steps a:is(:focus-visible, :hover) {
+    transform: perspective(1100px) translateZ(24px) translateY(-4px);
+    box-shadow: 0 18px 30px -16px #0f192455;
+    border-color: var(--control);
+  }
+  @supports (animation-timeline: view()) {
+    .landing[data-quiet='false'] .orb-art {
+      animation: vyra-recede linear both;
+      animation-timeline: view();
+      animation-range: exit 0% exit 65%;
+    }
+  }
+}
+@keyframes vyra-story-in {
+  from {
+    opacity: 0.6;
+    transform: translateY(9px) translateZ(-48px) rotateY(-12deg);
+  }
+}
+@keyframes vyra-recede {
+  to {
+    scale: 0.94;
+  }
+}
+@media (max-width: 1050px) {
+  .landing .entry-actions .tone-btn {
+    width: 44px;
+    padding: 0;
+  }
+  .landing .tone-btn span {
+    display: none;
+  }
+  .landing .hero {
+    grid-template-columns: 46fr 54fr;
+  }
+  .landing .callouts {
+    gap: 12px;
+  }
+  .landing .callouts button {
+    font-size: 0.88rem;
+    padding: 10px 14px;
+    gap: 10px;
+    min-height: 48px;
+  }
+  .landing .connections {
+    grid-template-columns: 1fr;
+  }
+  .landing .connections h2 {
+    max-width: none;
+  }
+}
+@media (max-width: 780px) {
+  .landing .hero {
+    grid-template-columns: 1fr;
+    padding-block: 42px 66px;
+  }
+  .landing .hero h1 {
+    font-size: clamp(2.75rem, 14vw, 5rem);
+    margin-block: 16px;
+  }
+  .landing .hero-copy > p {
+    margin-inline: auto;
+  }
+  .landing .orb-stage {
+    width: min(83vw, 405px);
+    margin: 18px auto 0;
+  }
+  .landing .connections {
+    gap: 24px;
+  }
+}
+@media (max-width: 620px) {
+  .landing .story-steps {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .landing .story-steps a {
+    min-height: 84px;
+    gap: 8px;
+    padding-inline: 16px;
+  }
+  .landing .story-link {
+    left: 24px;
+    top: calc(100% + 5px);
+    rotate: 90deg;
+  }
+  .landing .module-tile {
+    padding-block: 16px;
+  }
+}
+@media (max-width: 359px) {
+  .landing .callouts button {
+    padding-inline: 10px;
+    gap: 6px;
+    font-size: 0.83rem;
+  }
+}

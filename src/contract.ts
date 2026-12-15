@@ -1,3 +1,4 @@
+import type { Layout } from './design/layout'
 import type { ReactNode } from 'react'
 export const pages = [
   'Home',
@@ -46,6 +47,12 @@ export interface ShellProps extends Navigation, Appearance {
   logout: () => void
 }
 export interface HomeProps extends Navigation {
+  layout: Layout
+  saveLayout: (value: Layout) => void
+  layoutError: boolean
+  next?: { title: string; detail: string; action: string; open: () => void }
+  revisit?: { title: string; reason: string; open: () => void }
+  week: { day: string; tasks: number; workouts: number; meals: number }[]
   incomplete?: boolean
   today: string
   tasks: { id: string; title: string; done: boolean; time: string }[]
@@ -60,5 +67,5 @@ export interface HomeProps extends Navigation {
   budget: string
   budgetRatio: number
   inbox: { title: string; id: string }[]
-  agenda: { title: string; time: string }[]
+  agenda: { title: string; time: string; open: () => void }[]
 }

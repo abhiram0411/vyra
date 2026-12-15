@@ -48,13 +48,7 @@ export function Brand() {
   )
 }
 
-export function DepthCard({
-  children,
-  className = '',
-}: {
-  children: ReactNode
-  className?: string
-}) {
+export function DepthCard({ children, className = '' }: { children: ReactNode; className?: string }) {
   const rx = useSpring(0, { stiffness: 230, damping: 25 })
   const ry = useSpring(0, { stiffness: 230, damping: 25 })
   const reduce = useReducedMotion()
@@ -66,7 +60,7 @@ export function DepthCard({
         if (
           event.pointerType !== 'mouse' ||
           reduce ||
-          document.documentElement.dataset.motion === 'reduce'
+          ['reduced', 'subtle'].includes(document.documentElement.dataset.motion ?? '')
         )
           return
         const r = event.currentTarget.getBoundingClientRect()
@@ -83,11 +77,7 @@ export function DepthCard({
   )
 }
 
-export function PhotoStack({
-  photos,
-}: {
-  photos: { src: string; title: string }[]
-}) {
+export function PhotoStack({ photos }: { photos: { src: string; title: string }[] }) {
   const [current, change] = useState(-1)
   return (
     <div className="photo-stack" data-count={photos.length}>

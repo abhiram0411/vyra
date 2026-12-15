@@ -19,3 +19,9 @@ h2 {
 a {
   text-underline-offset: 0.18em;
 }
+:root { color: #111512; background: #f3f5f2; }
+a { color: #176044; }
+@media (prefers-color-scheme: dark) {
+  :root { color: #f0f2f4; background: #08090b; }
+  a { color: #caff58; }
+}

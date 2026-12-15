@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef } from 'react'
 import { flushSync } from 'react-dom'
 import { Moon, Sun } from 'lucide-react'
 import type { Appearance } from '../contract'
@@ -9,10 +9,16 @@ let running: Cancel | undefined
 
 // Cubic ridges trail each advancing drop. A second, narrower ridge splits off
 // from the first before the wave catches both of them.
-function inkPath(cx: number, cy: number, reach: number, t: number) {
+function inkPath(
+  cx: number,
+  cy: number,
+  reach: number,
+  t: number,
+  leads: number[],
+) {
   const droplets: string[] = []
-  const base = reach * t ** 1.55
-  const flow = reach * Math.sin(Math.PI * t) * 0.32
+  const base = reach * t ** 1.37
+  const flow = reach * Math.sin(Math.PI * t) * Math.min(1, t * 5) * 0.31
   const xy = (angle: number, r: number) =>
     (cx + r * Math.cos(angle)).toFixed(1) +
     ' ' +
@@ -24,8 +30,8 @@ function inkPath(cx: number, cy: number, reach: number, t: number) {
     const a = start(i),
       b = start(i + 1),
       mid = (a + b) / 2
-    const size = flow * (0.72 + 0.26 * Math.sin(i * 13.4 + 5 * t))
-    const bend = 0.09 * Math.sin(i * 2.6 + 6 * t)
+    const size = flow * (0.41 + leads[i] + 0.19 * Math.sin(i * 13.4 + 5 * t))
+    const bend = 0.1 * Math.sin(i * 2.6 + 6 * t)
     const tip = mid + bend
     if (i % 2 === 0) {
       const distance =
@@ -36,7 +42,7 @@ function inkPath(cx: number, cy: number, reach: number, t: number) {
       ' C' +
       xy(a + 0.1, base) +
       ' ' +
-      xy(mid - 0.08 - bend, base + size * 0.96) +
+      xy(mid - 0.085 - bend, base + size * 0.88) +
       ' ' +
       xy(tip - 0.016, base + size)
     path +=
@@ -50,7 +56,7 @@ function inkPath(cx: number, cy: number, reach: number, t: number) {
       xy(mid + 0.035, base + size * 0.55)
     path +=
       ' Q' +
-      xy(mid + 0.17, base + size * 0.85) +
+      xy(mid + 0.17, base + size * (0.71 + 0.15 * Math.sin(i + t * 8))) +
       ' ' +
       xy(mid + 0.075, base + size * 0.46)
     path += ' Q' + xy(mid + 0.024, base) + ' ' + xy(b, base)
@@ -60,7 +66,25 @@ function inkPath(cx: number, cy: number, reach: number, t: number) {
 
 // Keep the liquid rim in its own live transition layer. The clipped root
 // snapshot underneath is the real interface, including the current scroll.
-function createRim() {
+function createRim(cx: number, cy: number, returning: boolean) {
+  // Read the gap beside the hero or workspace once. Nearby strands run ahead
+  // while their neighbours stay short until the main front catches up.
+  const column = document
+    .querySelector('.hero-copy, .sidebar')
+    ?.getBoundingClientRect()
+  const seam = column?.width ? column.right : innerWidth * 0.5
+  const angles = [
+    Math.atan2(innerHeight * 0.24 - cy, -cx),
+    Math.atan2(innerHeight * 0.7 - cy, seam - cx),
+    Math.atan2(innerHeight - cy, innerWidth * 0.92 - cx),
+  ]
+  const leads = Array.from({ length: 18 }, (_, i) =>
+    Math.max(
+      ...angles.map(
+        (a) => Math.max(0, Math.cos(((i + 0.5) * Math.PI) / 9 - a)) ** 52,
+      ),
+    ),
+  )
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
   svg.setAttribute('aria-hidden', 'true')
   svg.classList.add('ink-rim')
@@ -73,28 +97,36 @@ function createRim() {
   }
   const outline = add('path', {
     fill: 'none',
-    stroke: '#08090e',
-    'stroke-width': '10',
+    stroke: '#050506',
+    'stroke-width': '12',
+    'stroke-linejoin': 'round',
+  })
+  const bevel = add('path', {
+    fill: 'none',
+    stroke: returning ? '#aebbb6' : '#42494b',
+    'stroke-width': '4',
+    transform: 'translate(-1,-2)',
     'stroke-linejoin': 'round',
   })
   const shine = add('path', {
     fill: 'none',
-    stroke: '#7d8195',
-    'stroke-width': '1',
-    transform: 'translate(-1,-3)',
+    stroke: returning ? '#ffffff' : '#d9e5e0',
+    'stroke-width': '1.25',
+    transform: 'translate(-1,-3.5)',
     'stroke-linejoin': 'round',
   })
   const drops = Array.from({ length: 9 }, () => [
-    add('circle', { fill: '#090911' }),
-    add('circle', { fill: '#c7c9e3' }),
+    add('circle', { fill: '#050506', stroke: '#899694' }),
+    add('circle', { fill: '#f3f5f2' }),
   ])
   document.body.append(svg)
   return {
     svg,
     draw(x: number, y: number, reach: number, t: number) {
-      const { path, droplets } = inkPath(x, y, reach, t)
+      const { path, droplets } = inkPath(x, y, reach, t, leads)
       root.style.setProperty('--ink-shape', 'path("' + path + '")')
       outline.setAttribute('d', path)
+      bevel.setAttribute('d', path)
       shine.setAttribute('d', path)
       droplets.forEach((coords, i) => {
         const radius = (6 + (i % 3) * 3) * Math.sin(t * Math.PI)
@@ -111,16 +143,33 @@ function createRim() {
   }
 }
 
-export function ThemeSwitch({ dark, reduced, toggleTheme }: Appearance) {
+export function ThemeSwitch({
+  dark,
+  reduced,
+  toggleTheme,
+  labelled,
+}: Appearance & { labelled?: boolean }) {
   const cancel = useRef<Cancel | undefined>(undefined)
-  useEffect(() => () => cancel.current?.(), [])
+  const latest = useRef({ dark, toggleTheme })
+  useLayoutEffect(() => {
+    latest.current = { dark, toggleTheme }
+  }, [dark, toggleTheme])
+  useEffect(() => {
+    if (reduced) cancel.current?.()
+    return () => cancel.current?.()
+  }, [reduced])
   function switchMode(button: HTMLButtonElement) {
     running?.()
+    // Interrupting a pending transition may have synchronously changed the
+    // theme. Use that committed value for the next click, even in a burst.
+    const { dark, toggleTheme } = latest.current
+    const motion = root.dataset.motion
     if (
       reduced ||
       !document.startViewTransition ||
       !CSS.supports('clip-path', 'path("M0 0 Z")') ||
-      navigator.hardwareConcurrency <= 2
+      navigator.hardwareConcurrency <= 2 ||
+      document.hidden
     ) {
       toggleTheme()
       return
@@ -130,9 +179,17 @@ export function ThemeSwitch({ dark, reduced, toggleTheme }: Appearance) {
     const y = rect.top + rect.height / 2
     const reach =
       Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y)) + 40
-    const rim = createRim()
-    const draw = (progress: number) =>
-      rim.draw(x, y, reach, dark ? 1 - progress : progress)
+    const subtle = motion === 'subtle'
+    const rim = subtle ? null : createRim(x, y, dark)
+    const draw = (progress: number) => {
+      const t = dark ? 1 - progress : progress
+      if (rim) rim.draw(x, y, reach, t)
+      else
+        root.style.setProperty(
+          '--ink-shape',
+          'circle(' + reach * t + 'px at ' + x + 'px ' + y + 'px)',
+        )
+    }
     root.dataset.ink = dark ? 'out' : 'in'
     draw(0)
     let switched = false
@@ -141,19 +198,29 @@ export function ThemeSwitch({ dark, reduced, toggleTheme }: Appearance) {
       switched = true
       flushSync(toggleTheme)
     }
-    const transition = document.startViewTransition(apply)
+    const clear = () => {
+      rim?.svg.remove()
+      delete root.dataset.ink
+      root.style.removeProperty('--ink-shape')
+    }
+    let transition: ViewTransition
+    try {
+      transition = document.startViewTransition(apply)
+    } catch {
+      clear()
+      apply()
+      return
+    }
     let stopTimeline: Cancel | undefined
     const stop = () => {
       if (running !== stop) return
       cancel.current = running = undefined
       stopTimeline?.()
-      rim.svg.remove()
+      clear()
       window.removeEventListener('resize', stop)
       document.removeEventListener('visibilitychange', stop)
       transition.skipTransition()
       apply()
-      delete root.dataset.ink
-      root.style.removeProperty('--ink-shape')
     }
     running = cancel.current = stop
     window.addEventListener('resize', stop)
@@ -167,9 +234,16 @@ export function ThemeSwitch({ dark, reduced, toggleTheme }: Appearance) {
           onComplete: stop,
           onUpdate: () => draw(drop.t),
         })
-        timeline
-          .to(drop, { t: 0.085, duration: 0.17, ease: 'power1.out' })
-          .to(drop, { t: 1, duration: 0.87, ease: 'power1.inOut' })
+        if (subtle)
+          timeline.to(drop, { t: 1, duration: 0.24, ease: 'power1.out' })
+        else
+          timeline
+            .to(drop, { t: 0.066, duration: 0.14, ease: 'power1.out' })
+            .to(drop, {
+              t: 1,
+              duration: motion === 'cinematic' ? 1.16 : 0.96,
+              ease: dark ? 'power1.inOut' : 'sine.inOut',
+            })
         stopTimeline = () => timeline.kill()
       })
       .catch(stop)
@@ -183,6 +257,7 @@ export function ThemeSwitch({ dark, reduced, toggleTheme }: Appearance) {
       onClick={(event) => switchMode(event.currentTarget)}
     >
       {dark ? <Sun /> : <Moon />}
+      {labelled && <span>{dark ? 'Light mode' : 'Dark mode'}</span>}
     </button>
   )
 }

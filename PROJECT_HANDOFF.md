@@ -109,3 +109,7 @@ The handoff ZIP contains the tracked project snapshot, documentation, current so
 ## D00 · UI branch · 15 December 2026
 
 The owner resumed implementation and verification on `feature/ui-redesign` from `149d942`. Use the [v3 plan](docs/VYRA_v3_UI_UX_Redesign_and_MVP_Plan.md) and [execution contract](docs/redesign-workflow.md). Production remains separate. Keep both sign-in methods, browser storage, all records, policies, original art, infrastructure and existing checks intact. This supersedes the old feature pause for branch work only. No deployment or public enrollment.
+
+### UI-01 · Foundation and Today
+
+D00 remote eed0344. The baseline passed all 22 browser cases. This branch now uses Porcelain and Obsidian, four motion choices, original lazy sculpture and reversible ink, Next up, a weekly activity view and keyboard arrangement. Per-profile order, pins, hidden summaries and opt-in rediscovery are stored on the current device only. Module visibility still uses the existing profile. No cloud schema change. Continue with inspector, calendar, linked-purchase reconciliation and the full integration gate. This is a development checkpoint.

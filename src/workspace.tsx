@@ -2,6 +2,8 @@ import { useState, useEffect, lazy, Suspense } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { pages, type Page, type Appearance } from './contract'
+import { dayPlan } from './today'
+import { normalizeLayout, readLayout, type Layout } from './design/layout'
 import { Home, Shell } from './design'
 import * as api from './api'
 import {
@@ -32,8 +34,8 @@ export type Panel = {
 type Props = {
   session: Session
   look: Appearance
-  reduce: boolean
-  setReduce: (v: boolean) => void
+  preference: string
+  setMotion: (v: string) => void
   logout: (password?: string) => Promise<void>
 }
 export interface Context extends Props {
@@ -57,6 +59,21 @@ export default function Workspace(props: Props) {
   const rows = session.records || []
   const [initial] = useState(defaultProfile)
   const profile = rows.find((r) => r.kind === 'profiles') || initial
+  // Only module IDs and switches belong in this device preference.
+  const layoutKey =
+    'vyra-layout-' + (api.device ? 'device' : api.local ? 'local' : 'hosted') + '-' + profile.id
+  const [layout, setLayout] = useState(() => readLayout(layoutKey))
+  const [layoutError, setLayoutError] = useState(false)
+  function saveLayout(value: Layout) {
+    const clean = normalizeLayout(value)
+    setLayout(clean)
+    try {
+      localStorage.setItem(layoutKey, JSON.stringify(clean))
+      setLayoutError(false)
+    } catch {
+      setLayoutError(true)
+    }
+  }
   const [now, tick] = useState(new Date())
   const [panel, show] = useState<Panel>()
   const [error, report] = useState('')
@@ -140,8 +157,33 @@ export default function Workspace(props: Props) {
   )
   const food = nutrition(rows, today)
   const { net, budget } = spending(rows, today.slice(0, 7), profile.currency!)
+  const priority = layout.order.filter((p) => layout.pins.includes(p) && enabled.includes(p))
+  const { next, week } = dayPlan(
+    rows,
+    enabled.filter((p) => !layout.hidden.includes(p)),
+    today,
+    now.getTime(),
+  )
+  const older = layout.rediscover
+    ? rows
+        .filter(
+          (r) =>
+            ['shows', 'discoveries'].includes(r.kind) &&
+            enabled.includes(modules[r.kind]) &&
+            r.reason &&
+            r.created &&
+            Date.parse(r.created) <= now.getTime() - 7 * 86400000 &&
+            !['Archived', 'Completed', 'Watched', 'Finished'].includes(r.status ?? ''),
+        )
+        .sort((a, b) => a.created!.localeCompare(b.created!))
+    : []
+  const memory = older[Math.floor(Date.parse(today) / 604800000) % Math.max(1, older.length)]
   const nav = {
-    enabled,
+    enabled: [
+      'Home' as Page,
+      ...priority,
+      ...enabled.filter((p) => p !== 'Home' && !priority.includes(p)),
+    ],
     name: profile.title === 'My workspace' ? '' : profile.title,
     go,
     capture: () => add('captures'),
@@ -171,7 +213,11 @@ export default function Workspace(props: Props) {
       {...look}
       page={page}
       logout={() => logout().catch((e) => report(e.message))}
-      reminders={profile.reminders ? rows.filter((r) => due(r, today, time)).length : 0}
+      reminders={
+        profile.reminders
+          ? rows.filter((r) => enabled.includes(modules[r.kind]) && due(r, today, time)).length
+          : 0
+      }
     >
       {offline && !api.device && (
         <p role="status" className="error">
@@ -194,6 +240,28 @@ export default function Workspace(props: Props) {
         {page === 'Home' ? (
           <Home
             {...nav}
+            layout={layout}
+            saveLayout={saveLayout}
+            layoutError={layoutError}
+            week={week}
+            next={
+              next && {
+                title: next.title,
+                action: next.status === 'Active' ? 'Resume workout' : 'Open ' + modules[next.kind],
+                detail:
+                  next.status === 'Active'
+                    ? 'In progress'
+                    : [
+                        next.day! < today ? 'Overdue' : next.day === today ? 'Today' : 'Upcoming',
+                        next.day,
+                        next.clock?.slice(0, 5),
+                      ]
+                        .filter(Boolean)
+                        .join(' · '),
+                open: () => edit(next),
+              }
+            }
+            revisit={memory && { title: memory.title, reason: memory.reason!, open: () => edit(memory) }}
             today={today}
             add={(p) => add(mainKind(p), p === 'Planner' ? { day: today } : {})}
             tasks={tasks.map((r) => ({ ...r, done: !!r.done, time: r.clock?.slice(0, 5) || '' }))}
@@ -206,7 +274,11 @@ export default function Workspace(props: Props) {
             budget={budget ? money(budget, profile.currency) : ''}
             budgetRatio={budget ? Math.max(0, Math.min(net / budget, 1)) : 0}
             inbox={rows.filter((r) => r.kind === 'captures')}
-            agenda={agenda.map((r) => ({ ...r, time: r.clock?.slice(0, 5) || 'All day' }))}
+            agenda={agenda.map((r) => ({
+              ...r,
+              open: () => edit(r),
+              time: r.clock?.slice(0, 5) || 'All day',
+            }))}
           />
         ) : (
           <Module key={page} ctx={ctx} />

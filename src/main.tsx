@@ -24,7 +24,7 @@ function App() {
   const [returning, setReturning] = useState(callback)
   const channel = useRef<BroadcastChannel | null>(null)
   const [dark, theme] = useState(root.dataset.theme === 'dark')
-  const [reduce, motion] = useState(root.dataset.motion === 'reduce')
+  const [preference, motion] = useState(root.dataset.preference ?? 'balanced')
   const [os, system] = useState(media.matches)
   const [error, report] = useState('')
   const [busy, wait] = useState(false)
@@ -53,9 +53,16 @@ function App() {
       report('Appearance will reset when you leave.')
     }
   }
+  const effective = os ? 'reduced' : preference
+  useEffect(() => {
+    root.dataset.motion = effective
+    document
+      .querySelector('meta[name="theme-color"]')
+      ?.setAttribute('content', dark ? '#08090B' : '#F3F5F2')
+  }, [effective, dark])
   const look = {
     dark,
-    reduced: reduce || os,
+    reduced: effective === 'reduced',
     toggleTheme: () => {
       appearance('theme', dark ? 'light' : 'dark')
       theme(!dark)
@@ -101,10 +108,11 @@ function App() {
         key={data.user.id}
         session={data}
         look={look}
-        reduce={reduce}
-        setReduce={(v) => {
+        preference={preference}
+        setMotion={(v) => {
           motion(v)
-          appearance('motion', v ? 'reduce' : 'full')
+          appearance('motion', v)
+          root.dataset.motion = os ? 'reduced' : v
         }}
         logout={async (password?: string) => {
           await api.end(data.user!.id, password)
