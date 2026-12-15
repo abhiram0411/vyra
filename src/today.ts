@@ -1,7 +1,7 @@
 import { modules, scheduled, shift, type Entry } from './model'
 import type { Page } from './contract'
 
-export function dayPlan(rows: Entry[], enabled: Page[], today: string, now: number) {
+export function dayPlan(rows: Entry[], enabled: Page[], today: string, now: number, time = '00:00') {
   const shown = rows.filter((r) => enabled.includes(modules[r.kind]))
   const active = shown.find((r) => r.kind === 'workouts' && r.status === 'Active')
   const upcoming = shown
@@ -12,6 +12,9 @@ export function dayPlan(rows: Entry[], enabled: Page[], today: string, now: numb
         !r.dismissed &&
         ['tasks', 'events', 'workouts'].includes(r.kind) &&
         r.status !== 'Completed' &&
+        (r.kind !== 'events' ||
+          r.day! > today ||
+          (r.day === today && (!r.ends || r.ends.slice(0, 5) > time))) &&
         (!r.snooze || Date.parse(r.snooze) <= now),
     )
     .sort((a, b) => (a.day! + (a.clock || '')).localeCompare(b.day! + (b.clock || '')))
@@ -26,5 +29,8 @@ export function dayPlan(rows: Entry[], enabled: Page[], today: string, now: numb
       meals: daily.filter((r) => r.kind === 'foods' && r.status === 'Consumed').length,
     }
   })
-  return { next, week }
+  const agenda = shown
+    .filter((r) => scheduled(r) && r.kind !== 'tasks' && r.day === today)
+    .sort((a, b) => (a.clock || '').localeCompare(b.clock || ''))
+  return { next, week, agenda }
 }

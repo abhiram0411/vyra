@@ -55,9 +55,8 @@ export async function auth(
   if (local) await request({ action, email, password })
   else if (action === 'github' || action === 'google') await (await hosted()).oauth(action)
 }
-export async function save(changes: Entry[], discard: string[] = []) {
+export async function save(changes: Entry[], discard: string[] = [], op: string = crypto.randomUUID()) {
   if (device) return (await storage()).save(changes)
-  const op = crypto.randomUUID()
   if (local) await request({ action: 'save', changes, op, discard })
   else await (await hosted()).save(op, changes, discard)
 }

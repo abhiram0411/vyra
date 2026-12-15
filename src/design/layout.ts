@@ -21,3 +21,7 @@ export function readLayout(key: string) {
     return normalizeLayout(null)
   }
 }
+
+export function layoutKey(edition: 'device' | 'local' | 'hosted', profile: string) {
+  return 'vyra-layout-' + edition + '-' + profile
+}

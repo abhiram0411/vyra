@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import {
   blank,
   labels,
@@ -41,6 +41,7 @@ export default function Actions({ panel, ctx }: { panel: Panel; ctx: Context }) 
     search: 'Search & ask VYRA',
     edit: '',
   }
+  const intent = useRef<{ key: string; op: string; changes: Entry[] } | null>(null)
   function purchase() {
     try {
       const wish = row.id,
@@ -73,13 +74,27 @@ export default function Actions({ panel, ctx }: { panel: Panel; ctx: Context }) 
             status: 'Available',
           }),
         )
-      void write(changes)
+      const key = JSON.stringify([
+        wish,
+        row.rev,
+        expense,
+        expense && query,
+        expense && date,
+        owned,
+        owned && qty,
+        owned && garment,
+      ])
+      const previous = intent.current
+      if (previous?.key !== key) intent.current = { key, op: crypto.randomUUID(), changes }
+      const current = intent.current!
+      void write(current.changes, { op: current.op, retry: !!previous })
     } catch (e) {
       fail((e as Error).message)
     }
   }
   const q = query.trim().toLowerCase()
-  const { found, answer } = search(rows, query, today, profile)
+  const suggestions = rows.filter((r) => !profile.hidden?.includes(modules[r.kind]))
+  const { found, answer } = search(q ? rows : suggestions, query, today, profile)
   const [limit, more] = useState(40)
   const sum = spending(rows, today.slice(0, 7), profile.currency!)
   const food = nutrition(rows, today)
@@ -101,11 +116,19 @@ export default function Actions({ panel, ctx }: { panel: Panel; ctx: Context }) 
             {answer && <p role="status">{answer}</p>}
             {!q && (
               <div className="row">
-                {['How much did I spend?', 'Protein today', 'Latest workout'].map((h) => (
-                  <button type="button" key={h} onClick={() => set(h)}>
-                    {h}
-                  </button>
-                ))}
+                <button type="button" onClick={() => ctx.add('captures')}>
+                  New capture
+                </button>
+                {['How much did I spend?', 'Protein today', 'Latest workout']
+                  .filter(
+                    (_, i) =>
+                      !profile.hidden?.includes((['Finance', 'Nutrition', 'Fitness'] as const)[i]),
+                  )
+                  .map((h) => (
+                    <button type="button" key={h} onClick={() => set(h)}>
+                      {h}
+                    </button>
+                  ))}
               </div>
             )}
             {!profile.hidden?.includes('Finance') && !q && (
@@ -248,7 +271,14 @@ export default function Actions({ panel, ctx }: { panel: Panel; ctx: Context }) 
               </label>
             </div>
           )}
-          <small>Records an existing purchase. No order or payment will be made.</small>
+          <div className="purchase-preview">
+            <h3>Purchase summary</h3>
+            <p>{row.title}</p>
+            <p>{expense ? 'Expense · ' + row.currency + ' ' + (query || '—') : 'No expense'}</p>
+            <p>{owned ? 'Inventory · ' + qty + ' pcs' : 'No inventory item'}</p>
+            <small>Records an existing purchase. No order or payment will be made.</small>
+          </div>
+          {ctx.error && <small>Confirm again to check the saved purchase before retrying.</small>}
           <button disabled={ctx.busy} className="primary">
             Confirm purchase
           </button>

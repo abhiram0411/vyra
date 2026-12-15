@@ -106,6 +106,15 @@ export function Shell(props: ShellProps) {
             </button>
           </div>
           <nav aria-label="Workspace">{links}</nav>
+          <button
+            className="primary rail-capture"
+            aria-label="Capture"
+            title="Capture"
+            onClick={capture}
+          >
+            <Plus />
+            <span>Capture</span>
+          </button>
           {signOut}
         </aside>
         <div className="app-body">
@@ -414,7 +423,10 @@ export function Home(props: HomeProps) {
               ))}
             </div>
             <p className="kicker">Next up</p>
-            <h2>{next?.title ?? (planner ? 'Plan your first task' : 'Save a thought')}</h2>
+            <h2>
+              {next && <span className="sr-only">Next up · </span>}
+              {next?.title ?? (planner ? 'Plan your first task' : 'Save a thought')}
+            </h2>
             <p>
               {next?.detail ??
                 (planner

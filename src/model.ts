@@ -283,3 +283,26 @@ export const due = (r: Entry, today: string, time: string) =>
   !['Completed', 'Purchased', 'Archived'].includes(r.status || '') &&
   (!r.snooze || Date.parse(r.snooze) <= Date.now()) &&
   (r.day! < today || (r.day === today && (r.clock || '').slice(0, 5) <= time))
+
+// Compare both sides. A retry with no linked rows must not accept a
+// previously committed expense or item that the user has since unchecked.
+export function matchesPurchase(records: Entry[], changes: Entry[]) {
+  const [wish, ...expected] = changes
+  const linked = records.filter((r) => r.wish === wish.id)
+  return (
+    linked.length === expected.length &&
+    expected.every((line) =>
+      linked.some(
+        (r) =>
+          r.kind === line.kind &&
+          r.id === line.id &&
+          r.status === line.status &&
+          r.amount === line.amount &&
+          r.quantity === line.quantity &&
+          (r.garment ?? '') === (line.garment ?? '') &&
+          r.currency === line.currency &&
+          r.day === line.day,
+      ),
+    )
+  )
+}

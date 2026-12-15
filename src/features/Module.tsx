@@ -1,8 +1,13 @@
+import { WardrobeStage } from '../design/WardrobeStage'
+import { RestTimer, CategoryTotals } from './SessionTools'
+import { Inspector } from '../design/Inspector'
+import { MonthAgenda, ProgressRing } from '../design/Diary'
+import { icons } from '../design/Primitives'
 import { useEffect, useRef, useState } from 'react'
-import { useQueries } from '@tanstack/react-query'
-import { ArrowLeft, ArrowRight, Check, ExternalLink, Pencil, Plus, Trash2 } from 'lucide-react'
+import { useQueries, useQuery } from '@tanstack/react-query'
+import { Check, ExternalLink, Pencil, Plus, Trash2 } from 'lucide-react'
 import type { Context } from '../workspace'
-import { PhotoStack, DepthCard, ThemeSwitch } from '../design'
+import { PhotoStack, ThemeSwitch } from '../design'
 import { image, download, device, local } from '../api'
 import {
   blank,
@@ -89,7 +94,10 @@ function Settings({ ctx }: { ctx: Context }) {
   }
   return (
     <div className="grid">
-      <section className="card stack">
+      <section className="card stack identity">
+        <small className="mode-name">
+          {device ? 'Browser only' : local ? 'Development' : 'Private beta'}
+        </small>
         <h2>{profile.title}</h2>
         <p>{session.user?.email}</p>
         <p className="muted">
@@ -148,9 +156,8 @@ function Settings({ ctx }: { ctx: Context }) {
 }
 function Calendar({ ctx, day, select }: { ctx: Context; day: string; select: (d: string) => void }) {
   const { rows, profile, today, time, write } = ctx
-  const first = day.slice(0, 7) + '-01'
-  const start = shift(first, -((new Date(first).getUTCDay() + 6) % 7))
-  const dueRows = rows.filter((r) => due(r, today, time))
+  const visible = rows.filter((r) => !profile.hidden?.includes(modules[r.kind]))
+  const dueRows = visible.filter((r) => due(r, today, time))
   return (
     <>
       {profile.reminders && !!dueRows.length && (
@@ -173,53 +180,7 @@ function Calendar({ ctx, day, select }: { ctx: Context; day: string; select: (d:
           ))}
         </section>
       )}
-      <section className="card stack calendar">
-        <div className="between">
-          <h2>
-            {new Date(first + 'T12:00').toLocaleDateString('en', { month: 'long', year: 'numeric' })}
-          </h2>
-          <div className="row">
-            <button aria-label="Previous month" onClick={() => select(shift(first, 0, -1))}>
-              <ArrowLeft size={16} />
-            </button>
-            <button onClick={() => select(today)}>Today</button>
-            <button aria-label="Next month" onClick={() => select(shift(first, 0, 1))}>
-              <ArrowRight size={16} />
-            </button>
-          </div>
-        </div>
-        <div className="month">
-          {['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'].map((d) => (
-            <small key={d}>{d}</small>
-          ))}
-          {Array.from({ length: 42 }, (_, i) => {
-            const d = shift(start, i),
-              items = rows.filter((r) => scheduled(r) && r.day === d)
-            return (
-              <button
-                key={d}
-                aria-label={
-                  new Date(d + 'T12:00').toLocaleDateString('en-GB', {
-                    day: 'numeric',
-                    month: 'long',
-                    year: 'numeric',
-                  }) +
-                  ', ' +
-                  items.length +
-                  ' scheduled'
-                }
-                aria-pressed={day === d}
-                className={d.slice(0, 7) !== day.slice(0, 7) ? 'muted' : ''}
-                onClick={() => select(d)}
-              >
-                {+d.slice(-2)}
-                {!!items.length && <i />}
-              </button>
-            )
-          })}
-        </div>
-      </section>
-      <h2>Agenda · {day}</h2>
+      <MonthAgenda day={day} select={select} today={today} rows={visible} />
     </>
   )
 }
@@ -248,24 +209,13 @@ function Wardrobe({ ctx }: { ctx: Context }) {
       {combos.length ? (
         <div className="grid">
           {combos.slice(0, 3).map(({ pieces, reason }) => (
-            <DepthCard key={pieces.map((p) => p.id).join()} className="stack">
-              <Photos rows={pieces} />
-              <h3>{pieces.map((p) => p.title).join(' + ')}</h3>
-              <p className="muted">{reason}</p>
-              <button
-                onClick={() =>
-                  ctx.add('outfits', {
-                    pieces: pieces.map((p) => p.id),
-                    title: pieces
-                      .map((p) => p.title)
-                      .join(' + ')
-                      .slice(0, 200),
-                  })
-                }
-              >
-                Save outfit
-              </button>
-            </DepthCard>
+            <WardrobeStage
+              key={pieces.map((p) => p.id).join()}
+              ctx={ctx}
+              pieces={pieces}
+              reason={reason}
+              season={season}
+            />
           ))}
         </div>
       ) : (
@@ -324,8 +274,21 @@ function Summary({ ctx, day, select }: { ctx: Context; day: string; select: (d: 
           </div>
         ))}
       </div>
-      {page === 'Finance' && !!budget && (
-        <progress aria-label="Budget spent" max={budget} value={Math.max(net, 0)} />
+      {page === 'Finance' && <CategoryTotals rows={rows} month={month} currency={currency} />}
+      {page === 'Nutrition' && (
+        <div className="row">
+          <button onClick={() => ctx.add('drinks', { day, category: 'Water', quantity: 250 })}>
+            Log 250 ml water
+          </button>
+          <small className="muted">Adjust the amount before saving.</small>
+        </div>
+      )}
+      {page === 'Finance' && budget > 0 && (
+        <ProgressRing
+          label={'Budget spent · ' + currency}
+          value={Math.max(0, net) / 100}
+          max={budget / 100}
+        />
       )}
     </div>
   )
@@ -333,6 +296,15 @@ function Summary({ ctx, day, select }: { ctx: Context; day: string; select: (d: 
 function Card({ r, ctx, day }: { r: Entry; ctx: Context; day: string }) {
   const { rows, edit, write, open, today, toggle } = ctx
   const { kind } = r
+  const [showDetail, inspect] = useState(false)
+  const canOpen =
+    !!r.photo || ['shows', 'captures', 'inventory', 'discoveries', 'wishes', 'notes'].includes(kind)
+  const { data: photo, isError: photoError } = useQuery({
+    queryKey: ['photo', r.photo],
+    enabled: showDetail && !!r.photo,
+    queryFn: ({ signal }) => image(r.photo!, signal),
+    staleTime: Infinity,
+  })
   const [checking, check] = useState<number>()
   async function toggleCheck(index: number) {
     if (ctx.busy) return
@@ -357,7 +329,14 @@ function Card({ r, ctx, day }: { r: Entry; ctx: Context; day: string }) {
   const reuse = (changes: Partial<Entry>) => edit({ ...r, ...changes, id: crypto.randomUUID(), rev: 0 })
   const sets = r.sets || []
   return (
-    <article className="card stack entry">
+    <article
+      className="card stack entry"
+      data-kind={kind}
+      data-active={kind === 'workouts' && r.status === 'Active'}
+    >
+      {showDetail && (
+        <Inspector photoError={photoError} entry={r} photo={photo} close={() => inspect(false)} />
+      )}
       <div className="between">
         <div className="row">
           {kind === 'tasks' && (
@@ -370,7 +349,21 @@ function Card({ r, ctx, day }: { r: Entry; ctx: Context; day: string }) {
               {r.done ? <Check /> : <span className="circle" />}
             </button>
           )}
-          <h2 className={r.done ? 'done' : ''}>{r.title}</h2>
+          <h2 className={r.done ? 'done' : ''}>
+            {canOpen ? (
+              <button
+                className="open-detail"
+                aria-label={'Open ' + r.title}
+                data-origin={r.id}
+                onClick={() => inspect(true)}
+              >
+                {r.title}
+                <span aria-hidden="true" />
+              </button>
+            ) : (
+              r.title
+            )}
+          </h2>
         </div>
         <div className="row">
           {r.pinned && <span className="pill">Pinned</span>}
@@ -426,8 +419,16 @@ function Card({ r, ctx, day }: { r: Entry; ctx: Context; day: string }) {
         )}
         {inventory && r.day && r.day <= today && <span className="pill">Expired</span>}
       </div>
+      {kind === 'workouts' && r.status === 'Active' && <RestTimer />}
       {!!sets.length && (
         <div className="stack">
+          {r.status !== 'Template' && (
+            <ProgressRing
+              label="Sets logged"
+              value={sets.filter((s) => s.actual).length}
+              max={sets.length}
+            />
+          )}
           {sets.map((s, i) => (
             <p key={i}>
               {s.exercise} · {s.reps} × {s.weight} {r.units} · {s.actual ? 'Logged' : 'Planned'}
@@ -542,19 +543,25 @@ export default function Module({ ctx }: { ctx: Context }) {
   const [query, filter] = useState('')
   const [limit, more] = useState(24)
   const [tab, pick] = useState('All')
+  const [rail, setRail] = useState(true)
+  const shelf = ['Wardrobe', 'Shopping', 'Entertainment', 'Inbox'].includes(page)
+  const Symbol = icons[page]
   const tabs =
-    page === 'Planner'
-      ? ['All', 'Today', 'Upcoming', 'Completed', 'Checklists']
-      : page === 'Fitness'
-        ? ['All', 'Template', 'Planned', 'Active', 'Completed']
-        : page === 'Nutrition'
-          ? ['All', 'Reusable', 'Planned', 'Consumed']
-          : page === 'Collections'
-            ? ['All', ...new Set(rows.filter((r) => r.kind === 'discoveries').map((r) => r.category!))]
-            : []
+    page === 'Inventory'
+      ? ['All', 'Low stock', 'Expiring']
+      : page === 'Planner'
+        ? ['All', 'Today', 'Upcoming', 'Completed', 'Checklists']
+        : page === 'Fitness'
+          ? ['All', 'Template', 'Planned', 'Active', 'Completed']
+          : page === 'Nutrition'
+            ? ['All', 'Reusable', 'Planned', 'Consumed']
+            : page === 'Collections'
+              ? ['All', ...new Set(rows.filter((r) => r.kind === 'discoveries').map((r) => r.category!))]
+              : []
   const visible = rows
     .filter((r) => {
-      if (page === 'Calendar') return scheduled(r) && r.day === day
+      if (page === 'Calendar')
+        return scheduled(r) && r.day === day && !ctx.profile.hidden?.includes(modules[r.kind])
       if (page === 'Wardrobe') return r.kind === 'outfits' || (r.kind === 'inventory' && r.garment)
       if (modules[r.kind] !== page) return false
       if (page === 'Finance') return r.day?.startsWith(day.slice(0, 7))
@@ -564,24 +571,30 @@ export default function Module({ ctx }: { ctx: Context }) {
     .filter(
       (r) =>
         tab === 'All' ||
-        (tab === 'Checklists'
-          ? r.kind === 'checklists'
-          : tab === 'Today'
-            ? r.day === today
-            : tab === 'Upcoming'
-              ? !!r.day && r.day > today
-              : page === 'Planner'
-                ? r.done
-                : r.status === tab || r.category === tab),
+        (page === 'Inventory'
+          ? tab === 'Low stock'
+            ? r.threshold != null && r.quantity! <= r.threshold
+            : !!r.day && r.day <= shift(today, 7)
+          : tab === 'Checklists'
+            ? r.kind === 'checklists'
+            : tab === 'Today'
+              ? r.day === today
+              : tab === 'Upcoming'
+                ? !!r.day && r.day > today
+                : page === 'Planner'
+                  ? r.done
+                  : r.status === tab || r.category === tab),
     )
     .filter((r) => searchText(r).includes(query.toLowerCase()))
     .sort((a, b) =>
-      page === 'Calendar'
-        ? (a.clock || '').localeCompare(b.clock || '')
-        : Number(!!b.pinned) - Number(!!a.pinned),
+      page === 'Finance'
+        ? (b.day ?? '').localeCompare(a.day ?? '')
+        : page === 'Calendar'
+          ? (a.clock || '').localeCompare(b.clock || '')
+          : Number(!!b.pinned) - Number(!!a.pinned),
     )
   return (
-    <div className="page">
+    <div className="page" data-module={page}>
       <div className="page-head">
         <div>
           <h1>{page}</h1>
@@ -614,6 +627,16 @@ export default function Module({ ctx }: { ctx: Context }) {
           {page === 'Wardrobe' && <Wardrobe ctx={ctx} />}
           {['Nutrition', 'Finance'].includes(page) && <Summary ctx={ctx} day={day} select={select} />}
           <div className="between">
+            {shelf && (
+              <div className="tabs">
+                <button aria-pressed={rail} onClick={() => setRail(true)}>
+                  Shelf
+                </button>
+                <button aria-pressed={!rail} onClick={() => setRail(false)}>
+                  List
+                </button>
+              </div>
+            )}
             {!!tabs.length && (
               <div className="tabs">
                 {tabs.map((t) => (
@@ -634,7 +657,15 @@ export default function Module({ ctx }: { ctx: Context }) {
           </div>
           {visible.length ? (
             <div
-              className={['Planner', 'Calendar', 'Fitness', 'Finance'].includes(page) ? 'stack' : 'grid'}
+              className={
+                shelf
+                  ? rail
+                    ? 'shelf'
+                    : 'stack'
+                  : ['Planner', 'Calendar', 'Fitness', 'Finance'].includes(page)
+                    ? 'stack'
+                    : 'grid'
+              }
             >
               {visible.slice(0, limit).map((r) => (
                 <Card key={r.kind + r.id} r={r} ctx={ctx} day={day} />
@@ -642,6 +673,7 @@ export default function Module({ ctx }: { ctx: Context }) {
             </div>
           ) : (
             <div className="empty">
+              <Symbol size={32} aria-hidden="true" />
               {query || tab !== 'All'
                 ? 'No matching entries.'
                 : page === 'Calendar'
@@ -649,6 +681,16 @@ export default function Module({ ctx }: { ctx: Context }) {
                   : 'No entries yet. Add your first ' +
                     (page === 'Wardrobe' ? 'garment' : labels[kind]) +
                     '.'}
+              {(query || tab !== 'All') && (
+                <button
+                  onClick={() => {
+                    filter('')
+                    pick('All')
+                  }}
+                >
+                  Clear filters
+                </button>
+              )}
             </div>
           )}
           {visible.length > limit && <button onClick={() => more(limit + 24)}>Show more</button>}

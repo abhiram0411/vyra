@@ -113,3 +113,9 @@ The owner resumed implementation and verification on `feature/ui-redesign` from 
 ### UI-01 · Foundation and Today
 
 D00 remote eed0344. The baseline passed all 22 browser cases. This branch now uses Porcelain and Obsidian, four motion choices, original lazy sculpture and reversible ink, Next up, a weekly activity view and keyboard arrangement. Per-profile order, pins, hidden summaries and opt-in rediscovery are stored on the current device only. Module visibility still uses the existing profile. No cloud schema change. Continue with inspector, calendar, linked-purchase reconciliation and the full integration gate. This is a development checkpoint.
+
+### UI-02 · Verified branch candidate · 15 December 2026
+
+Continue from the GitHub tip of `feature/ui-redesign`. The previous UI-01 GitHub checkpoint is `bd7e34d`. The three roles delivered an integrated redesign and reviewed the risky paths. See [proofs and open work](docs/redesign-verification.md) before estimating scope. The full branch gate passed with 21 unit tests, 29 browser tests and six additional offline provider cases. Simulated GitHub, email and browser-edition checks passed. No production data, policy changes, deployments or live sign-in attempts.
+
+The UI now includes a photo inspector with return focus, a keyboard calendar, adjustable outfit suggestions, a purchase preview with readback on retry, corrected agenda visibility, an active workout timer, intake shortcuts and a category breakdown. Capture retains timestamp and searchable OCR in destination notes. No new schema. Preserve browser edition isolation, all original tests and the separate motion draft. Next compare on physical devices and run the outstanding v3 proofs. Do not treat this as release approval or completion of every proposed enhancement.

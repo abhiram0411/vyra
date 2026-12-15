@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { BrowserRouter, useNavigate } from 'react-router-dom'
 import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query'
 import * as api from './api'
+import { layoutKey } from './design/layout'
 import { Landing } from './design'
 import { Modal } from './modal'
 import type { LandingProps } from './contract'
@@ -116,6 +117,16 @@ function App() {
         }}
         logout={async (password?: string) => {
           await api.end(data.user!.id, password)
+          const profile = data.records?.find((r) => r.kind === 'profiles')
+          if (password !== undefined && profile) {
+            try {
+              localStorage.removeItem(
+                layoutKey(api.device ? 'device' : api.local ? 'local' : 'hosted', profile.id),
+              )
+            } catch {
+              /* Do not interrupt logout if browser preferences are unavailable. */
+            }
+          }
           setReturning(false)
           if (api.device && api.browserOption) {
             location.replace('/')

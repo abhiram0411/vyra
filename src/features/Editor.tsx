@@ -62,6 +62,7 @@ export default function Editor({ ctx, panel }: { ctx: Context; panel: Panel }) {
       {label}
       <input
         type={type}
+        name={key}
         required={required}
         min={type === 'number' ? (key === 'quantity' && kind !== 'inventory' ? 0.001 : 0) : undefined}
         max={type === 'number' ? 1000000 : undefined}
@@ -183,6 +184,10 @@ export default function Editor({ ctx, panel }: { ctx: Context; panel: Panel }) {
         ].includes(result.zone!)
       )
         throw Error('Select a timezone from the list.')
+      if ((result.notes?.length ?? 0) > 10000)
+        throw Error(
+          'Notes and recognized text exceed 10,000 characters. Shorten them before saving. The original is still in Inbox.',
+        )
       if (photo) result.photo = await upload(photo)
       await write(source ? [result, { ...source, remove: true }] : [result])
     } catch (e) {
@@ -200,6 +205,44 @@ export default function Editor({ ctx, panel }: { ctx: Context; panel: Panel }) {
           void submit()
         }}
       >
+        {kind === 'captures' && !row.rev && (
+          <div className="capture-choices" role="group" aria-label="Quick capture">
+            <button
+              type="button"
+              onClick={(e) =>
+                e.currentTarget.form?.querySelector<HTMLInputElement>('input[name=title]')?.focus()
+              }
+            >
+              Text
+            </button>
+            <button
+              type="button"
+              onClick={(e) =>
+                e.currentTarget.form?.querySelector<HTMLInputElement>('input[name=url]')?.focus()
+              }
+            >
+              Link
+            </button>
+            <button
+              type="button"
+              onClick={(e) => {
+                const file = e.currentTarget.form?.querySelector<HTMLInputElement>('input[type=file]')
+                if (file) file.click()
+                else fail('Image editor is loading. Try the Photo field in a moment.')
+              }}
+            >
+              Photo or screenshot
+            </button>
+          </div>
+        )}
+        {source && (
+          <p className="source-info">
+            From Inbox · {source.title}. The original stays there until you save.
+          </p>
+        )}
+        {kind === 'captures' && !row.rev && (
+          <p className="source-info">Save to Inbox now. Choose where it belongs later.</p>
+        )}
         <div className="fields">
           {kind === 'profiles' ? (
             <>
@@ -571,6 +614,12 @@ export function fromCapture(entry: Entry, kind: Entry['kind']) {
     url: entry.url,
     reason: entry.reason,
     tags: entry.tags,
-    notes: [entry.notes, entry.ocr].filter(Boolean).join('\n'),
+    notes: [
+      entry.notes,
+      entry.created && 'Captured · ' + entry.created,
+      entry.ocr && 'Recognized text\n' + entry.ocr,
+    ]
+      .filter(Boolean)
+      .join('\n\n'),
   })
 }

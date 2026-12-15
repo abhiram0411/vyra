@@ -1,5 +1,5 @@
 import { expect } from '@playwright/test'
-import { button, fits, openModule, signup, test } from './helpers'
+import { add, button, fits, openModule, records, save, signup, test } from './helpers'
 
 test('motion style survives reload and respects system changes without losing the choice', async ({
   workspace: page,
@@ -55,4 +55,126 @@ test('Next up and dashboard controls fit at 320 px and the drawer returns focus'
   await page.keyboard.press('Escape')
   await expect(drawer).toBeHidden()
   await expect(trigger).toBeFocused()
+})
+
+test('retry after a lost purchase response keeps one expense and one inventory item', async ({
+  workspace: page,
+}) => {
+  await openModule(page, 'Shopping')
+  const title = 'Canvas bag'
+  const dialog = await add(page, 'wish', title)
+  await save(dialog)
+  await button(page, 'Purchase').click()
+  await dialog.getByLabel('Actual cost').fill('420.50')
+  const confirm = button(dialog, 'Confirm purchase')
+  // Let the real disposable database commit. Only the acknowledgement is lost.
+  const saves: string[] = []
+  await page.route('**/api/local', async (route) => {
+    const request = route.request()
+    if (request.method() !== 'POST' || request.postDataJSON().action !== 'save') return route.fallback()
+    saves.push(request.postData()!)
+    if (saves.length > 1) return route.fallback()
+    const response = await route.fetch()
+    expect(response.ok()).toBe(true)
+    await route.abort('connectionreset')
+  })
+  await confirm.click()
+  await expect(dialog.getByRole('alert')).toBeVisible()
+  expect(saves).toHaveLength(1)
+  const wishes = await records(page, 'wishes')
+  const expenses = await records(page, 'transactions')
+  const items = await records(page, 'inventory')
+  expect(wishes).toMatchObject([{ title, status: 'Purchased' }])
+  expect(expenses).toMatchObject([{ wish: wishes[0].id, amount: 42050, status: 'Expense' }])
+  expect(items).toMatchObject([{ wish: wishes[0].id, quantity: 1 }])
+  await confirm.click()
+  await expect(dialog).toBeHidden()
+  await expect(page.getByText('Purchased', { exact: true })).toBeVisible()
+  // Reconciliation may avoid a second write. Any replay must reuse the entire intent.
+  expect(saves.length).toBeLessThanOrEqual(2)
+  if (saves.length === 2) expect(JSON.parse(saves[1])).toEqual(JSON.parse(saves[0]))
+  expect(await records(page, 'wishes')).toEqual(wishes)
+  expect(await records(page, 'transactions')).toEqual(expenses)
+  expect(await records(page, 'inventory')).toEqual(items)
+})
+
+test('Entertainment photo zoom, Back and Escape preserve the filtered source and focus', async ({
+  workspace: page,
+}) => {
+  await openModule(page, 'Entertainment')
+  const title = 'Northern lights'
+  const reason = 'Weekend astronomy club'
+  const editor = await add(page, 'title', title)
+  await editor.getByLabel('Why I saved this').fill(reason)
+  await editor.locator('input[type=file]').setInputFiles('public/design/living-orb-640.webp')
+  await expect(button(editor, 'Remove photo')).toBeVisible()
+  await save(editor)
+  const filter = page.getByRole('searchbox', { name: 'Filter Entertainment' })
+  await filter.fill('astronomy')
+  const opener = button(page, 'Open ' + title)
+  const detail = page.getByRole('dialog', { name: title })
+  await opener.press('Enter')
+  await expect(detail.getByText(reason, { exact: true })).toBeVisible()
+  const zoom = detail.getByLabel('Photo zoom')
+  await button(detail, 'Zoom in').click()
+  await expect(zoom).toHaveText('125%')
+  await button(detail, 'Zoom out').click()
+  await expect(zoom).toHaveText('100%')
+  await button(detail, 'Back').click()
+  await expect(detail).toBeHidden()
+  await expect(opener).toBeFocused()
+  await expect(filter).toHaveValue('astronomy')
+  await opener.press('Enter')
+  await expect(detail).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(detail).toBeHidden()
+  await expect(opener).toBeFocused()
+  await expect(filter).toHaveValue('astronomy')
+})
+
+test('Capture jumps to accessible inputs and Calendar returns to the selected date', async ({
+  workspace: page,
+}) => {
+  await button(page, 'Capture').click()
+  const dialog = page.getByRole('dialog')
+  await button(dialog, 'Link').click()
+  await expect(dialog.getByLabel('URL', { exact: true })).toBeFocused()
+  await button(dialog, 'Text').click()
+  await expect(dialog.getByLabel('Title', { exact: true })).toBeFocused()
+  await button(dialog, 'Cancel').click()
+  expect(await records(page, 'captures')).toEqual([])
+  await openModule(page, 'Calendar')
+  const day = page.locator('.month button[aria-pressed=true]')
+  const date = await day.getAttribute('aria-label')
+  await day.press('Enter')
+  await expect(button(page, 'Back to month')).toBeFocused()
+  await button(page, 'Back to month').press('Enter')
+  await expect(day).toBeFocused()
+  await expect(day).toHaveAttribute('aria-label', date!)
+})
+
+test('Wardrobe swap saves the chosen available garments and leaves inventory intact', async ({
+  workspace: page,
+}) => {
+  await openModule(page, 'Wardrobe')
+  for (const [title, kind] of [
+    ['One', 'Top'],
+    ['Two', 'Top'],
+    ['Blue', 'Bottom'],
+  ]) {
+    const editor = await add(page, 'garment', title)
+    await editor.getByLabel('Garment type').selectOption({ label: kind })
+    await save(editor)
+  }
+  const card = page.locator('.wardrobe-stage').first()
+  const tops = card.getByRole('combobox', { name: 'Swap Top' })
+  const other = await tops.locator('option:not(:checked)').first().getAttribute('value')
+  const before = await records(page, 'inventory')
+  await tops.selectOption(other!)
+  await button(card, 'Save outfit').click()
+  await save(page.getByRole('dialog'))
+  const saved = await records(page, 'outfits')
+  expect(saved).toHaveLength(1)
+  expect(saved[0].pieces).toContain(other)
+  expect(await records(page, 'inventory')).toEqual(before)
 })

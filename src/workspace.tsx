@@ -3,7 +3,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { pages, type Page, type Appearance } from './contract'
 import { dayPlan } from './today'
-import { normalizeLayout, readLayout, type Layout } from './design/layout'
+import { layoutKey as keyForLayout, normalizeLayout, readLayout, type Layout } from './design/layout'
 import { Home, Shell } from './design'
 import * as api from './api'
 import {
@@ -16,7 +16,7 @@ import {
   money,
   complete,
   due,
-  scheduled,
+  matchesPurchase,
   modules,
   type Entry,
   type Session,
@@ -48,7 +48,7 @@ export interface Context extends Props {
   open: (panel: Panel) => void
   edit: (row: Entry, source?: Entry) => void
   add: (kind: Kind, params?: Partial<Entry>) => void
-  write: (changes: Entry[]) => Promise<void>
+  write: (changes: Entry[], purchase?: { op: string; retry: boolean }) => Promise<void>
   close: () => void
   busy: boolean
   error: string
@@ -60,8 +60,7 @@ export default function Workspace(props: Props) {
   const [initial] = useState(defaultProfile)
   const profile = rows.find((r) => r.kind === 'profiles') || initial
   // Only module IDs and switches belong in this device preference.
-  const layoutKey =
-    'vyra-layout-' + (api.device ? 'device' : api.local ? 'local' : 'hosted') + '-' + profile.id
+  const layoutKey = keyForLayout(api.device ? 'device' : api.local ? 'local' : 'hosted', profile.id)
   const [layout, setLayout] = useState(() => readLayout(layoutKey))
   const [layoutError, setLayoutError] = useState(false)
   function saveLayout(value: Layout) {
@@ -124,7 +123,7 @@ export default function Workspace(props: Props) {
       document.title = 'VYRA — Your life, interconnected'
     }
   }, [page])
-  async function write(changes: Entry[]) {
+  async function write(changes: Entry[], purchase?: { op: string; retry: boolean }) {
     if (busy) return
     wait(true)
     report('')
@@ -136,7 +135,26 @@ export default function Workspace(props: Props) {
             changes.some((c) => r.id === c.id && r.kind === c.kind && (c.remove || c.photo !== r.photo)),
         )
         .map((r) => r.photo!)
-      await api.save(changes, discard)
+      if (purchase?.retry) {
+        // The first response can be lost after the atomic transaction commits.
+        // Never apply a second purchase over another tab's updated wish.
+        const latest = await api.read()
+        if (latest.user?.id !== session.user?.id || !latest.records)
+          throw Error('Refresh to verify your workspace.')
+        const wish = latest.records.find((r) => r.kind === 'wishes' && r.id === changes[0].id)
+        if (wish?.status === 'Purchased') {
+          await cache.invalidateQueries({ queryKey: ['workspace'] })
+          if (!matchesPurchase(latest.records, changes))
+            throw Error(
+              'This purchase was already recorded with different details. Close and review the linked records.',
+            )
+          show(undefined)
+          return
+        }
+        if (!wish || wish.rev !== changes[0].rev)
+          throw Error('This wish changed. Refresh before recording a purchase.')
+      }
+      await api.save(changes, discard, purchase?.op)
       await cache.invalidateQueries({ queryKey: ['workspace'] })
       show(undefined)
     } catch (e) {
@@ -147,22 +165,18 @@ export default function Workspace(props: Props) {
   }
   const toggle = (r: Entry) => void write(complete(r, rows, today))
   const tasks = rows.filter((r) => r.kind === 'tasks' && r.day === today)
-  const agenda = rows
-    .filter(
-      (r) => scheduled(r) && r.kind !== 'tasks' && r.day === today && enabled.includes(modules[r.kind]),
-    )
-    .sort((a, b) => (a.clock || '').localeCompare(b.clock || ''))
   const workouts = rows.filter(
     (r) => r.kind === 'workouts' && r.day === today && r.status === 'Completed',
   )
   const food = nutrition(rows, today)
   const { net, budget } = spending(rows, today.slice(0, 7), profile.currency!)
   const priority = layout.order.filter((p) => layout.pins.includes(p) && enabled.includes(p))
-  const { next, week } = dayPlan(
+  const { next, week, agenda } = dayPlan(
     rows,
     enabled.filter((p) => !layout.hidden.includes(p)),
     today,
     now.getTime(),
+    time,
   )
   const older = layout.rediscover
     ? rows
