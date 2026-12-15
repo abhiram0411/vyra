@@ -1,0 +1,101 @@
+# VYRA project handoff
+
+## Start here
+
+Feature development is paused at the owner's request. This handoff preserves GitHub main at `866933d`, which includes all current feature work through `4319207`. Resume from `handoff/codex-migration`. The live site is [VYRA](https://vyra-workspace.pages.dev). It runs a private GitHub beta alongside a browser-only edition. Public cloud signup is closed. The last live deployment recorded in this snapshot is Cloudflare Pages deployment `fb0e5b2c-b367-47b0-b3e8-ece1efcdf42f` from `d67c02f`. GitHub main also contains later documentation.
+
+[VYRA.md](VYRA.md) is the complete original v2 requirements document and matches the owner's upload. Read its MVP matrix before judging scope. [AGENTS.md](AGENTS.md) gives the development rules. [Design](docs/design.md), [QA](docs/quality.md), [release and recovery](docs/release.md) and the [progress log](docs/agent-progress.md) preserve decisions, commands and evidence. Some early entries describe older configurations. This handoff and the latest chronological checkpoints take precedence for current status.
+
+## Vision and requirements
+
+VYRA is a private personal organizer for independent users. Capture a thought, link, photo or screenshot once, keep why it mattered, and organize it into the right area. Each account owns its records and photos. The core should work without paid services or a cloud AI dependency. The public MVP is a responsive, installable PWA with capped enrollment, manual fallbacks and grounded assistance. Privacy, real persistence, accessible input, verified ownership, account export and deletion, and zero additional spend are release requirements.
+
+| Area | Working MVP scope |
+| --- | --- |
+| Home and Planner | Real summaries, module visibility, tasks, priorities, dates, recurrence and reusable exit checklists |
+| Calendar and Notes | Events, linked due dates, agenda and in-app reminders, notes with tags, pinning and search |
+| Fitness and Nutrition | Workouts, templates and sets, food and serving data, calorie and macro totals, water and supplements |
+| Inventory and Wardrobe | Quantities, location and low stock, garment details, private photo upload, on-device cutout and outfit ranking |
+| Shopping and Finance | Manual or permitted structured product capture, wish status, linked purchases and inventory, expenses and budgets |
+| Entertainment and Collections | Saved titles, links and reasons, statuses, grouped discoveries |
+| Capture and Personal AI | Inbox, text and link capture, screenshots, on-device OCR, editable routing suggestions and deterministic search and summaries |
+| Settings | GitHub sign-in, browser-only mode, profile and appearance, reduced motion, export and account deletion |
+
+Consult the implementation and tests for exact supported fields. The optional roadmap covers voice capture, external calendars, retailer and streaming integrations, richer nutrition and fitness analytics, advanced recognition, cloud AI, collaboration and expanded 3D. The spec describes these separately from the working MVP. No required paid integration exists.
+
+## Architecture and design
+
+- Node 24, npm, Vite 7, TypeScript, React 19, React Router, TanStack Query and Zod. The lockfile pins installed dependencies. CSS and Tailwind 4, Radix Dialog, Inter Variable and Lucide support the responsive interface.
+- `src/main.tsx` selects the mode and manages session transitions. `src/workspace.tsx`, `src/model.ts`, `src/contract.ts` and `src/features/` provide the workspace, typed domain rules and workflows. `src/api.ts` selects a single data adapter for the document lifetime.
+- `server/` runs the Vite development API with PGlite and local photo storage. It uses disposable local credentials and data. `src/device.ts` stores the separate browser edition in IndexedDB. Changing modes reloads the page and does not transfer records.
+- `src/hosted.ts` uses Supabase Auth with GitHub PKCE, Postgres views and RPCs, and an owner-scoped private photos bucket. Mutations validate types, ownership, version and quota. The registration cap is 50. Current per-account limits include 500 entries, 100 photo reservations and 10 MiB of media, with a 1 MiB object limit.
+- `supabase/functions/vyra-account/` owns hosted deletion and photo cleanup. It verifies the bearer token and allowed origin and requires a fresh OAuth event within five minutes before deletion. `functions/api/account.ts` is a fallback Pages Function using the same handler. The deployed Pages frontend uses the Supabase Edge Function. Do not publish the fallback function as part of the current static deployment.
+- `src/design/` contains the original visual system. Responsive navigation, depth cards and enlarged photos share design primitives. Motion powers interaction springs. GSAP drives the original symbiote-inspired liquid light/dark transition. React Bits BlurText is adapted for the landing entrance. Three.js and React Three Fiber provide one interaction-loaded orb with a static WebP fallback, lazy rendering and reduced-motion handling. Keep the current design and original artwork. See the design document and license notices.
+- `public/` has the static artwork, policies, robots, icons, verification files and PWA shell. `scripts/finish.mjs` generates security headers, service worker, canonical metadata and sitemap. Workspace routes use noindex and private, no-store headers. The service worker only precaches selected public shell assets and serves an offline notice if navigation fails.
+- `docs/unfinished/VYRA-motion-draft.patch` preserves the earlier paused redesign as a separate draft. It is not applied. It may conflict with current files. Inspect it in isolation and restore only specifically requested pieces. Generated mockups and old release ZIPs are not build inputs.
+
+## Install and run
+
+Use Node 24 and npm. From a fresh clone or extracted ZIP, run:
+
+```sh
+npm ci
+npm run dev -- --host 127.0.0.1
+```
+
+Open the URL printed by Vite. No cloud keys are needed. Use a test email and a unique test password of 12 to 128 characters. No email is sent. Persistent development data is under `.local/vyra`. Use `VYRA_DB=memory:// npm run dev -- --host 127.0.0.1` for disposable data. For an authenticated cloud preview use the assigned port and bind to `0.0.0.0`. On a different cloud machine, use `__VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS` for the exact preview hostname. Keep development access private.
+
+`npm run check` runs the secret scan, lint, unit tests, strict types, build, release checks and Playwright. Ports 4173 and 4174 should be free. Use system Chromium if supported or run `npx playwright install chromium`. Use `npm audit` for dependency advisories. `npm run build` emits `dist/`. `npm run preview` serves the static bundle without the development API. The Docker/GPG/OpenSSL recovery drill is in `scripts/drill-recovery.sh` and uses disposable PostgreSQL 17 containers.
+
+## Environment and service setup
+
+Use the checked-in `.env.example` for names and safe defaults. Restore values via secure environment management. Keep real values outside source and backups.
+
+| Context | Variables and settings |
+| --- | --- |
+| Hosted frontend | `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` are browser configuration. `VITE_SITE_URL` is the bare HTTPS origin. The live build uses `VITE_ENABLE_GITHUB=true`, `VITE_ENABLE_GOOGLE=false`, `VITE_BROWSER_OPTION=true`, `VITE_DEVICE_ONLY=false`, `VITE_EDGE_ACCOUNT=true`. |
+| Browser-only build | `VITE_DEVICE_ONLY=true` with Supabase client settings empty. The live dual-mode site uses the frontend flags above. |
+| Supabase Edge Function | Supabase supplies `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` internally. Preserve origin checks and in-handler token verification. The deployment's legacy gateway JWT verification is off for asymmetric signing. |
+| Optional Pages Function fallback | Uses `SUPABASE_URL` and `SUPABASE_SECRET_KEY` as server-only settings. The live build uses the Edge Function. |
+| Local and isolated restore | `VYRA_DB` is the dev/test database path or `memory://`. Planned isolated hosted drill bindings are `VYRA_RESTORE_DB_URL` and `VYRA_RESTORE_STORAGE_KEY`. They are not required to run the app. |
+
+GitHub OAuth client credentials live in the Supabase dashboard. GitHub's callback is the Supabase Auth HTTPS callback. Supabase site URL uses the live Pages origin, with the exact `/app` return URL allowed. The production project is GitHub-only. Email and Google providers are off. Reconnect GitHub, Cloudflare, Supabase and Search Console under the authorized identities in the new Codex account. The code archive does not transfer those accounts, credentials, dashboard configuration, cloud records, photos, browser data or session history. Reuse the existing authorized integrations if the same owner continues operating them.
+
+## Database migrations
+
+For a fresh, empty Supabase project, apply `supabase/migrations/` in numerical order. Apply 001 and 002 together in a transaction so registration cannot briefly open. Do not run `server/init.sql` in managed Supabase. It is only the local development shim.
+
+1. `001_core.sql` creates the workspace tables, versioned writes, owner RLS and media reservations.
+2. `002_hosted.sql` adds initial hosted admission and the private photos bucket and policies.
+3. `003_permissions.sql` isolates privileged writes and preserves user-scoped access.
+4. `004_github_admission.sql` binds pilot admission to a GitHub identity.
+5. `005_public_beta_control.sql` adds the administrator-only registration flag and keeps the GitHub-only 50-member cap.
+6. `006_photo_upload_preflight.sql` permits the upload authorization probe and checks the final object size.
+
+All six are on production and the separate, empty hosted restore project. Start by inspecting migration history and access. No migration is needed to transfer development between Codex accounts. The hosted project contains live data and must not become a restore target.
+
+## Verification and known limits
+
+| Evidence | Result and scope |
+| --- | --- |
+| Last full app suites | 15 Vitest checks and 22 Playwright tests passed during the beta and Google verification release. The later responsive image release passed production build and release checks. See the progress log for individual commits. |
+| Hosted flows | Approved accounts completed GitHub sign-in, task persistence and photo upload/delete. Owner confirmed a live JSON export. Account deletion returned 204 and readback found zero auth users, workspace rows, media reservations and photos for the deleted account. |
+| Browser and OAuth simulations | Browser-only persistence, OCR, export and erase passed. The simulated GitHub flow covers PKCE decline/retry, sign-out, export with shared photo and interrupted uploads, reauthentication, confirmation and deletion responses. These are separate from the real account checks. |
+| Recovery | Disposable encrypted PostgreSQL and photo recovery passed with original bytes and owner-only access. Managed Supabase restore with synthetic data remains pending. |
+| Accessibility and performance | Live policy pages passed axe and layout checks at 320 and 1366 px. Owner reported physical phone testing complete. Latest recorded Lighthouse lab run had 96 mobile and 100 desktop performance, and 100 for Accessibility, Best Practices and SEO. Lab checks do not establish field metrics or full WCAG conformance. |
+| Deployment and SEO | Final live comparison matched 49 assets plus two app routes and privacy headers. Google verification files are live and the owner reported submitting the sitemap. Google processing and homepage indexing are unconfirmed. |
+
+Previously fixed issues include OAuth redirect mismatch, Storage authorization probes, unreferenced photo reservations blocking exports, and the generic stale-session deletion error. Known limits include failed uploads leaving reservations that can still count toward quota, and exports requiring a retry when a saved attachment cannot be read. Vite warns about the size of the deferred 3D chunk. Keep the poster fallback and check field performance when there is real traffic. First requests after Cloudflare publishes can briefly see the old build. Recheck once propagation settles. No new product bug was reproduced in the handoff.
+
+## Exact continuation order
+
+1. Connect the new Codex account to the authorized GitHub repository and choose the handoff branch. Read this file, AGENTS.md and the original brief. Run `npm ci` and `npm run check` from a clean clone when work resumes. If you use the ZIP, extract it before installing. Use the existing code and checkpoint history.
+2. Keep features paused until the owner authorizes resuming. Restore only the secure bindings needed for the chosen work. Check the live services with read-only access and keep the browser-only edition available.
+3. Finish the hosted recovery drill in the separate project. It is empty apart from the six migrations and the private bucket. Securely bind its pooler URL and Storage secret. Use synthetic data because the target is in a different region. Follow the recovery runbook to check restored records, photo hashes and private access. A backup of production data is a separate operation requiring a secure source connection and an approved destination.
+4. Confirm sitemap processing and homepage indexing in Search Console using URL Inspection. Keep both published verification files in place. Record the owner-confirmed physical phone testing and complete the applicable Privacy and Terms jurisdiction review.
+5. Once the required checks and owner authorization are in place, open capped GitHub enrollment with the existing singleton setting `vyra.registration.public_open`. Verify a new, uninvited GitHub account and an existing account. The immediate rollback is setting `public_open` to false. Follow the runbook for deployment rollback and incident response.
+6. Use the existing private beta and tests to validate any later work. Record what changed, what passed and what remains. Preserve zero additional spend.
+
+## Archive boundary
+
+The handoff ZIP contains the tracked project snapshot, documentation, current source, migrations, test sources, public artwork and verification files, and the separate draft patch. Install dependencies from the lockfile. The ZIP excludes installed dependencies, generated builds and previews, test output, local databases, runtime data, credentials and Git metadata. Clone the repository for full Git history. No production data or secrets have been exported as part of this handoff.
