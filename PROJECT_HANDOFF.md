@@ -76,7 +76,7 @@ All six are on production and the separate, empty hosted restore project. Start 
 
 ## Verification and known limits
 
-QA-02 resumed from 363f18c on 15 December 2026. Release smoke tests and both dual-mode simulations passed with an isolated Chromium 158 executable. See [progress](docs/agent-progress.md) for environment details.
+RELEASE-08 follows QA-02 (210ec84) on 15 December 2026. The full npm run check passed with 15 Vitest and 22 Playwright cases. Release smoke tests and both dual-mode simulations passed with an isolated Chromium 158 executable. See [progress](docs/agent-progress.md) for environment details.
 
 | Evidence | Result and scope |
 | --- | --- |
@@ -91,10 +91,10 @@ Previously fixed issues include OAuth redirect mismatch, Storage authorization p
 
 ## Exact continuation order
 
-1. Connect the new Codex account to the authorized GitHub repository and choose the handoff branch. Read this file, AGENTS.md and the original brief. Run `npm ci` and `npm run check` from a clean clone when work resumes. If you use the ZIP, extract it before installing. Use the existing code and checkpoint history.
-2. Resolve the advertised Email provider regression with the authorized operator and confirm only GitHub remains enabled. Restore only the secure bindings needed for the chosen work. Check the live services with read-only access and keep the browser-only edition available.
+1. GitHub access and the clean checkout were verified. Continue on handoff/codex-migration. Read this file, AGENTS.md and the original brief. Run `npm ci` and `npm run check` from a clean clone when work resumes. If you use the ZIP, extract it before installing. Use the existing code and checkpoint history.
+2. Resolve the advertised Email provider regression with the authorized operator. Run `node --test scripts/test-providers.mjs` offline and `node scripts/check-providers.mjs` against the configured project. Six offline cases passed. The live check remains blocked by Email. Restore only the secure bindings needed for the chosen work. Check the live services with read-only access and keep the browser-only edition available.
 3. Finish the hosted recovery drill in the separate project. It is empty apart from the six migrations and the private bucket. Securely bind its pooler URL and Storage secret. Use synthetic data because the target is in a different region. Follow the recovery runbook to check restored records, photo hashes and private access. A backup of production data is a separate operation requiring a secure source connection and an approved destination.
-4. Use the verified property account (the current Search Console session lists no property). Confirm sitemap processing and homepage indexing in Search Console using URL Inspection. Keep both published verification files in place. Record the owner-confirmed physical phone testing and complete the applicable Privacy and Terms jurisdiction review.
+4. Use the verified property account (the current Search Console session lists no property). Confirm sitemap processing and homepage indexing in Search Console using URL Inspection. Keep both published verification files in place. Physical phone testing was owner-confirmed. Complete the operator and jurisdiction checks in [privacy launch review](docs/privacy-launch-review.md).
 5. Once the required checks and owner authorization are in place, open capped GitHub enrollment with the existing singleton setting `vyra.registration.public_open`. Verify a new, uninvited GitHub account and an existing account. The immediate rollback is setting `public_open` to false. Follow the runbook for deployment rollback and incident response.
 6. Use the existing private beta and tests to validate any later work. Record what changed, what passed and what remains. Preserve zero additional spend.
 
