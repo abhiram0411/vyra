@@ -5,7 +5,16 @@ test('landing and registration reflow across desktop, tablet and narrow phone', 
   await page.goto('/')
   const open = button(page, 'Get started').first()
   await expect(open).toBeVisible()
-  await expect(page).toHaveTitle(/vyra/i)
+  await expect(page).toHaveTitle(/Daylo/)
+  await expect(page.getByRole('link', { name: 'Daylo home' })).toBeVisible()
+  await expect(page.locator('meta[property="og:site_name"]')).toHaveAttribute('content', 'Daylo')
+  const manifest = await page.request.get('/manifest.webmanifest')
+  expect(await manifest.json()).toMatchObject({ short_name: 'Daylo', start_url: '/' })
+  for (const path of ['/privacy.html', '/terms.html', '/offline.html']) {
+    const html = await (await page.request.get(path)).text()
+    expect(html).toContain('Daylo')
+    expect(html).not.toContain('VYRA')
+  }
   await accessible(page)
   for (const width of [1024, 768, 390, 320]) {
     await page.setViewportSize({ width, height: 740 })

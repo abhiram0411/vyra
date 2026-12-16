@@ -60,7 +60,7 @@ function Connections() {
         <h2>
           What would <em>you save?</em>
         </h2>
-        <p>Try a thought of your own. VYRA suggests where it belongs. You decide where to keep it.</p>
+        <p>Type a thought. Daylo will suggest a place for it. You decide where it goes.</p>
         <p>This preview stays in your browser and clears on reload.</p>
       </div>
       <div className="story-stack" data-story={index}>
@@ -166,7 +166,7 @@ function EmailSignIn({ busy, pending }: { busy: boolean; pending: (value: boolea
         Account email
         <input name="email" type="email" autoComplete="email" required maxLength={254} disabled={busy} />
       </label>
-      <small className="muted">Use the email on your existing VYRA account.</small>
+      <small className="muted">Use the email on your existing Daylo account.</small>
       {step === 'failed' && (
         <p role="alert" className="error">
           Couldn’t request a link. Try again later or use GitHub.
@@ -207,7 +207,7 @@ export function Landing(props: LandingProps) {
           Skip to content
         </a>
         <header className="landing-nav">
-          <a href="#overview" aria-label="VYRA home">
+          <a href="#overview" aria-label="Daylo home">
             <Brand />
           </a>
           <nav aria-label="Main">
@@ -226,8 +226,10 @@ export function Landing(props: LandingProps) {
           <div className="hero">
             <Orb reduced={reduced} />
             <div className="hero-copy">
-              <h2>Your day, connected.</h2>
-              <p>Keep your plans, photos and notes together in one private workspace.</p>
+              <h2>
+                From <em>someday</em> to Sunday.
+              </h2>
+              <p>Turn saved places and scattered notes into a weekend plan.</p>
               <div className="callouts">
                 <button className="primary" onClick={() => open('signup')}>
                   Get started <ArrowRight size={18} aria-hidden="true" />
@@ -282,7 +284,7 @@ export function Landing(props: LandingProps) {
                   : local
                     ? 'Development server. Use a test email and a unique password.'
                     : google || github
-                      ? 'VYRA is in limited beta. Continue with your cloud account.'
+                      ? 'Daylo is in limited beta. Continue with your cloud account.'
                       : 'Hosted registration is closed.'}
               </Dialog.Description>
               {browser ? (

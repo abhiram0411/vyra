@@ -1,4 +1,4 @@
-# VYRA design and motion
+# Daylo design and motion
 
 DESIGN-01 · A2 Design Specialist · 14 December 2026 · ready for A1 integration
 
@@ -61,3 +61,11 @@ The 23,920 beads each have a second 3D position in the V mark. A primary press h
 Each of the three editable cards retains its own in-memory draft. The regular local suggestion function chooses a module. Following a suggestion moves focus to the example and puts only its module name in the URL fragment. The 12 fictional examples share a trip to Kochi. Hover previews are temporary. Click selects, the arrow buttons step through the trip and phones use a native picker above the example. The preview never opens a personal workspace or creates a record.
 
 The same particle print appears on the dashboard’s next action. Weekly activity bars rise in sequence and the chosen day settles into place in Week view. The app’s motion preference and the operating system’s reduced-motion setting still apply.
+
+## UI-09 · 16 December 2026 · Daylo
+
+The name and sunrise mark connect the daily planner to the landing page’s Sunday trip. The lowercase letterforms in the compact Daylo name stay readable in the mobile toolbar. The large DAYLO lettering occupies less width than the earlier wordmark. Each letter rises and tilts under a fine pointer, including the ones behind the canvas. The wordmark fades behind the sunrise on hold or when the sunrise button is active. Fraunces Italic is self-hosted with its OFL notice. Inter remains the interface typeface.
+
+The knot uses 624 rings of 68 dots, up from 23,920 to 42,432 points in the same draw. Surface highlights travel across the loops. Small outer particles drift farther and the pointer adds a swirl to the local displacement. The nine rays and two reflected lines use the same geometry for the logo and the point destinations. Both WebP posters were rendered from the updated shader. Installer icons and the share card use the new art.
+
+The theme thumb compresses, extends and settles over 510 ms. Its motion survives browsers without snapshot transitions. The leading edge uses a 7 px outline with paired branching tips and fine highlights. Motion settings still select full, subtle or instant changes. Balanced and cinematic settings allow a short pulse on interactive controls and one damped response per overscroll gesture. The page moves at most 16 or 22 px respectively. Native touch scrolling and pinch gestures stay enabled, with WebKit handling its own touch bounce. Inputs, nested scrollers and dialogs keep their native behaviour.

@@ -10,6 +10,7 @@ import {
   type PointerEvent,
 } from 'react'
 import { ArrowDown, Pause, Play, Rotate3D } from 'lucide-react'
+import { Daymark } from './Primitives'
 
 const OrbScene = lazy(() => import('./OrbScene'))
 
@@ -57,6 +58,7 @@ const dust = Array.from({ length: 3 }, (_, layer) => (
 
 export function Orb({ reduced }: { reduced: boolean }) {
   const ref = useRef<HTMLDivElement>(null)
+  const heading = useRef<HTMLHeadingElement>(null)
   const gesture = useRef({ heldAt: 0, x: 0, y: 0, until: 0, turn: 0, travel: 0 })
   const [lost, setLost] = useState(false)
   const [showMark, setShowMark] = useState(false)
@@ -118,6 +120,11 @@ export function Orb({ reduced }: { reduced: boolean }) {
           const tl = gsap
             .timeline({ paused: true, defaults: { ease: 'none' } })
             .to(stage.querySelector('h1 span:first-child'), { xPercent: -28, rotationY: 32 }, 0)
+            .to(
+              stage.querySelector('h1 span:nth-child(2)'),
+              { yPercent: -35, rotationX: -38, opacity: 0 },
+              0,
+            )
             .to(stage.querySelector('h1 span:last-child'), { xPercent: 28, rotationY: -32 }, 0)
             .to(stage.querySelector('.orb-art'), { scale: 1.16, yPercent: -9 }, 0)
           const scroll = () => {
@@ -172,11 +179,42 @@ export function Orb({ reduced }: { reduced: boolean }) {
       )
     }
   }
+  // Track the letter underneath the pointer, even through the canvas.
+  // Keep it on the DOM so a moving pointer never renders the whole scene.
+  function follow(e: PointerEvent<HTMLDivElement>) {
+    if (paused || reduced || e.pointerType !== 'mouse') return
+    const word = heading.current
+    if (!word) return
+    const r = word.getBoundingClientRect()
+    const x = (e.clientX - r.left) / r.width
+    const y = (e.clientY - r.top) / r.height
+    const letter = x >= 0 && x < 1 && y >= 0 && y <= 1 ? Math.floor(x * 5) : -1
+    if (word.dataset.letter !== String(letter)) word.dataset.letter = String(letter)
+  }
   return (
-    <div className="orb-stage" ref={ref} data-paused={paused || !active}>
-      <h1 aria-label="VYRA">
-        <span aria-hidden="true">VY</span>
-        <span aria-hidden="true">RA</span>
+    <div
+      className="orb-stage"
+      ref={ref}
+      data-paused={paused || !active}
+      data-motion-paused={paused}
+      onPointerMove={follow}
+      data-mark={enabled && ready && showMark}
+      onPointerLeave={() => {
+        if (heading.current) delete heading.current.dataset.letter
+      }}
+    >
+      <h1 ref={heading} aria-label="Daylo">
+        <span aria-hidden="true">
+          <b>D</b>
+          <b>A</b>
+        </span>
+        <span aria-hidden="true">
+          <b>Y</b>
+        </span>
+        <span aria-hidden="true">
+          <b>L</b>
+          <b>O</b>
+        </span>
       </h1>
       <div
         className="orb-art"
@@ -194,7 +232,7 @@ export function Orb({ reduced }: { reduced: boolean }) {
           fetchPriority="high"
           src="/design/living-orb.webp"
           srcSet="/design/living-orb-640.webp 640w, /design/living-orb.webp 1100w"
-          sizes="(max-width: 900px) min(88vw, 52svh), min(69.3svh, 777px)"
+          sizes="(max-width: 900px) min(99vw, 60svh), min(79.2svh, 888px)"
           alt=""
         />
         {!reduced && (
@@ -236,13 +274,13 @@ export function Orb({ reduced }: { reduced: boolean }) {
       {!reduced && (
         <div className="art-controls">
           <span>
-            {paused ? 'Motion paused' : lost ? 'Tap the dots' : showMark ? 'VYRA mark' : 'Hold the dots'}
+            {paused ? 'Motion paused' : lost ? 'Tap the dots' : showMark ? 'Sunrise' : 'Hold the dots'}
           </span>
           {!lost && (
             <button
               className="icon-btn"
-              aria-label="Form the VYRA mark"
-              title={showMark ? 'Return to knot' : 'Form the VYRA mark'}
+              aria-label="Form the Daylo mark"
+              title={showMark ? 'Return to knot' : 'Form the Daylo mark'}
               aria-pressed={showMark}
               onClick={() => {
                 interact()
@@ -250,12 +288,7 @@ export function Orb({ reduced }: { reduced: boolean }) {
                 setShowMark(!showMark)
               }}
             >
-              <svg viewBox="0 0 42 38" width="19" height="19" aria-hidden="true">
-                <path
-                  fill="currentColor"
-                  d="M1 4H11.8L21 22.8L30.2 4H41L26 34H16Z M15.5 4H26.5L21 15.5Z"
-                />
-              </svg>
+              <Daymark size={22} single />
             </button>
           )}
           {!lost && (

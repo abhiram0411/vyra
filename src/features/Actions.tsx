@@ -39,7 +39,7 @@ export default function Actions({ panel, ctx }: { panel: Panel; ctx: Context }) 
     erase: device ? 'Clear browser data' : 'Delete account',
     delete: 'Delete ' + labels[row.kind],
     organize: 'Organize capture',
-    search: 'Search & ask VYRA',
+    search: 'Search & ask Daylo',
     edit: '',
     tools: '',
   }
@@ -342,7 +342,7 @@ export default function Actions({ panel, ctx }: { panel: Panel; ctx: Context }) 
         >
           <p>
             {device
-              ? 'This permanently removes all VYRA records and photos from this browser.'
+              ? 'This permanently removes all Daylo records and photos from this browser.'
               : 'This permanently removes your account, records and photos.'}{' '}
             Export a copy first if needed.
           </p>

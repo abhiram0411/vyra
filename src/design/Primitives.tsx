@@ -18,6 +18,7 @@ import {
 } from 'lucide-react'
 import { motion as m, useSpring, useReducedMotion } from 'motion/react'
 import type { Page } from '../contract'
+import { rays, reflections } from './sunrise'
 
 export const icons: Record<Page, LucideIcon> = {
   Home: House,
@@ -36,14 +37,24 @@ export const icons: Record<Page, LucideIcon> = {
   Settings,
 }
 
+export function Daymark({ size = 38, single = false }: { size?: number; single?: boolean }) {
+  return (
+    <svg viewBox="0 0 64 64" width={size} height={size} aria-hidden="true">
+      <path d="M16 38a16 16 0 0 1 32 0Z" fill={single ? 'currentColor' : 'var(--signal)'} />
+      <g stroke="currentColor" strokeWidth={6} strokeLinecap="round">
+        {[...rays, ...reflections].map(({ x, y, dx, dy, half }, i) => (
+          <line key={i} x1={x - dx * half} y1={y - dy * half} x2={x + dx * half} y2={y + dy * half} />
+        ))}
+      </g>
+    </svg>
+  )
+}
+
 export function Brand() {
   return (
     <span className="brand">
-      <svg viewBox="0 0 42 38" width="38" height="35" aria-hidden="true">
-        <path fill="currentColor" d="M1 4H11.8L21 22.8L30.2 4H41L26 34H16Z" />
-        <path fill="var(--signal)" d="M15.5 4H26.5L21 15.5Z" />
-      </svg>
-      VYRA
+      <Daymark />
+      Daylo
     </span>
   )
 }

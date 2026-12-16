@@ -1,21 +1,24 @@
 /* Hallmark | custom editorial | mulberry and amber | signature: touch-responsive particle knot. */
+@font-face {
+  font-family: Fraunces;
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+  src: url('/design/fraunces-italic.woff') format('woff');
+}
 :root {
   --apricot: #ffba67;
   --guava: #ff7895;
   --paper: #fff4e2;
   --demo: #8e103c;
   --dusk: #4b1144;
+  --wordmark-mask: #000b;
 }
 :root[data-theme='dark'] {
   --demo: #531132;
 }
 .landing {
   container-type: inline-size;
-}
-.landing .entry-actions .tone-btn {
-  width: auto;
-  padding-inline: 16px;
-  border-radius: 99px;
 }
 .landing .hero {
   isolation: isolate;
@@ -34,7 +37,7 @@
   align-items: center;
   justify-items: center;
   width: 100%;
-  height: clamp(320px, min(66svh, 64cqw), 740px);
+  height: clamp(320px, min(66svh, 64cqw, 100svh - 276px), 740px);
   perspective: 1200px;
 }
 .orb-stage::before {
@@ -50,25 +53,53 @@
   pointer-events: none;
 }
 .orb-stage h1 {
-  text-wrap: balance;
   display: flex;
-  justify-content: space-between;
-  width: 100%;
-  font-size: min(33.5cqw, 482px);
-  line-height: 0.9;
-  font-weight: 860;
-  letter-spacing: -0.036em;
+  justify-content: center;
+  align-items: center;
+  width: max-content;
+  font-size: min(29cqw, 417px);
+  line-height: 0.85;
+  font-weight: 840;
+  letter-spacing: -0.07em;
+  padding-right: 0.07em;
   white-space: nowrap;
   user-select: none;
   perspective: 1300px;
 }
-.orb-stage h1 span:last-child {
-  margin-right: 0.032em;
+.orb-stage h1 b {
+  display: inline-block;
+  font-weight: inherit;
+  transform-origin: 50% 77%;
+}
+.orb-stage h1 span:nth-child(2) {
+  margin-left: -0.046em;
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .landing[data-quiet='false'] .orb-stage[data-paused='false'] h1 {
+    b {
+      transition:
+        transform 510ms cubic-bezier(0.23, 1.6, 0.4, 1),
+        color 250ms;
+    }
+    &[data-letter='0'] span:first-child b:first-child,
+    &[data-letter='1'] span:first-child b:last-child,
+    &[data-letter='2'] span:nth-child(2) b,
+    &[data-letter='3'] span:last-child b:first-child,
+    &[data-letter='4'] span:last-child b:last-child {
+      color: var(--accent);
+      transform: translateY(-0.075em) rotate(var(--swing, -4deg)) scale(0.97, 1.05);
+    }
+    span:first-child b:last-child,
+    span:last-child b:first-child {
+      --swing: 4deg;
+    }
+  }
 }
 .orb-art {
   z-index: 1;
   position: absolute;
-  height: 105%;
+  height: 120%;
+  top: -12.5%;
   mask-image: radial-gradient(circle, black 64%, transparent 71%);
   aspect-ratio: 1;
   touch-action: pan-y pinch-zoom;
@@ -112,14 +143,27 @@
 }
 .hero-copy {
   position: relative;
-  margin-top: 4px;
+  margin-top: 12px;
   min-width: 0;
 }
 .hero-copy h2 {
-  font-size: clamp(2rem, 3.45cqw, 3.375rem);
+  font-size: clamp(2rem, 4.1cqw, 3.8rem);
   line-height: 1.07;
   letter-spacing: -0.065em;
-  font-weight: 650;
+  font-weight: 600;
+}
+.landing :is(.hero-copy, .directory-head, .story-copy) h2 em {
+  font:
+    italic 400 1.055em/0.97 Fraunces,
+    Georgia,
+    serif;
+  letter-spacing: -0.052em;
+}
+.landing .hero-copy h2 em {
+  margin-inline: 0.055em;
+}
+.landing :is(.hero-copy, .directory-head) h2 em {
+  color: var(--accent);
 }
 .hero-copy p {
   margin: 8px auto 0;
@@ -185,6 +229,10 @@
   }
   .orb-art > svg > g:nth-child(3) {
     animation-delay: -2s;
+  }
+  .orb-stage[data-motion-paused='true'] :is(h1, h1 span, h1 b) {
+    transition: none !important;
+    animation-play-state: paused !important;
   }
   .orb-stage[data-paused='true'] :is(img, svg > g) {
     animation-play-state: paused !important;
@@ -569,6 +617,21 @@
   }
 }
 @media (prefers-reduced-motion: no-preference) {
+  .landing[data-quiet='false'] .orb-stage h1 {
+    transition:
+      opacity 420ms var(--motion-exit),
+      scale 460ms var(--motion-exit);
+  }
+  .landing[data-quiet='false'] .orb-stage[data-mark='true'] h1,
+  .landing[data-quiet='false']
+    .orb-stage[data-paused='false']:has(.orb-art[data-ready='true']:active)
+    h1 {
+    opacity: 0.1;
+    scale: 1.08;
+  }
+  .landing[data-quiet='false'] .orb-stage[data-mark='false']:has(.orb-art:active) h1 {
+    transition-delay: 230ms;
+  }
   .landing[data-quiet='false'] .coast i {
     transition: transform var(--motion-travel) var(--motion-across);
   }
@@ -579,6 +642,10 @@
     --offset: -5%;
     --turn: 25deg;
     animation: open-type 680ms var(--motion-exit);
+  }
+  .landing[data-quiet='false'] .orb-stage h1 span:nth-child(2) {
+    --offset: 0%;
+    --turn: 0deg;
   }
   .landing[data-quiet='false'] .orb-stage h1 span:last-child {
     --offset: 5%;
@@ -593,13 +660,6 @@
   }
 }
 @media (max-width: 1050px) {
-  .landing .entry-actions .tone-btn {
-    width: 44px;
-    padding: 0;
-  }
-  .landing .tone-btn span {
-    display: none;
-  }
   .landing .callouts {
     gap: 12px;
   }
@@ -660,20 +720,21 @@
   }
   .orb-stage {
     height: min(88vw, 52svh);
-    margin-bottom: 48px;
+    margin-bottom: 60px;
   }
   .orb-art {
-    height: 100%;
+    top: -7.5%;
+    height: min(115%, 99vw);
   }
   .art-controls {
     right: auto;
-    bottom: -44px;
+    bottom: -56px;
   }
   .hero-copy {
     margin-top: 24px;
   }
   .landing .hero-copy h2 {
-    font-size: clamp(1.65rem, 8cqw, 2.5rem);
+    font-size: clamp(1.5rem, 8.4cqw, 2.8rem);
   }
   .landing .hero-copy p {
     max-width: 34ch;
@@ -698,6 +759,12 @@
   }
 }
 @media (max-width: 520px) {
+  .orb-stage[data-mark='false'] .orb-art {
+    mask-image:
+      radial-gradient(circle, black 64%, transparent 71%),
+      linear-gradient(black 33%, var(--wordmark-mask) 44% 56%, black 67%);
+    mask-composite: intersect;
+  }
   .landing .connections,
   .landing .module-gallery {
     padding-block: 56px 72px;

@@ -24,7 +24,8 @@ for (const [path, item] of Object.entries(packages)) {
   }
 }
 const notices = [
-  'VYRA third-party software notices',
+  'Daylo third-party software notices',
+  'Fraunces Italic, Latin subset (SIL OFL 1.1), see /design/fraunces-ofl.txt',
   'React Bits BlurText adaptation: see /design/react-bits-license.txt',
   'React Three Fiber: see /design/fiber-license.txt',
   'Tesseract English data from @tesseract.js-data/eng 1.0.0, MIT packaging; English traineddata from tessdata_fast under Apache 2.0.',

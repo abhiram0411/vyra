@@ -69,7 +69,7 @@ async function account(
   }
   if (response?.status === 401 || response?.status === 403) throw new SignInRequired()
   if (response?.status !== 204)
-    throw Error('VYRA could not confirm the account change. Check your connection and try again.')
+    throw Error('Daylo could not confirm the account change. Check your connection and try again.')
 }
 export async function save(op: string, changes: Entry[], discard: string[]) {
   const { error } = await db().rpc('apply_changes', { op_id: op, changes })

@@ -27,7 +27,7 @@ export function Reminder({ ctx, due }: { ctx: Context; due: Entry[] }) {
     if (!shown || !enabled || !('Notification' in window) || Notification.permission !== 'granted')
       return
     try {
-      const notice = new Notification('VYRA', {
+      const notice = new Notification('Daylo', {
         body: 'You have a reminder in your workspace.',
         tag: 'vyra-due',
       })

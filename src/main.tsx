@@ -4,6 +4,7 @@ import { BrowserRouter, useNavigate } from 'react-router-dom'
 import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query'
 import * as api from './api'
 import { layoutKey } from './design/layout'
+import { useElasticEdges } from './design/elastic'
 import { Landing } from './design'
 import { Modal } from './modal'
 import type { LandingProps } from './contract'
@@ -55,6 +56,7 @@ function App() {
     }
   }
   const effective = os ? 'reduced' : preference
+  useElasticEdges(effective)
   useEffect(() => {
     root.dataset.motion = effective
     document
@@ -94,7 +96,7 @@ function App() {
   if (isPending)
     return (
       <main className="loading skeleton" role="status">
-        <span>Opening VYRA…</span>
+        <span>Opening Daylo…</span>
         <i />
         <i />
         <i />
@@ -158,7 +160,7 @@ function App() {
           {api.device ? (
             <p>
               {legal === 'Privacy'
-                ? 'Your entries and photos stay in this browser profile. They are not sent to VYRA or AI providers. Cloudflare serves the app and processes web requests. Closing your workspace does not lock it. Settings lets you export or permanently clear the stored entries and photos.'
+                ? 'Your entries and photos stay in this browser profile. They are not sent to Daylo or AI providers. Cloudflare serves the app and processes web requests. Closing your workspace does not lock it. Settings lets you export or permanently clear the stored entries and photos.'
                 : 'This is a single-browser preview. Use a personal browser and avoid sensitive records. Clearing browser data or using private browsing can erase entries. Export backups regularly. Reminders work while the app is open.'}
             </p>
           ) : legal === 'Privacy' ? (
@@ -188,7 +190,7 @@ function App() {
           ) : (
             <>
               <p>
-                VYRA is an invitation-only prototype. Use only material you have permission to store.
+                Daylo is an invitation-only prototype. Use only material you have permission to store.
                 Keep independent backups and avoid sensitive documents or banking credentials.
               </p>
               <p>

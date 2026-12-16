@@ -122,9 +122,9 @@ export default function Workspace(props: Props) {
     }
   }, [])
   useEffect(() => {
-    document.title = page + ' · VYRA'
+    document.title = page + ' · Daylo'
     return () => {
-      document.title = 'VYRA — Your life, interconnected'
+      document.title = 'Daylo — Personal Planner and Life Organizer'
     }
   }, [page])
   async function write(changes: Entry[], purchase?: { op: string; retry: boolean }) {

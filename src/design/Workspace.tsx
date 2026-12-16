@@ -111,7 +111,7 @@ export function Shell(props: ShellProps) {
         </aside>
         <div className="app-body">
           <header className="app-top">
-            <button className="ghost phone-brand" aria-label="VYRA home" onClick={() => go('Home')}>
+            <button className="ghost phone-brand" aria-label="Daylo home" onClick={() => go('Home')}>
               <Brand />
             </button>
             <div className="search-action">
@@ -149,7 +149,7 @@ export function Shell(props: ShellProps) {
               title={name}
               onClick={() => go('Settings')}
             >
-              {name.slice(0, 1).toUpperCase() || 'V'}
+              {name.slice(0, 1).toUpperCase() || 'D'}
             </button>
           </header>
           <main id="main" tabIndex={-1}>
@@ -399,7 +399,7 @@ export function Home(props: HomeProps) {
           </button>
           <button onClick={props.search}>
             <MessageCircle />
-            Ask VYRA
+            Ask Daylo
           </button>
         </div>
       </div>

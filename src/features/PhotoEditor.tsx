@@ -292,7 +292,7 @@ export default function PhotoEditor({
               onClick={() => {
                 const download = document.createElement('a')
                 download.href = canvas.current!.toDataURL('image/png')
-                download.download = 'vyra-garment.png'
+                download.download = 'daylo-garment.png'
                 download.click()
               }}
             >

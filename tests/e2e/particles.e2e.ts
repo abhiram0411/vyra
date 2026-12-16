@@ -45,9 +45,9 @@ test('scroll separates the lettering and zooms the points until reduced motion t
   await expect(art.locator('canvas')).toHaveCount(0)
 })
 
-test('the V mark can be formed, paused and released using only the keyboard', async ({ page }) => {
+test('the sunrise mark can be formed, paused and released using only the keyboard', async ({ page }) => {
   await page.goto('/')
-  const mark = button(page, 'Form the VYRA mark')
+  const mark = button(page, 'Form the Daylo mark')
   await mark.press('Enter')
   await expect(mark).toHaveAttribute('aria-pressed', 'true')
   await expect(page.locator('.orb-art[data-ready=true] canvas')).toBeVisible({ timeout: 15000 })
@@ -113,5 +113,28 @@ test.describe('desktop module explorer', () => {
     await expect(finance).toHaveAttribute('aria-pressed', 'true')
     await button(page, 'Previous module').press('Enter')
     await expect(button(page, 'Shopping')).toHaveAttribute('aria-pressed', 'true')
+  })
+})
+
+test.describe('desktop wordmark', () => {
+  test.use({ hasTouch: false, viewport: { width: 1366, height: 768 } })
+  test('letters respond individually and clear their hover on pause and reduced motion', async ({
+    page,
+  }) => {
+    await page.addInitScript(() => localStorage.setItem('vyra-motion', 'balanced'))
+    await page.goto('/')
+    const heading = page.getByRole('heading', { name: 'Daylo', exact: true })
+    const letter = heading.locator('b').first()
+    await expect(heading).toHaveText('DAYLO')
+    await letter.hover()
+    await expect(letter).not.toHaveCSS('transform', 'none')
+    await expect(heading.locator('b').last()).toHaveCSS('transform', 'none')
+    await button(page, 'Pause motion').press('Enter')
+    await expect(letter).toHaveCSS('transform', 'none')
+    await button(page, 'Resume motion').press('Enter')
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await letter.hover()
+    await expect(letter).toHaveCSS('transform', 'none')
+    await expect(button(page, 'Get started')).toBeInViewport({ ratio: 1 })
   })
 })

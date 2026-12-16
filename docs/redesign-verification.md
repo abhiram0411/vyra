@@ -1,4 +1,14 @@
-# VYRA v3 · Branch evidence
+# Daylo v3 · Branch evidence
+
+## UI-09 · 16 December 2026 · Daylo · feature/ui-redesign
+
+Based on `883a6c0`. This is a development candidate. The live deployment and the original requirements remain under the previous name.
+
+- Node 24.24.0, isolated Chromium and `VYRA_DB=memory://` passed `npm run check`. The gate covered the credential scan, lint, 27 unit cases, strict types, build, release smoke and 50 browser cases. Six offline provider cases passed. The npm audit reported no known vulnerabilities. After moving the mobile mask colour into a CSS variable, the build, both smoke checks and 15 focused browser tests passed again. The package and lockfile changed only the project name.
+- The browser suite now checks Daylo’s page and manifest names, individual letter movement, paired button and icon feedback, wheel and touch rebound, pause, reduced motion and thumb deformation without a view transition. The pause frame check initially failed on a phone-sized canvas. A viewport cap, stable mask and frozen entrance resolved the difference. Three consecutive targeted runs passed. Mode-switch bursts of 10, 3, 4 and 7 clicks settled correctly without leftover overlays.
+- At 390 and 1366 px both builds had zero measured layout shift in the release smoke checks. Startup code measured 165,205 bytes gzip in the default build and 226,353 in the simulated account and device build. The deferred scene measured 251,472 and 251,473 bytes gzip. The existing limit is 256,000 bytes per measurement. Vite retains its warning about the uncompressed scene.
+- Simulated member email and GitHub sign-in, export, deletion, photo handling and logout passed. Browser-only reload, OCR, purchase links, photo export, erase and the mobile drawer passed. No member session or hosted database was used.
+- Inspected the hero, hold and mode-switch frames and the share and installer artwork. Tested 14 workspace routes plus Week and Day at 320, 390, 820 and 1440 px. No document overflow or axe violations appeared in the tested workspace samples. Axe ran at 390 and 1440 px. Physical touch comfort, Safari, Firefox, assistive technology and real hosted sessions still need separate checks.
 
 ## UI-08 · 16 December 2026 · feature/ui-redesign
 

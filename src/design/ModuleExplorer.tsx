@@ -177,7 +177,9 @@ export function ModuleExplorer() {
   return (
     <section className="module-gallery" id="modules" aria-labelledby="mods-title">
       <div className="directory-head">
-        <h2 id="mods-title">A weekend in Kochi.</h2>
+        <h2 id="mods-title">
+          A weekend in <em>Kochi.</em>
+        </h2>
         <p>Explore one trip across {samples.length} modules. Use Settings to hide optional modules.</p>
       </div>
       <div

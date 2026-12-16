@@ -167,7 +167,7 @@ export default function Editor({ ctx, panel }: { ctx: Context; panel: Panel }) {
   )
   const [links, setLinks] = useState(row.items?.flatMap((i) => (i.item ? [i.item] : [])) || [])
   const name = kind === 'inventory' && draft.garment ? 'garment' : labels[kind]
-  const title = onboarding ? 'Make VYRA yours' : (row.rev ? 'Edit ' : 'Add ') + name
+  const title = onboarding ? 'Make Daylo yours' : (row.rev ? 'Edit ' : 'Add ') + name
   const field = (key: keyof Entry, label: string, type = 'text', required = false, wide = false) => (
     <label key={key} className={wide ? 'wide' : ''}>
       {label}

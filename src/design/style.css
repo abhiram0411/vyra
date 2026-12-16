@@ -622,10 +622,6 @@ html[data-ink]::view-transition-image-pair(root) {
   justify-self: end;
   gap: 14px;
 }
-.entry-actions .tone-btn {
-  border: 1px solid var(--border);
-  background: transparent;
-}
 .entry-actions .sign-in {
   border-radius: 100px;
   background: var(--text);
@@ -757,9 +753,6 @@ html[data-ink]::view-transition-image-pair(root) {
   .entry-actions .sign-in {
     padding-inline: 14px;
     gap: 6px;
-  }
-  .entry-actions .tone-btn {
-    border: 0;
   }
   .brand {
     font-size: 1.3rem;
@@ -1347,16 +1340,16 @@ html[data-ink]::view-transition-image-pair(root) {
   width: 100%;
   height: 100%;
   pointer-events: none;
-  view-transition-name: vyra-liquid;
+  view-transition-name: daylo-liquid;
 }
-::view-transition-group(vyra-liquid) {
+::view-transition-group(daylo-liquid) {
   pointer-events: none;
   z-index: 3;
 }
-::view-transition-old(vyra-liquid) {
+::view-transition-old(daylo-liquid) {
   display: none;
 }
-::view-transition-new(vyra-liquid) {
+::view-transition-new(daylo-liquid) {
   animation: none;
   mix-blend-mode: normal;
 }

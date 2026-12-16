@@ -1,0 +1,38 @@
+/* Secondary feedback stays below existing navigation and selected-state animations. */
+@layer feedback {
+  @keyframes spring-control {
+    0%,
+    100% {
+      scale: 1;
+    }
+    46% {
+      scale: 1.018 1.048;
+    }
+  }
+  @keyframes spring-icon {
+    0%,
+    100% {
+      rotate: 0deg;
+      scale: 1;
+    }
+    44% {
+      rotate: -8deg;
+      scale: 1.13;
+    }
+    76% {
+      rotate: 3deg;
+      scale: 1.04;
+    }
+  }
+  @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    html:is([data-motion='balanced'], [data-motion='cinematic']):not(:has([data-motion-paused='true'])) {
+      :is(button:enabled, a[href], summary):not(.tone-btn, .skip, [aria-disabled='true']):hover {
+        animation: spring-control 230ms ease-in-out;
+        :is(svg.lucide, .brand svg, .icon-btn > svg) {
+          transform-origin: center;
+          animation: spring-icon 290ms ease-in-out;
+        }
+      }
+    }
+  }
+}

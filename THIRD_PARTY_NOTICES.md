@@ -1,4 +1,4 @@
-# VYRA software and asset notices
+# Daylo software and asset notices
 
 The build uses the lockfile to emit installed runtime package names, source links, versions and available license texts in `dist/licenses.txt`. The application includes these additional notices.
 
@@ -15,4 +15,6 @@ The build uses the lockfile to emit installed runtime package names, source link
 | PGlite | Apache 2.0 and PostgreSQL license. Development and tests only. |
 | Playwright, axe-core, Vite, Vitest, TypeScript, ESLint and Prettier | Development and test tooling. The lockfile includes their versions. No axe-core or browser binaries are distributed in the production bundle. |
 
-The VYRA mark, procedural knot, theme effect and photo background removal code were created for this project. No character assets, third-party film clips, garment photos, product catalogs or paid models are bundled. Product import reads user-provided Schema.org JSON with local image data only. Ensure distribution rights for any new data or media. Review the exact lockfile and applicable license terms again before public launch.
+The Daylo mark, procedural knot, theme effect and photo background removal code were created for this project. No character assets, third-party film clips, garment photos, product catalogs or paid models are bundled. Product import reads user-provided Schema.org JSON with local image data only. Ensure distribution rights for any new data or media. Review the exact lockfile and applicable license terms again before public launch.
+
+The landing page uses a locally hosted Latin subset of Fraunces Italic, copyright 2018 The Fraunces Project Authors. See the [SIL Open Font License 1.1](public/design/fraunces-ofl.txt).

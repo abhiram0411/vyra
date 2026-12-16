@@ -239,8 +239,8 @@ export function Tools({
                 Due reminders
               </label>
               <small>
-                While VYRA is open, in {profile.zone}. Clear a daily time to stop it. Scheduled items use
-                their own time unless you set a different reminder here.
+                While Daylo is open, in {profile.zone}. Clear a daily time to stop it. Scheduled items
+                use their own time unless you set a different reminder here.
               </small>
               {schedules.map((name, i) => (
                 <div key={name} className="between">

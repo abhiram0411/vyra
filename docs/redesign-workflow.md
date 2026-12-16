@@ -1,4 +1,4 @@
-# VYRA v3 · Branch execution contract
+# Daylo v3 · Branch execution contract
 
 The owner authorized implementation and verification on `feature/ui-redesign` only. Use the [work orders](VYRA_v3_UI_UX_Redesign_and_MVP_Plan.md) together with VYRA.md §17. The progress log is the queue. A running Codex session coordinates native delegation. No new service, paid call, scheduler or CI assumption.
 

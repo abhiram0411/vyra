@@ -84,7 +84,7 @@ function Settings({ ctx }: { ctx: Context }) {
         if (controller.signal.aborted) return
       }
       download(
-        'vyra-' + ctx.today + '.json',
+        'daylo-' + ctx.today + '.json',
         JSON.stringify({ version: 1, records: rows, photos }, null, 2),
       )
       tell('Export ready. Keep this file private.')

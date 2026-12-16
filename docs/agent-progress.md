@@ -1,4 +1,4 @@
-# VYRA cloud checkpoint
+# Daylo cloud checkpoint
 2026-12-14 · feature/mvp from e7d47b4 · no pre-existing checkout. Cloud connected, GitHub read authenticated. Creation denied by GitHub App, owner notified. No paid runners or services.
 
 - FOUNDATION-01 · A1 lead · in progress. Shared PostgreSQL domain tables and policies for hosted Supabase and embedded cloud development. Exit on two-account RLS, ownership and retry tests. Then integrate MVP workflows against this contract.
@@ -277,3 +277,9 @@ Live member authentication and physical devices were not exercised in this relea
 Lead integrated the public landing, renderer, new ModuleExplorer, CSS, image sizing and three Playwright cases. Independent read-only review found that the first draft said every module could be hidden. Inbox is always visible, so the copy now identifies optional modules. The old mobile grid could leave the active example above the viewport. A picker in the example header and explicit focus on linked navigation fixed it. The mobile test now opens the same suggestion twice after a manual change. The first hover test used a touch-only context, so the desktop case now explicitly uses a mouse. The disabled Reset state declares its cursor locally for the rendered style check.
 
 The full project gate passed twice with 45 browser cases. Earlier UI-07 passed 42. See the [review](redesign-verification.md) for the simulated provider and device checks, measurements and limitations. No dependency, new service, live account, policy, persistence contract or production change. Cloud quotas were not queried. Revert this commit on the branch to return to UI-07. Keep RELEASE-16 live pending specific release approval.
+
+### UI-09 · 16 December 2026 · feature/ui-redesign · parent 883a6c0
+
+The lead integrated Daylo naming and artwork across the client, public assets, manifest, metadata, export names and notices. Two parallel design and test tasks delivered the mode switch, thinner ink, page-edge spring and hover feedback. New tests cover those controls and the brand. Historical project names, the original brief and service identifiers remain for compatibility. Authentication behaviour and the storage contract are unchanged. The hosted adapter changes one error message.
+
+An early paused-frame comparison failed after a tap. Constraining the canvas to the viewport, holding the mask steady and pausing the wordmark fixed it without changing the assertion. A click during a view-transition snapshot could land on the root element. The switch handles repeated clicks within its own bounds during the animation. Repeated gesture tests and the full suite passed. See the [verification evidence](redesign-verification.md) for limits. No new paid service, provider change, deployment or live record access. No quota check was needed. Revert UI-09 to restore the previous branch candidate. Production remains on RELEASE-16.

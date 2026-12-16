@@ -1,6 +1,12 @@
-# VYRA project handoff
+# Daylo project handoff
 
 ## Start here
+
+**UI-09 · Daylo · 16 December 2026 · Branch only.** Continue from `feature/ui-redesign`. The owner authorized a new name and mark. Daylo now appears in the app, installer, notifications, exports, public pages, accessibility labels and share artwork. The particle knot gathers into a sunrise. Hover individual letters or press the sunrise button. The theme switch stretches as it moves, the ink has finer branches, and page edges rebound with a small spring. See [design](docs/design.md#ui-09--16-december-2026--daylo) and [verification](docs/redesign-verification.md).
+
+**Compatibility and release boundary.** Production remains the VYRA private beta on RELEASE-16. The new name has not been checked for trademark or domain availability. Use the original origin and preserve service names, database schema, storage and cookie keys, notification tags, export format and session channels. They identify existing installations and records. The original requirements, historical evidence, provider configuration, repository and URL retain their earlier names. Keep registration closed. Obtain owner approval before deploying this candidate or changing any external provider name or origin.
+
+UI-09 passed all 27 unit cases, 50 browser cases, six offline provider checks and both simulated sign-in and device flows. No production changes. For a branch rollback, revert UI-09 to return to `883a6c0`.
 
 **UI-08 · 16 December 2026 · Branch only.** Continue from `feature/ui-redesign`. Hold the landing dots to form the V, release to restore the knot, or use the V button by keyboard. Try a capture and follow a suggestion into one of 12 fictional Kochi trip examples. The demo keeps drafts in component memory and clears them on reload. The dashboard and calendar also have new motion cues. See the [verification report](docs/redesign-verification.md) for checks, remaining device review and bundle sizes.
 
@@ -18,7 +24,7 @@ GitHub and existing-member email sign-in remain available alongside browser-only
 
 ## Vision and requirements
 
-VYRA is a private personal organizer for independent users. Capture a thought, link, photo or screenshot once, keep why it mattered, and organize it into the right area. Each account owns its records and photos. The core should work without paid services or a cloud AI dependency. The public MVP is a responsive, installable PWA with capped enrollment, manual fallbacks and grounded assistance. Privacy, real persistence, accessible input, verified ownership, account export and deletion, and zero additional spend are release requirements.
+Daylo is a private personal organizer for independent users. Capture a thought, link, photo or screenshot once, keep why it mattered, and organize it into the right area. Each account owns its records and photos. The core should work without paid services or a cloud AI dependency. The public MVP is a responsive, installable PWA with capped enrollment, manual fallbacks and grounded assistance. Privacy, real persistence, accessible input, verified ownership, account export and deletion, and zero additional spend are release requirements.
 
 | Area | Working MVP scope |
 | --- | --- |
@@ -40,7 +46,7 @@ Consult the implementation and tests for exact supported fields. The optional ro
 - `server/` runs the Vite development API with PGlite and local photo storage. It uses disposable local credentials and data. `src/device.ts` stores the separate browser edition in IndexedDB. Changing modes reloads the page and does not transfer records.
 - `src/hosted.ts` uses Supabase Auth with GitHub PKCE, Postgres views and RPCs, and an owner-scoped private photos bucket. Mutations validate types, ownership, version and quota. The registration cap is 50. Current per-account limits include 500 entries, 100 photo reservations and 10 MiB of media, with a 1 MiB object limit.
 - `supabase/functions/vyra-account/` owns hosted deletion and photo cleanup. It verifies the bearer token and allowed origin and requires a fresh OAuth event within five minutes before deletion. `functions/api/account.ts` is a fallback Pages Function using the same handler. The deployed Pages frontend uses the Supabase Edge Function. Do not publish the fallback function as part of the current static deployment.
-- `src/design/` contains the original visual system. Responsive navigation, depth cards and enlarged photos share design primitives. Motion powers interaction springs. GSAP drives the original symbiote-inspired liquid light/dark transition. Three.js and React Three Fiber provide one interaction-loaded point cloud with a static WebP fallback, lazy rendering and reduced-motion handling. UI-07 retired the folded fan and BlurText entrance. UI-08 adds the hold gesture, keyboard toggle and scroll choreography. See the design document and license notices.
+- `src/design/` contains the original visual system. Responsive navigation, depth cards and enlarged photos share design primitives. Motion powers interaction springs. GSAP drives the original symbiote-inspired liquid light/dark transition. Three.js and React Three Fiber provide one interaction-loaded point cloud with a static WebP fallback, lazy rendering and reduced-motion handling. UI-07 retired the folded fan and BlurText entrance. UI-08 added the hold gesture, keyboard toggle and scroll choreography. UI-09 introduced the Daylo sunrise, Fraunces Italic for landing highlights and shared page-edge and hover feedback. See the design document and license notices.
 - `public/` has the static artwork, policies, robots, icons, verification files and PWA shell. `scripts/finish.mjs` generates security headers, service worker, canonical metadata and sitemap. Workspace routes use noindex and private, no-store headers. The service worker only precaches selected public shell assets and serves an offline notice if navigation fails.
 - `docs/unfinished/VYRA-motion-draft.patch` preserves the earlier paused redesign as a separate draft. It is not applied. It may conflict with current files. Inspect it in isolation and restore only specifically requested pieces. Generated mockups and old release ZIPs are not build inputs.
 
