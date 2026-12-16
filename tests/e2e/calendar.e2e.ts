@@ -1,0 +1,85 @@
+import { expect } from '@playwright/test'
+import { add, button, fits, openModule, records, save, test } from './helpers'
+
+test('calendar views preserve date selection across keyboard navigation, leap days and mobile reflow', async ({
+  workspace: page,
+}) => {
+  await openModule(page, 'Calendar')
+  const calendar = page.getByRole('region', { name: 'Calendar and agenda' })
+  const input = calendar.getByLabel('Agenda date')
+  await expect(input).toBeVisible()
+  const today = await input.inputValue()
+  await input.fill('2028-02-29')
+  const selected = calendar.locator('.month button[aria-pressed=true]')
+  await selected.press('ArrowRight')
+  await expect(input).toHaveValue('2028-03-01')
+  await expect(selected).toBeFocused()
+  await selected.press('ArrowLeft')
+  await selected.press('Enter')
+  await expect(button(calendar, 'Back to month')).toBeFocused()
+  await expect(button(calendar, 'Day')).toHaveAttribute('aria-pressed', 'true')
+  await button(calendar, 'Back to month').click()
+  await expect(selected).toBeFocused()
+  await expect(input).toHaveValue('2028-02-29')
+  await button(calendar, 'Week').click()
+  await button(calendar, 'Next week').click()
+  await expect(input).toHaveValue('2028-03-07')
+  await button(calendar, 'Today').click()
+  await expect(input).toHaveValue(today)
+  await expect(calendar.getByRole('img', { name: /Current time/ })).toBeAttached()
+  await page.setViewportSize({ width: 320, height: 670 })
+  for (const name of ['Week', 'Day', 'Month']) {
+    await button(calendar, name).click()
+    await expect(button(calendar, name)).toHaveAttribute('aria-pressed', 'true')
+    await fits(page)
+  }
+  await expect(selected).toHaveAttribute('aria-current', 'date')
+})
+
+test('calendar slots prefill an event, separate overlaps and edit the original record', async ({
+  workspace: page,
+}) => {
+  await openModule(page, 'Calendar')
+  const calendar = page.getByRole('region', { name: 'Calendar and agenda' })
+  const date = '2031-04-17'
+  await calendar.getByLabel('Agenda date').fill(date)
+  await button(calendar, 'Week').click()
+  await button(calendar, 'Add event on ' + date + ' at 09:00').click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.getByLabel('Date', { exact: true })).toHaveValue(date)
+  await expect(dialog.getByLabel('Time', { exact: true })).toHaveValue('09:00')
+  await dialog.getByLabel('Title', { exact: true }).fill('Project review')
+  await dialog.getByLabel('End time').fill('10:30')
+  await save(dialog)
+  const review = calendar.getByRole('button', { name: /Open Calendar · Project review/ })
+  await expect(review).toBeVisible()
+  const original = await records(page, 'events')
+  await add(page, 'event', 'Office hours')
+  await dialog.getByLabel('Time', { exact: true }).fill('09:30')
+  await dialog.getByLabel('End time').fill('10:00')
+  await save(dialog)
+  const office = calendar.getByRole('button', { name: /Open Calendar · Office hours/ })
+  await expect(office).toBeVisible()
+  const first = await review.boundingBox()
+  const second = await office.boundingBox()
+  expect(first!.x + first!.width).toBeLessThanOrEqual(second!.x)
+  await button(calendar, 'Day').click()
+  await button(calendar, 'Add all-day event on ' + date).click()
+  await expect(dialog.getByLabel('Time', { exact: true })).toHaveValue('')
+  await dialog.getByLabel('Title', { exact: true }).fill('Campus visit')
+  await save(dialog)
+  await expect(calendar.getByRole('button', { name: /Campus visit, All day/ })).toBeVisible()
+  await button(calendar, 'Month').click()
+  await review.click()
+  await dialog.getByLabel('Title', { exact: true }).fill('Design review')
+  await save(dialog)
+  await page.reload()
+  await calendar.getByLabel('Agenda date').fill(date)
+  await expect(calendar.getByRole('button', { name: /Open Calendar · Design review/ })).toBeVisible()
+  const saved = await records(page, 'events')
+  expect(saved).toHaveLength(3)
+  expect(saved.find((row) => row.id === original[0].id)).toMatchObject({
+    title: 'Design review',
+    day: date,
+  })
+})

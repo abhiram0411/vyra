@@ -237,3 +237,7 @@ Rollback by reverting the feature checkpoint to the previous reviewed tree. Next
 ### UI-03 · 16 December 2026
 
 Started at 8b6c9b9 after matching the GitHub and checkout trees. Reviewed the new brief and used the four installed design references for the interactive example, hierarchy, visual consistency, motion and reflow checks. The owner changed the art direction after the first layout pass. TypeScript and lint passed on the initial integration. Six focused browser tests passed for note persistence, privacy, workout logs, locking, rest and wardrobe swapping. The new manual selection test was ambiguous because the related-record picker also contained garment names. Scoped it to checkboxes and verified the rerun passed. No live accounts, storage or deployment touched. Next integrate the palette, artwork, calendar and remaining module controls before full verification.
+
+### UI-04 · 16 December 2026
+
+UI-03 is on GitHub as f1c4dd0. Regenerated two resolution-specific fallbacks from the new one-mesh WebGL scene. Verified container bounds and reviewed the rendered artwork in both themes. Checked desktop, mobile and reduced-motion scroll checkpoints. The two dedicated calendar Playwright tests passed twice, including leap days, edit-in-place, overlapping times, keyboard return and 320 px layout. Isolated modules passed TypeScript and lint. The redesign remains a development branch.

@@ -40,8 +40,8 @@ export function Brand() {
   return (
     <span className="brand">
       <svg viewBox="0 0 42 38" width="38" height="35" aria-hidden="true">
-        <path fill="currentColor" d="M0 3h11l11 22 5-10h-7l5-12h17L26 35H16Z" />
-        <path fill="currentColor" d="M14 3h7l-3.5 7Z" />
+        <path fill="currentColor" d="M1 4H11.8L21 22.8L30.2 4H41L26 34H16Z" />
+        <path fill="var(--signal)" d="M15.5 4H26.5L21 15.5Z" />
       </svg>
       VYRA
     </span>

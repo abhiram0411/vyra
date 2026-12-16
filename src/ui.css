@@ -172,117 +172,6 @@ canvas[hidden] {
 .dashboard .page-head {
   margin: 0;
 }
-.day-stage {
-  display: grid;
-  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-  gap: 16px;
-}
-.spotlight {
-  isolation: isolate;
-  background: #102e24;
-  color: #f5fff8;
-  padding: clamp(20px, 2.5vw, 36px);
-  border-radius: 24px;
-  position: relative;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-  align-items: start;
-  justify-content: center;
-  gap: 10px;
-}
-.spotlight:only-child {
-  grid-column: 1/-1;
-}
-[data-theme='dark'] .spotlight {
-  background: #1c281d;
-  box-shadow: inset 0 0 0 1px #344336;
-}
-.spotlight .kicker {
-  color: #caff58;
-  font-size: 0.8rem;
-  font-weight: 650;
-  text-transform: uppercase;
-  letter-spacing: 0.12em;
-}
-.spotlight h2 {
-  font-size: clamp(1.6rem, 2.7vw, 2.35rem);
-  line-height: 1.12;
-  max-width: 76%;
-}
-.spotlight button {
-  color: #111512;
-  background: #caff58;
-  border: 0;
-  margin-top: 12px;
-}
-.spotlight button:hover:not(:disabled) {
-  background: #deff97;
-}
-.spotlight button:focus-visible {
-  outline-color: #83dfff;
-}
-.spotlight p {
-  max-width: 75%;
-}
-.folds {
-  position: absolute;
-  right: -10%;
-  top: 2%;
-  width: 34%;
-  aspect-ratio: 1;
-  z-index: -1;
-  transform: perspective(900px) rotateY(35deg) rotateX(27deg);
-  transform-style: preserve-3d;
-  transition: transform 0.6s cubic-bezier(0.2, 0, 0, 1);
-}
-.folds i {
-  position: absolute;
-  inset: 0;
-  border: 1px solid #daff9b85;
-  border-radius: 65% 22%;
-  background: linear-gradient(55deg, #caff5814, #89b38520 60%, #caff5880);
-  box-shadow: 0 10px 24px #001a1140;
-}
-html:is([data-motion='balanced'], [data-motion='cinematic'])
-  .spotlight:is(:hover, :focus-within)
-  .folds {
-  transform: perspective(900px) rotateY(18deg) rotateX(36deg) rotateZ(20deg) scale(1.08);
-}
-.weekly {
-  display: grid;
-  align-content: center;
-  gap: 6px;
-  border-radius: 24px;
-}
-.weekly h2 {
-  font-size: 1.15rem;
-}
-.week-row {
-  display: grid;
-  grid-template-columns: 1fr minmax(48px, 26%) 3ch;
-  text-align: left;
-  border: 0;
-  padding: 8px 0;
-  gap: 8px;
-  line-height: 1.25;
-  font-weight: 460;
-}
-.week-row strong {
-  text-align: right;
-  font-size: 1rem;
-}
-.week-row svg {
-  width: 100%;
-  fill: var(--accent);
-  filter: drop-shadow(0 2px 0 var(--tint));
-}
-.week-row:nth-of-type(2) svg {
-  fill: var(--focus);
-}
-.week-row:nth-of-type(3) svg {
-  fill: var(--warning);
-}
 .bento .card {
   height: 100%;
   gap: 8px;
@@ -394,15 +283,7 @@ select {
     --rail: 194px;
   }
 }
-@media (max-width: 1000px) {
-  .day-stage {
-    grid-template-columns: 1fr;
-  }
-}
 @media (max-width: 650px) {
-  .day-stage {
-    gap: 12px;
-  }
   .app-body {
     --gutters: 16px;
   }
@@ -412,23 +293,8 @@ select {
   .dashboard .page-head .row {
     gap: 4px;
   }
-  .spotlight h2 {
-    max-width: 82%;
-  }
-  .folds {
-    width: 46%;
-    top: 15%;
-    right: -20%;
-  }
-  .spotlight h2,
-  .spotlight p {
-    text-shadow: 0 1px 5px #102e24;
-  }
   .dashboard .bento .summary {
     grid-column: 1/-1;
-  }
-  .weekly {
-    gap: 2px;
   }
 }
 @keyframes page-arrive {
@@ -591,18 +457,18 @@ html[data-motion='reduced'] *::after {
 }
 .shelf .entry[data-kind='shows'] .open-detail {
   background:
-    radial-gradient(ellipse at 88% 110%, #80a769 0%, transparent 45%),
-    linear-gradient(145deg, #193123, #12211d);
+    radial-gradient(ellipse at 88% 110%, #3869de 0%, transparent 45%),
+    linear-gradient(145deg, #192d67, #10204a);
   min-height: 154px;
   padding: 18px;
   border-radius: 14px;
   align-items: end;
   color: #fff;
   font-size: 1.6rem;
-  text-shadow: 0 2px 5px #102e24;
+  text-shadow: 0 2px 5px #111d42;
 }
 .shelf .entry[data-kind='shows'] .open-detail span {
-  color: #caff58;
+  color: #ff9a60;
 }
 .shelf .entry .photo-stack {
   padding: 6px;
@@ -841,5 +707,106 @@ html[data-motion='reduced'] *::after {
 @media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
   html:is([data-motion='balanced'], [data-motion='cinematic']) .week-days button:active {
     transform: scale(0.97);
+  }
+}
+
+.wishlist-summary {
+  border-block: 1px solid var(--border);
+  padding-block: 20px;
+  font-variant-numeric: tabular-nums;
+}
+.wishlist-summary h3 {
+  font-size: clamp(1.6rem, 3vw, 2.5rem);
+}
+.goal-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+}
+.goal-line:empty {
+  display: none;
+}
+.calc-readout {
+  padding: 16px;
+  background: var(--bg);
+  border-radius: 12px;
+  line-height: 1.55;
+}
+.calc-readout h3 {
+  font-variant-numeric: tabular-nums;
+  margin-block: 10px 6px;
+  color: var(--accent);
+}
+.calc-readout h3:first-child {
+  margin-top: 0;
+}
+.calculator a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.reminder-banner {
+  padding: 14px;
+  border-radius: 10px;
+  background: var(--tint);
+  margin-block-end: 18px;
+}
+.page .outfit-studio {
+  background: transparent;
+  padding: 0;
+  border-radius: 0;
+  gap: 16px;
+}
+.outfit-studio .suggestion {
+  position: relative;
+}
+.outfit-studio .wardrobe-stage {
+  box-shadow: none;
+  background: var(--surface);
+  gap: 12px;
+}
+.outfit-studio .wardrobe-stage .flat-lay {
+  background: var(--bg);
+}
+.page[data-module='Wardrobe'] .shelf {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+  padding-top: 0;
+  overflow: visible;
+}
+.page[data-module='Wardrobe'] .entry .photo-stack {
+  order: -1;
+  padding: 0;
+}
+.page[data-module='Wardrobe'] .entry .photo-stack button:only-child {
+  width: 100%;
+  background: var(--bg);
+  border: 0;
+  transform: none;
+  box-shadow: none;
+}
+.page[data-module='Wardrobe'] .entry .photo-stack button:only-child img {
+  width: 100%;
+  height: 190px;
+}
+.page[data-module='Wardrobe'] .entry .photo-stack button[aria-pressed='true']:only-child img {
+  height: 268px;
+}
+.page[data-module='Wardrobe'] .entry {
+  padding: 14px;
+  border-radius: 14px;
+}
+@media (min-width: 1050px) {
+  .outfit-studio .wardrobe-stage {
+    display: grid;
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+    align-content: start;
+  }
+  .outfit-studio .wardrobe-stage .flat-lay {
+    grid-column: 1;
+    grid-row: 1/8;
+    align-content: center;
+  }
+  .outfit-studio .wardrobe-stage > :not(.flat-lay) {
+    grid-column: 2;
   }
 }

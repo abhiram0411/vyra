@@ -1,4 +1,4 @@
-/* Hallmark | custom editorial | preserved VYRA Porcelain and Obsidian | signature: live capture routing.
+/* Hallmark | custom editorial | cobalt and tangerine | signature: live capture routing.
    Hero, one editable example and a quiet module index replace repeated visual tiles. */
 .landing {
   container-type: inline-size;
@@ -36,7 +36,7 @@
 .landing .hero-copy h1 > span:last-child {
   font: inherit;
   letter-spacing: inherit;
-  color: inherit;
+  color: var(--accent);
 }
 .landing .hero h1 > span {
   margin: 0;
@@ -284,4 +284,13 @@
     padding-inline: 10px;
     font-size: 0.875rem;
   }
+}
+.landing .orb-key:focus-visible,
+.landing .story-preview a:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 4px;
+}
+.landing .hero-copy h1,
+.landing .module-gallery h2 {
+  text-wrap: balance;
 }

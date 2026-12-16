@@ -81,11 +81,6 @@ export function Orb({ reduced }: { reduced: boolean }) {
   const enabled = !reduced && !lost && active
   return (
     <div className="orb-stage" ref={ref}>
-      <div className="orbit" aria-hidden="true">
-        <i />
-        <i />
-        <i />
-      </div>
       <div
         className="orb-art"
         data-ready={enabled && ready}
@@ -122,9 +117,6 @@ export function Orb({ reduced }: { reduced: boolean }) {
             </Suspense>
           </SafeCanvas>
         )}
-      </div>
-      <div className="orbit orbit-front" aria-hidden="true">
-        <i />
       </div>
       {!lost && !reduced && (
         <button

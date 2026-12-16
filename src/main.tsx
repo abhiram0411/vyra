@@ -59,7 +59,7 @@ function App() {
     root.dataset.motion = effective
     document
       .querySelector('meta[name="theme-color"]')
-      ?.setAttribute('content', dark ? '#08090B' : '#F3F5F2')
+      ?.setAttribute('content', dark ? '#0b1124' : '#f3f5fc')
   }, [effective, dark])
   const look = {
     dark,
@@ -93,8 +93,11 @@ function App() {
   }
   if (isPending)
     return (
-      <main className="loading" role="status">
-        Opening VYRA…
+      <main className="loading skeleton" role="status">
+        <span>Opening VYRA…</span>
+        <i />
+        <i />
+        <i />
       </main>
     )
   if (!data && isError)

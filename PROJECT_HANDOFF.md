@@ -129,3 +129,9 @@ From the project root, run `bash tools/install-design-skills.sh` to install the 
 The owner's new 3.0 brief now drives the redesign on `feature/ui-redesign`. The later request to replace the palette and artwork supersedes UI-01's visual direction. Keep previous artwork recoverable through Git. The owner wants a Google Calendar-style scheduling experience. Both changes are in progress. No release actions.
 
 The first integration adds a real capture preview, daily list, weekly planning, independent actual workout logs, an archive, record links, folders, Markdown controls, text autosave and manual outfits. Additional organization is represented by reserved `@vyra:` tags, using existing per-owner records, revisions and exports. Locking a workout is a workflow guard for the owner. Existing server authorization is unchanged. The photo and capture conversion paths require explicit Save. See the progress log for verification.
+
+### UI-04 · Replaced visual identity and calendar · 16 December 2026
+
+Supersedes the earlier artwork and theme instructions on this branch. The light theme now uses cool paper and cobalt. The dark theme uses deep navy and tangerine. A new thirteen-blade sculpture replaces the knot, with new WebP fallbacks, a new V mark, install icons and social preview. All existing asset paths, motion options, renderer safeguards and theme preference keys remain stable. Earlier artwork is in the Git history.
+
+Calendar now has Month, Week and Day, Today and adjacent-period controls, real event labels, overlap lanes, all-day rows, a current-time indicator and clickable time slots that prefill the existing event editor. Google Calendar guided interaction design. No Google credentials, synchronization or new event store. Continue with UI-05 and run the full repository gate before any release decision.

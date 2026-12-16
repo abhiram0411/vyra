@@ -183,7 +183,15 @@ function Calendar({ ctx, day, select }: { ctx: Context; day: string; select: (d:
           ))}
         </section>
       )}
-      <MonthAgenda day={day} select={select} today={today} rows={visible} />
+      <MonthAgenda
+        day={day}
+        select={select}
+        today={today}
+        rows={visible}
+        time={ctx.time}
+        edit={ctx.edit}
+        create={(date, clock) => ctx.add('events', { day: date, clock })}
+      />
     </>
   )
 }

@@ -14,7 +14,7 @@ root.dataset.preference = preference
 root.dataset.motion = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'reduced' : preference
 document
   .querySelector('meta[name="theme-color"]')
-  ?.setAttribute('content', root.dataset.theme === 'dark' ? '#08090B' : '#F3F5F2')
+  ?.setAttribute('content', root.dataset.theme === 'dark' ? '#0b1124' : '#f3f5fc')
 if (location.pathname.startsWith('/app')) {
   const m = document.createElement('meta')
   m.name = 'robots'

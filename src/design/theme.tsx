@@ -97,27 +97,27 @@ function createRim(cx: number, cy: number, returning: boolean) {
   }
   const outline = add('path', {
     fill: 'none',
-    stroke: '#050506',
+    stroke: '#081028',
     'stroke-width': '12',
     'stroke-linejoin': 'round',
   })
   const bevel = add('path', {
     fill: 'none',
-    stroke: returning ? '#aebbb6' : '#42494b',
+    stroke: returning ? '#6585ff' : '#2543a6',
     'stroke-width': '4',
     transform: 'translate(-1,-2)',
     'stroke-linejoin': 'round',
   })
   const shine = add('path', {
     fill: 'none',
-    stroke: returning ? '#ffffff' : '#d9e5e0',
+    stroke: returning ? '#ffffff' : '#ffae7e',
     'stroke-width': '1.25',
     transform: 'translate(-1,-3.5)',
     'stroke-linejoin': 'round',
   })
   const drops = Array.from({ length: 9 }, () => [
-    add('circle', { fill: '#050506', stroke: '#899694' }),
-    add('circle', { fill: '#f3f5f2' }),
+    add('circle', { fill: '#081028', stroke: '#9ebaff' }),
+    add('circle', { fill: '#f3f5fc' }),
   ])
   document.body.append(svg)
   return {

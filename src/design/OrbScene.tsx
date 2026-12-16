@@ -1,111 +1,132 @@
 import { useEffect, useRef, useState } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
-import {
-  Curve,
-  TubeGeometry,
-  Vector3,
-  Float32BufferAttribute,
-  type Mesh,
-} from 'three'
+import { BufferGeometry, Float32BufferAttribute, type Mesh } from 'three'
 
-// A single continuous cord, swept through three folds.
-class Thread extends Curve<Vector3> {
-  constructor() {
-    super()
-  }
-  getPoint(t: number) {
-    const a = t * 2 * Math.PI
-    return new Vector3(
-      1.31 * Math.cos(a) - 2.27 * Math.cos(2 * a),
-      1.31 * Math.sin(a) + 2.27 * Math.sin(2 * a),
-      1.32 * Math.sin(3 * a + 0.15),
-    )
-  }
-}
+const SCALE = 9.65
 
-function threadGeometry() {
-  const path = new Thread()
-  const sides = 48
-  const rings = 204
-  const cord = new TubeGeometry(path, rings, 1, sides, true)
-  const { position, normal } = cord.attributes
-  const ao = []
-  const point = new Vector3()
-  const centers = path.getSpacedPoints(rings)
-  for (let i = 0; i < position.count; i++) {
-    const ring = Math.floor(i / (sides + 1))
-    const radius = 0.916 + 0.11 * Math.cos((6 * Math.PI * ring) / rings - 1.1)
-    point
-      .fromBufferAttribute(normal, i)
-      .multiplyScalar(radius)
-      .add(centers[ring])
-    position.setXYZ(i, point.x, point.y, point.z)
-    // Bake soft proximity shadows, keeping the shader independent of lights.
-    let distance = Infinity
-    for (let j = 0; j < rings; j += 3) {
-      const delta = Math.abs(j - ring)
-      if (delta > 13 && delta < rings - 13)
-        distance = Math.min(distance, point.distanceToSquared(centers[j]))
+// Swept rounded sections form the curled lip of each leaf. The blades share
+// one indexed geometry so the whole kinetic sculpture draws in a single call.
+function fanGeometry() {
+  const position: number[] = []
+  const finish: number[] = []
+  const indices: number[] = []
+  const count = 13
+  const surface = [
+    [-1, 0],
+    [-0.99, 0.75],
+    [-0.96, 1],
+    [-0.83, 1],
+    [-0.62, 1],
+    [-0.38, 1],
+    [0, 1],
+    [0.38, 1],
+    [0.62, 1],
+    [0.83, 1],
+    [0.96, 1],
+    [0.99, 0.75],
+    [1, 0],
+  ]
+  const span = [
+    ...surface,
+    ...surface
+      .slice(1, -1)
+      .reverse()
+      .map(([u, v]) => [u, -v]),
+  ]
+  const width = span.length
+  for (let j = 0; j < count; j++) {
+    const a = j * 0.42 - 1.24
+    const mat = j === 2 ? 2 : j === 7 || j === 8 ? 1 : 0
+    const rise = 0.43 * Math.cos(a + 1.4)
+    const length = 3.05 + 0.56 * Math.cos(2 * a + 0.22) + 0.19 * Math.sin(a)
+    for (let i = -2; i <= 26; i++) {
+      const t = Math.max(0, Math.min(1, i / 24))
+      const cap = Math.max(0, Math.abs(i - 12) - 12)
+      const angle = a + t * 0.85 + 0.16 * Math.sin(Math.PI * t)
+      const r = 0.94 + length * t + (t === 0 ? -1 : 1) * (cap === 1 ? 0.043 : cap === 2 ? 0.062 : 0)
+      const half = 0.22 + 0.29 * r + 0.17 * Math.sin(Math.PI * t)
+      const pitch = 0.47 + 0.39 * t + 0.22 * Math.sin(Math.PI * t + a)
+      const base = position.length / 3
+      for (let k = 0; k < width; k++) {
+        const [side, face] = span[k]
+        const u = side * half
+        const v = face * (cap === 2 ? 0 : cap === 1 ? 0.045 : 0.062) + 0.14 * side * side
+        const radius = r + (0.15 - 0.55 * t) * Math.pow(side, 8)
+        const across = Math.cos(pitch) * u - Math.sin(pitch) * v
+        const z =
+          rise + Math.sin(pitch) * u + Math.cos(pitch) * v + 0.44 * Math.sin(4 * t - 1.3 + a) + t * 0.25
+        position.push(
+          radius * Math.cos(angle) - across * Math.sin(angle),
+          radius * Math.sin(angle) + across * Math.cos(angle),
+          z,
+        )
+        finish.push(t, side, mat)
+        if (i < 26) {
+          const x = base + k,
+            y = base + ((k + 1) % width)
+          indices.push(x, x + width, y, y, x + width, y + width)
+        }
+      }
     }
-    ao.push(Math.max(0, Math.min(1, (Math.sqrt(distance) - 1) * 0.58)))
   }
-  cord.setAttribute('ambient', new Float32BufferAttribute(ao, 1))
-  return cord
+  const shape = new BufferGeometry()
+  shape.setAttribute('position', new Float32BufferAttribute(position, 3))
+  shape.setAttribute('finish', new Float32BufferAttribute(finish, 3))
+  shape.setIndex(indices)
+  shape.computeVertexNormals()
+  return shape
 }
 
 const vertexShader = `
-  attribute float ambient;
+  attribute vec3 finish;
   varying vec3 N;
   varying vec3 P;
-  varying vec2 coord;
-  varying float ao;
+  varying vec3 ink;
   void main() {
-    N = normalize(normalMatrix * normal);
-    P = (modelMatrix * vec4(position,1.)).xyz;
-    coord = uv;
-    ao = ambient;
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.);
+    N=normalize(normalMatrix*normal);
+    P=(modelMatrix*vec4(position,1.)).xyz;
+    ink=finish;
+    gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
   }
 `
 
-// Studio softboxes and film highlights represented by analytic lobes.
 const fragmentShader = `
   varying vec3 N;
   varying vec3 P;
-  varying vec2 coord;
-  varying float ao;
-  float sheen(float d, float width) {return exp(-d*d/width);}
+  varying vec3 ink;
+  float sheen(float x,float width){return exp(-x*x/width);}
   void main() {
-    vec3 n = normalize(N);
-    vec3 r = reflect(vec3(0.,0.,-1.),n);
-    float edge = 1.-abs(n.z);
-    float wave = sin(P.x*.86+P.y*.58+P.z*.63);
-    float band = dot(r,normalize(vec3(.36,1.,.28))) + .21*wave;
-    float split = dot(r, normalize(vec3(.9,-.55,-.28))) + .2*cos(P.z+P.y*.81);
-    float t = n.x + n.z*.5 + wave*.48;
-    vec3 deep = vec3(.04,.03,.21);
-    vec3 blue = vec3(.19,.27,1.);
-    vec3 lavender = vec3(.67,.49,1.);
-    vec3 ice = vec3(.55,.93,1.);
-    vec3 pink = vec3(1.,.77,.96);
-    vec3 base = mix(blue,lavender,smoothstep(-.45,.95,t+P.y*.24));
-    base = mix(base,ice,smoothstep(.35,1.25,-t+.12*P.x));
-    base = mix(base,deep, .9*sheen(band+.32,.067));
-    base = mix(base, blue,.9*sheen(split+.18,.08));
-    base = mix(base,ice,.92*sheen(split+.56,.045));
-    base = mix(base,deep,.86*sheen(split-.83,.058));
-    base = mix(base,pink,.85*sheen(band-.05,.013));
-    base = mix(base,vec3(.81,.86,1.),.97*sheen(band-.51,.096));
-    base = mix(base,vec3(.94,.96,1.),.94*sheen(split-.56,.008));
-    base += vec3(.27)*sheen(band-.64,.002);
-    base += vec3(.34)*sheen(split+.45,.0017);
-    base += vec3(.35)*sheen(band+.51,.0007);
-    float grain = cos(6.283*coord.y*64.+sin(coord.x*18.85)*5.);
-    base += grain*.033*(.85-edge);
-    base *= mix(.24,1.,ao) * (.93+.07*P.z);
-    base = mix(base,vec3(.23,.15,.67),.72*sheen(edge-.76,.006));
-    base = mix(base,vec3(.91,.97,1.),smoothstep(.79,.98,edge));
-    gl_FragColor = vec4(base,1.);
+    vec3 n=normalize(N);
+    vec3 r=reflect(vec3(0.,0.,-1.),n);
+    float facing=clamp(n.z,0.,1.);
+    float band=dot(r,normalize(vec3(.36,.94,.28)))+.1*sin(P.x+.42*P.y);
+    float side=dot(r,normalize(vec3(.94,-.31,-.4)))+.085*P.x;
+    float f=.55+.36*n.y+.15*n.x;
+    vec3 dark=vec3(.009,.035,.25);
+    vec3 mid=vec3(.014,.16,.89);
+    vec3 bright=vec3(.22,.63,1.);
+    if (ink.z>.5) {
+      dark=vec3(.14,.21,.34);
+      mid=vec3(.66,.8,.94);
+      bright=vec3(.99,.995,1.);
+    }
+    if (ink.z>1.5) {
+      dark=vec3(.55,.09,.005);
+      mid=vec3(1.,.34,.015);
+      bright=vec3(1.,.72,.21);
+    }
+    vec3 pigment=mix(dark,mid,smoothstep(.01,.7,f));
+    pigment=mix(pigment,bright,.67*sheen(band-.38,.22));
+    pigment=mix(pigment,dark,.72*sheen(side-.18,.053));
+    pigment=mix(pigment,mid,.54*sheen(side+.45,.04));
+    pigment=mix(pigment,bright,.89*sheen(band+.56,.016));
+    vec3 light=vec3(.89,.96,1.);
+    pigment=mix(pigment,light,.87*sheen(side-.63,.003));
+    pigment=mix(pigment,light,.83*sheen(band-.79,.0015));
+    pigment*=.42+.58*smoothstep(-1.,.28,ink.y);
+    pigment*=.76+.24*ink.x;
+    pigment=mix(pigment,light,.72*pow(1.-facing,4.));
+    gl_FragColor=vec4(pigment,1.);
   }
 `
 
@@ -115,8 +136,8 @@ type OrbProps = {
   onLost: () => void
 }
 
-function ThreadMesh({ target, onReady, onLost }: OrbProps) {
-  const [geometry] = useState(threadGeometry)
+function FanMesh({ target, onReady, onLost }: OrbProps) {
+  const [geometry] = useState(fanGeometry)
   const mesh = useRef<Mesh>(null)
   const settleAt = useRef(0)
   const { invalidate, gl, size, camera } = useThree()
@@ -132,7 +153,7 @@ function ThreadMesh({ target, onReady, onLost }: OrbProps) {
   }, [gl, geometry, onLost, onReady])
   useEffect(() => {
     settleAt.current = performance.now() + 620
-    camera.zoom = size.width / 9.65
+    camera.zoom = size.width / SCALE
     camera.updateProjectionMatrix()
     invalidate()
   }, [target, invalidate, size, camera])
@@ -150,10 +171,7 @@ function ThreadMesh({ target, onReady, onLost }: OrbProps) {
   })
   return (
     <mesh ref={mesh} geometry={geometry} rotation={[0.22, -0.08, -0.16]}>
-      <shaderMaterial
-        vertexShader={vertexShader}
-        fragmentShader={fragmentShader}
-      />
+      <shaderMaterial vertexShader={vertexShader} fragmentShader={fragmentShader} />
     </mesh>
   )
 }
@@ -167,7 +185,7 @@ export default function OrbScene(props: OrbProps) {
       dpr={[1, 1.5]}
       gl={{ alpha: true, antialias: true, powerPreference: 'low-power' }}
     >
-      <ThreadMesh {...props} />
+      <FanMesh {...props} />
     </Canvas>
   )
 }
