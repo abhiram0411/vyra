@@ -7,11 +7,12 @@ import {
   useRef,
   useState,
   type ReactNode,
+  type PointerEvent,
 } from 'react'
-import { Rotate3D } from 'lucide-react'
+import { Pause, Play, Rotate3D } from 'lucide-react'
 
 const OrbScene = lazy(() => import('./OrbScene'))
-const rest = { x: 0.22, y: -0.08 }
+
 class SafeCanvas extends Component<{ children: ReactNode; lost: () => void }> {
   static getDerivedStateFromError() {
     return { failed: true }
@@ -27,11 +28,9 @@ class SafeCanvas extends Component<{ children: ReactNode; lost: () => void }> {
 
 function supportsScene() {
   const device = navigator as Navigator & {
-    deviceMemory?: number
     connection?: { saveData?: boolean }
   }
-  if ((device.deviceMemory ?? 8) < 4 || device.hardwareConcurrency <= 2 || device.connection?.saveData)
-    return false
+  if (device.connection?.saveData) return false
   try {
     const context = document
       .createElement('canvas')
@@ -43,29 +42,51 @@ function supportsScene() {
   }
 }
 
+// A few independent drifting specks keep the poster alive before WebGL loads.
+const dust = Array.from({ length: 3 }, (_, layer) => (
+  <g key={layer} fill={['#eb1869', '#fa7e19', '#ac2496'][layer]}>
+    {Array.from({ length: 58 }, (_, i) => {
+      const a = i * 2.4 + layer * 1.2
+      const r = 150 + ((i * 71 + layer * 9) % 146)
+      return (
+        <circle key={i} cx={320 + r * Math.cos(a)} cy={320 + r * Math.sin(a)} r={1 + (i % 4) * 0.5} />
+      )
+    })}
+  </g>
+))
+
 export function Orb({ reduced }: { reduced: boolean }) {
   const ref = useRef<HTMLDivElement>(null)
+  const gesture = useRef({ x: 0, y: 0, until: 0, turn: 0, travel: 0 })
   const [lost, setLost] = useState(false)
+  const [paused, setPaused] = useState(false)
   const [requested, requestScene] = useState(false)
-  function interact() {
-    if (requested || reduced || lost) return
-    if ('IntersectionObserver' in window && supportsScene()) requestScene(true)
-    else setLost(true)
-  }
   const [active, setActive] = useState(false)
   const [ready, setReady] = useState(false)
-  const [target, setTarget] = useState(rest)
-  const onReady = useCallback(() => setReady(true), [])
+  const onReady = useCallback(() => {
+    if (gesture.current.until > performance.now() - 3000) {
+      if (gesture.current.until) gesture.current.until = performance.now() + 800
+    }
+    setReady(true)
+  }, [])
   const onLost = useCallback(() => setLost(true), [])
+  const interact = useCallback(() => {
+    if (requested || reduced || lost) return
+    if (supportsScene()) requestScene(true)
+    else setLost(true)
+  }, [requested, reduced, lost])
   useEffect(() => {
-    if (!requested || reduced || lost || !ref.current) return
-    let visible = false
+    if (reduced || paused || lost || requested) return
+    window.addEventListener('pointermove', interact, { once: true, passive: true })
+    return () => window.removeEventListener('pointermove', interact)
+  }, [interact, reduced, paused, lost, requested])
+  useEffect(() => {
+    if (reduced || !ref.current) return
+    let visible = true
     const check = () => {
-      if (visible && !document.hidden) setActive(true)
-      else {
-        setReady(false)
-        setActive(false)
-      }
+      const show = visible && !document.hidden
+      setActive(show)
+      if (!show) setReady(false)
     }
     const observer = new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting
@@ -77,29 +98,82 @@ export function Orb({ reduced }: { reduced: boolean }) {
       observer.disconnect()
       document.removeEventListener('visibilitychange', check)
     }
-  }, [reduced, lost, requested])
-  const enabled = !reduced && !lost && active
+  }, [reduced])
+  useEffect(() => {
+    const stage = ref.current
+    if (!stage || reduced || paused || !active || document.documentElement.dataset.motion === 'subtle')
+      return
+    let cancelled = false
+    let reset: (() => void) | undefined
+    const start = () => {
+      import('gsap')
+        .then(({ gsap }) => {
+          if (cancelled) return
+          const tl = gsap
+            .timeline({ paused: true, defaults: { ease: 'none' } })
+            .to(stage.querySelector('h1 span:first-child'), { xPercent: -28, rotationY: 32 }, 0)
+            .to(stage.querySelector('h1 span:last-child'), { xPercent: 28, rotationY: -32 }, 0)
+            .to(stage.querySelector('.orb-art'), { scale: 1.16, yPercent: 7 }, 0)
+          const scroll = () => {
+            const t = Math.max(0, Math.min(1, scrollY / stage.offsetHeight))
+            gesture.current.travel = t
+            tl.progress(t)
+          }
+          scroll()
+          window.addEventListener('scroll', scroll, { passive: true })
+          window.addEventListener('resize', scroll)
+          reset = () => {
+            tl.revert()
+            gesture.current.travel = 0
+            window.removeEventListener('scroll', scroll)
+            window.removeEventListener('resize', scroll)
+          }
+        })
+        .catch(() => {
+          /* Native scrolling works if the optional timeline is offline. */
+        })
+    }
+    if (scrollY > 0) start()
+    else window.addEventListener('scroll', start, { passive: true, once: true })
+    return () => {
+      window.removeEventListener('scroll', start)
+      cancelled = true
+      reset?.()
+    }
+  }, [active, reduced, paused])
+  const enabled = active && requested && !reduced && !lost
+  function point(e: PointerEvent<HTMLDivElement>) {
+    if (reduced || paused) return
+    interact()
+    const rect = e.currentTarget.getBoundingClientRect()
+    const g = gesture.current
+    g.x = (e.clientX - rect.left) / rect.width - 0.5
+    g.y = 0.5 - (e.clientY - rect.top) / rect.height
+    g.until = performance.now() + 950
+    if (e.type === 'pointerdown' && !ready) {
+      const burst = e.currentTarget.querySelector('.burst')!
+      burst.setAttribute('transform', 'translate(' + (g.x + 0.5) * 640 + ' ' + (0.5 - g.y) * 640 + ')')
+      burst.firstElementChild?.animate(
+        [
+          { scale: 0.18, opacity: 1 },
+          { scale: 1.5, opacity: 0 },
+        ],
+        { duration: 620, easing: 'ease-out' },
+      )
+    }
+  }
   return (
-    <div className="orb-stage" ref={ref}>
+    <div className="orb-stage" ref={ref} data-paused={paused || !active}>
+      <h1 aria-label="VYRA">
+        <span aria-hidden="true">VY</span>
+        <span aria-hidden="true">RA</span>
+      </h1>
       <div
         className="orb-art"
-        data-ready={enabled && ready}
         aria-hidden="true"
-        onPointerMove={(e) => {
-          if (reduced || lost || e.pointerType !== 'mouse') return
-          interact()
-          const rect = e.currentTarget.getBoundingClientRect()
-          setTarget({
-            x: rest.x + (e.clientY - rect.top) / rect.height - 0.5,
-            y: rest.y + (e.clientX - rect.left) / rect.width - 0.5,
-          })
-        }}
-        onPointerDown={() => {
-          if (lost || reduced) return
-          interact()
-          setTarget((t) => (t.y > 0 ? { x: 0.57, y: -0.7 } : { x: -0.28, y: 0.7 }))
-        }}
-        onPointerLeave={() => enabled && setTarget(rest)}
+        data-ready={enabled && ready}
+        onPointerMove={point}
+        onPointerDown={point}
       >
         <img
           width="1100"
@@ -107,33 +181,64 @@ export function Orb({ reduced }: { reduced: boolean }) {
           fetchPriority="high"
           src="/design/living-orb.webp"
           srcSet="/design/living-orb-640.webp 640w, /design/living-orb.webp 1100w"
-          sizes="(max-width: 600px) min(80vw, 389px), 1100px"
+          sizes="(max-width: 640px) 100vw, 700px"
           alt=""
         />
+        {!reduced && (
+          <svg viewBox="0 0 640 640">
+            {dust}
+            <g className="burst">
+              <g opacity="0">
+                {Array.from({ length: 36 }, (_, i) => (
+                  <circle
+                    key={i}
+                    cx={Math.cos(i * 2.4) * (20 + i * 2)}
+                    cy={Math.sin(i * 2.4) * (20 + i * 2)}
+                    r={2 + (i % 4)}
+                    fill={i % 2 ? '#ff963e' : '#ff1865'}
+                  />
+                ))}
+              </g>
+            </g>
+          </svg>
+        )}
         {enabled && (
           <SafeCanvas lost={onLost}>
             <Suspense fallback={null}>
-              <OrbScene target={target} onReady={onReady} onLost={onLost} />
+              <OrbScene gesture={gesture} paused={paused} onReady={onReady} onLost={onLost} />
             </Suspense>
           </SafeCanvas>
         )}
       </div>
-      {!lost && !reduced && (
-        <button
-          type="button"
-          className="orb-key"
-          onFocus={() => {
-            interact()
-            setTarget({ x: 0.11, y: 0.4 })
-          }}
-          onBlur={() => setTarget(rest)}
-          onClick={() => {
-            interact()
-            setTarget((t) => (t.y > 0 ? { x: -0.34, y: -1.02 } : { x: 0.38, y: 1.02 }))
-          }}
-        >
-          <Rotate3D size={18} aria-hidden="true" /> Rotate sculpture
-        </button>
+      {!reduced && (
+        <div className="art-controls">
+          <span>{paused ? 'Motion paused' : 'Touch the dots'}</span>
+          {!lost && (
+            <button
+              className="icon-btn"
+              aria-label="Rotate sculpture"
+              title="Rotate sculpture"
+              onFocus={() => {
+                if (!paused) interact()
+              }}
+              onClick={() => {
+                setPaused(false)
+                interact()
+                gesture.current.turn += 2 * Math.PI
+              }}
+            >
+              <Rotate3D size={19} />
+            </button>
+          )}
+          <button
+            className="icon-btn"
+            aria-label={paused ? 'Resume motion' : 'Pause motion'}
+            title={paused ? 'Resume motion' : 'Pause motion'}
+            onClick={() => setPaused(!paused)}
+          >
+            {paused ? <Play size={17} /> : <Pause size={17} />}
+          </button>
+        </div>
       )}
     </div>
   )

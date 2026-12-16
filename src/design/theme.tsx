@@ -12,7 +12,7 @@ let running: Cancel | undefined
 function inkPath(cx: number, cy: number, reach: number, t: number, leads: number[]) {
   const droplets: string[] = []
   const base = reach * t ** 1.37
-  const flow = reach * Math.sin(Math.PI * t) * Math.min(1, t * 5) * 0.31
+  const flow = reach * Math.sin(Math.PI * t) * Math.min(1, t * 5) * 0.38
   const xy = (angle: number, r: number) =>
     (cx + r * Math.cos(angle)).toFixed(1) + ' ' + (cy + r * Math.sin(angle)).toFixed(1)
   const start = (i: number) => (2 * Math.PI * i) / 18 + 0.064 * Math.sin(8 * t + (i % 18) * 2)
@@ -58,7 +58,7 @@ function inkPath(cx: number, cy: number, reach: number, t: number, leads: number
 function createRim(cx: number, cy: number, returning: boolean) {
   // Read the gap beside the hero or workspace once. Nearby strands run ahead
   // while their neighbours stay short until the main front catches up.
-  const column = document.querySelector('.hero-copy, .sidebar')?.getBoundingClientRect()
+  const column = document.querySelector('.orb-art, .sidebar')?.getBoundingClientRect()
   const seam = column?.width ? column.right : innerWidth * 0.5
   const angles = [
     Math.atan2(innerHeight * 0.24 - cy, -cx),
@@ -79,27 +79,27 @@ function createRim(cx: number, cy: number, returning: boolean) {
   }
   const outline = add('path', {
     fill: 'none',
-    stroke: '#081028',
+    stroke: '#170919',
     'stroke-width': '12',
     'stroke-linejoin': 'round',
   })
   const bevel = add('path', {
     fill: 'none',
-    stroke: returning ? '#6585ff' : '#2543a6',
+    stroke: returning ? '#ffb131' : '#b61050',
     'stroke-width': '4',
     transform: 'translate(-1,-2)',
     'stroke-linejoin': 'round',
   })
   const shine = add('path', {
     fill: 'none',
-    stroke: returning ? '#ffffff' : '#ffae7e',
+    stroke: returning ? '#ffffff' : '#ffa3bd',
     'stroke-width': '1.25',
     transform: 'translate(-1,-3.5)',
     'stroke-linejoin': 'round',
   })
   const drops = Array.from({ length: 9 }, () => [
-    add('circle', { fill: '#081028', stroke: '#9ebaff' }),
-    add('circle', { fill: '#f3f5fc' }),
+    add('circle', { fill: '#170919', stroke: '#ff769e' }),
+    add('circle', { fill: '#fff5ef' }),
   ])
   document.body.append(svg)
   return {

@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { ArrowLeft, ArrowRight, X } from 'lucide-react'
 import * as Dialog from '@radix-ui/react-dialog'
-import { motion as m, MotionConfig } from 'motion/react'
+import { MotionConfig } from 'motion/react'
 import type { LandingProps, Page } from '../contract'
 import { Brand } from './Primitives'
 import { modules, suggest } from '../model'
@@ -9,39 +9,6 @@ import { ThemeSwitch } from './theme'
 import { device, browserOption, emailEnabled, requestEmailLink } from '../api'
 import { Orb } from './Orb'
 import './landing.css'
-
-// Adapted from React Bits BlurText by David Haz © 2026. Only a single
-// non-looping, two-line entrance. See /design/react-bits-license.txt.
-function BlurText({ reduced }: { reduced: boolean }) {
-  const title = ['Remember why', 'you saved it.']
-  return (
-    <h1 aria-label={title.join(' ')}>
-      {title.map((line, i) => (
-        <m.span
-          key={line}
-          aria-hidden="true"
-          initial={reduced ? false : { opacity: 0.85, y: 6 }}
-          animate={
-            reduced
-              ? { opacity: 1, y: 0 }
-              : {
-                  opacity: [0.85, 0.95, 1],
-                  y: [6, 1, 0],
-                }
-          }
-          transition={{
-            duration: reduced ? 0 : 0.28,
-            delay: reduced ? 0 : i * 0.05,
-            times: [0, 0.5, 1],
-            ease: 'easeOut',
-          }}
-        >
-          {line}
-        </m.span>
-      ))}
-    </h1>
-  )
-}
 
 const google = import.meta.env.VITE_ENABLE_GOOGLE === 'true'
 const github = import.meta.env.VITE_ENABLE_GITHUB === 'true'
@@ -112,7 +79,9 @@ function Connections() {
           <button className="icon-btn" aria-label="Previous workflow" onClick={() => step(-1)}>
             <ArrowLeft size={18} />
           </button>
-          <h3 aria-live="polite">{title}</h3>
+          <h3 aria-live="polite">
+            <span key={index}>{title}</span>
+          </h3>
           <button className="icon-btn" aria-label="Next workflow" onClick={() => step(1)}>
             <ArrowRight size={18} />
           </button>
@@ -249,12 +218,13 @@ export function Landing(props: LandingProps) {
         </header>
         <main id="intro">
           <div className="hero">
+            <Orb reduced={reduced} />
             <div className="hero-copy">
-              <BlurText reduced={quiet} />
-              <p>Keep plans, photos and personal notes together in one private workspace.</p>
+              <h2>Your day, connected.</h2>
+              <p>Keep plans, photos and notes together in one private workspace.</p>
               <div className="callouts">
                 <button className="primary" onClick={() => open('signup')}>
-                  Get started
+                  Get started <ArrowRight size={18} aria-hidden="true" />
                 </button>
                 {browserOption && !local && !device ? (
                   <button className="browser-entry" onClick={() => open('browser')}>
@@ -265,7 +235,6 @@ export function Landing(props: LandingProps) {
                 )}
               </div>
             </div>
-            <Orb reduced={quiet} />
           </div>
           <Connections />
           <section className="module-gallery" id="modules" aria-labelledby="mods-title">

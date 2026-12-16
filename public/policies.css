@@ -20,18 +20,18 @@ a {
   text-underline-offset: 0.18em;
 }
 :root {
-  color: #101933;
-  background: #f3f5fc;
+  color: #260e25;
+  background: #fff5ef;
 }
 a {
-  color: #214bd8;
+  color: #b80f50;
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    color: #f1f5ff;
-    background: #0b1124;
+    color: #fff1e4;
+    background: #140b18;
   }
   a {
-    color: #ff9a60;
+    color: #ff84ae;
   }
 }

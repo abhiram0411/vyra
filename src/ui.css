@@ -300,13 +300,14 @@ select {
 @keyframes page-arrive {
   from {
     opacity: 0.45;
-    transform: perspective(1100px) translateZ(-34px) translateY(6px);
+    transform: perspective(1100px) translateZ(-74px) translateY(10px) rotateX(4deg);
   }
 }
 @keyframes panel-arrive {
   from {
     opacity: 0;
-    scale: 0.92;
+    scale: 0.94;
+    rotate: x -8deg;
     translate: 0 16px;
   }
 }
@@ -332,7 +333,10 @@ select {
 }
 @keyframes settle {
   from {
-    scale: 0.975;
+    scale: 0.93;
+  }
+  72% {
+    scale: 1.025;
   }
 }
 html:is([data-motion='balanced'], [data-motion='cinematic']) {
@@ -373,7 +377,7 @@ html:is([data-motion='balanced'], [data-motion='cinematic'])
   body:has(.dialog[data-state='open'])
   .app-body
   > main {
-  scale: 0.985;
+  scale: 0.965;
 }
 html[data-motion='subtle'] {
   .dialog,
@@ -457,18 +461,18 @@ html[data-motion='reduced'] *::after {
 }
 .shelf .entry[data-kind='shows'] .open-detail {
   background:
-    radial-gradient(ellipse at 88% 110%, #3869de 0%, transparent 45%),
-    linear-gradient(145deg, #192d67, #10204a);
+    radial-gradient(ellipse at 88% 110%, #ce2469 0%, transparent 45%),
+    linear-gradient(145deg, #571333, #260e25);
   min-height: 154px;
   padding: 18px;
   border-radius: 14px;
   align-items: end;
   color: #fff;
   font-size: 1.6rem;
-  text-shadow: 0 2px 5px #111d42;
+  text-shadow: 0 2px 5px #310c22;
 }
 .shelf .entry[data-kind='shows'] .open-detail span {
-  color: #ff9a60;
+  color: #ff84ae;
 }
 .shelf .entry .photo-stack {
   padding: 6px;

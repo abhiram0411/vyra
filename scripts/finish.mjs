@@ -67,7 +67,7 @@ if (site) {
     `<meta property="og:image" content="${shareImage}" />`,
     '<meta property="og:image:width" content="1200" />',
     '<meta property="og:image:height" content="630" />',
-    '<meta property="og:image:alt" content="VYRA logo and a sculpted purple ribbon" />',
+    '<meta property="og:image:alt" content="A knot of floating gold and raspberry dots in front of the VYRA wordmark" />',
     '<meta name="twitter:card" content="summary_large_image" />',
   ]
   writeFileSync('dist/index.html', html.replace('</head>', metadata.join('\n') + '\n</head>'))

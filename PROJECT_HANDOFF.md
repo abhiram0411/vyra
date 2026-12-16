@@ -2,6 +2,10 @@
 
 ## Start here
 
+**UI-07 · 16 December 2026 · Branch only.** The owner requested a second visual pass after RELEASE-16. On `feature/ui-redesign`, a centered, touch-responsive point cloud replaces the fan. The light and dark palettes, launcher artwork, social preview, ink transition, landing scroll and workspace movement have changed. See [design details](docs/design.md). Production remains on RELEASE-16. No sign-in, hosted data, registration, deployment configuration or policy changes.
+
+The first UI-07 check passed the secret scan, lint, 27 unit cases, TypeScript, the build and release smoke at 390 and 1366 px. Chromium rendered the new composition and touch response in both themes. Browser regression checks are in progress. The new coding reference is pinned alongside the four design references in `tools/install-design-skills.sh`.
+
 **[VYRA 3.0 is live](https://vyra-workspace.pages.dev/).** The owner approved deploying the redesign to the existing private beta on 16 December 2026. Cloudflare Pages reports a successful production deployment `b52689b9-2086-43dc-8ab9-698045d8d12d` from `7a4b2894a36685b38d0f6f2c78e12d786606a0c6` on `feature/ui-redesign`. Continue on that GitHub branch. Read RELEASE-16 below and the [branch verification report](docs/redesign-verification.md).
 
 GitHub and existing-member email sign-in remain available alongside browser-only storage. Cloud registration remains closed. The owner approved this deployment only. Pages Direct Upload uses `main` as the production label. GitHub main stayed at `866933d`. The migration branch is historical. The immediate rollback is deployment `214625ed-62b3-433f-95e7-e5affab6f590` from `6026595`, which includes all three Google verification files. Keep that version available.
