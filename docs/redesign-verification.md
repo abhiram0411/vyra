@@ -1,5 +1,43 @@
 # VYRA v3 · Branch evidence
 
+## UI-06 · 16 December 2026 · feature/ui-redesign
+
+Use this review for the new 3.0 brief. The owner replaced the earlier art direction and requested a Google Calendar-style layout. The original UI-02 record below is historical. No production deployment, account change, migration or enrollment was part of this review.
+
+### Product coverage since UI-02
+
+| Area | Reviewed behaviour | Limits |
+| --- | --- | --- |
+| M01–M03 · Home, Planner and Calendar | Today shows a next action, week totals and the original agenda records. Planner orders events by time. Month, Week and Day share a selected date. Tests cover leap day, keyboard return, conflicting time blocks, slot defaults, all-day events and editing the original record. | The weekly grid scrolls horizontally inside its own region on small screens. Two overlapping blocks fit together at 390 px, and a resize recenters the selected day. No Google account or calendar synchronization. |
+| M04 · Notes | Folders, pinned and recent filters, formatting and text autosave. An intentionally delayed write followed by Escape kept the latest text in one note. A second Save left its revision unchanged. An independent stale-write trial preserved the competing revision and kept the editor draft available. | Photos and Inbox conversions use Save. A draft held after a conflict still needs review. No offline draft queue. |
+| M05–M06 · Fitness and Nutrition | Weekly plans, locking, rest, skipped and modified sessions, separate performed sets, optional goals, daily intake, calculator assumptions and editable reminder times. The checks distinguish actual data from plans and preserve missing nutrient values. | Reminders run while the workspace is open. Calculator inputs stay in the editor. |
+| M07–M08 · Wardrobe and Inventory | Gallery, manual outfits, swapping, optional private sizes, local suggestions using available items and saved combinations, and PNG cutout download. Tests cover reuse of owned items and purchase links. | Private storage retains its WebP contract. Ranking runs locally and cannot identify a person's measurements. |
+| M09–M12 · Shopping, Finance, Entertainment and Collections | Direct links, editable metadata, separate currency totals and wishlist budgets, one linked purchase on retry, status and reason, photo detail, and related records. | Only explicit link fields and supported local product data are read. No live retailer queries, price refresh or streaming catalogue. |
+| M13–M15 · Capture, search and Settings | Inbox archive, routing, OCR, source links and saved reasons. Local queries link to matching entries. Verified one search in a 500-row fixture with 499 notes and one profile. Five input-to-visible-result trials took 20–33 ms in the last local Chromium run. | This is a single synthetic query. Suggestions and answers use the user's records and local rules. There is no cloud assistant. |
+| M16 · Presentation and PWA | Both palettes, V mark, icons, share card, lazy fan sculpture and fallback images replaced. Motion settings, theme persistence, interrupted ink, WebGL context loss, public shell caching and offline behaviour exercised. | Device comfort and field performance need human testing. |
+
+### Interaction review
+
+The newer brief prioritizes writing, navigation and input over decorative movement. The following maps the earlier component proposals to the implementation.
+
+| Plan items | Implementation and remaining differences |
+| --- | --- |
+| C01–C06 | One on-demand mesh and matched posters, collapsible navigation, wardrobe depth, landing actions, focused dialogs and an interactive capture example. The navigation highlight stays fixed to its row. The example uses real editable text. |
+| C07–C10 | Scrollable shelves with list alternatives, text fallback covers, owned-item outfit stage and photo controls. Dedicated carousel paging and automatic side rotation remain optional. |
+| C11–C16 | Reversible theme change, selected states, calendar zoom, timed agenda and inspector zoom. Quick Capture uses three visible choices. No radial menu or full-page travel while editing. |
+| C17–C22 | Goal rings, keyboard search, weekly counts and bars, mobile dialogs, module drawer and first-use prompts. The weekly summary uses exact counts. Drag-to-dismiss, a second 3D chart and tile-to-header animation remain outside this candidate. |
+
+### Checks and reproducibility
+
+- Ran Node 24.24.0 with isolated Chromium, local fixtures and `VYRA_DB=memory://`. The final `npm run check` passed the secret scan, lint, all 27 Vitest cases, strict type checks, build, release smoke and all 40 Playwright cases. Six additional offline provider cases passed. The dependency audit reported zero known vulnerabilities. Prettier passed on the changed TypeScript, TSX and CSS.
+- Both the default and synthetic dual-mode builds passed release checks at 390 and 1366 px with CLS 0 in the final lab samples. Startup JavaScript measured 161,247 and 222,481 bytes gzip respectively. The on-demand scene measured 250,950 and 250,949 bytes gzip respectively. Vite still warns about the minified scene. The unchanged compressed budget is 256,000 bytes for each measurement.
+- The GitHub and email simulation exercised retries, PKCE, logout, upload interruption, shared photos, export and account deletion responses. The browser-only simulation covered persistence, OCR, linked purchases, photo export, close and reopen, erase and the mobile drawer. No live identities were used.
+- Reviewed 14 workspace routes plus Week and Day at 320, 390, 820 and 1440 px. No document overflow was measured. Axe reported no violations on the 16 settled views at 390 and 1440 px with the repository's WCAG tags. The landing review covered five rendered layouts. It raised spacing, heading emphasis and shared state-style advisories. The scroll and reduced-motion review found no blockers.
+- Compared against `8b6c9b9`. The server, migrations, RLS, storage adapters, lockfile, deployment scripts, verification files and original VYRA tests remain unchanged. The test command excludes the four locally installed design guides and uses one worker. The development server denies the local guides directory. The built icon, poster, share card and verification files matched the source bytes. Applying reverse patches to disposable Git indexes reproduced the exact trees of UI-05 and the pre-brief checkpoint.
+- Still open for the redesigned branch are physical iOS and Android, Safari, Firefox, assistive technology, long sessions and hosted verification. The earlier beta's results apply to its deployed build. The private candidate can be exercised locally using the [handoff](../PROJECT_HANDOFF.md#install-and-run).
+
+## Historical UI-02 review
+
 15 December 2026 · `feature/ui-redesign` · original base `149d942` · previous remote checkpoint `bd7e34d`
 
 The [v3 design](VYRA_v3_UI_UX_Redesign_and_MVP_Plan.md) is a work order. A passing code suite verifies only the scenarios it exercises. This is a private development candidate. Release and enrollment stay separate.

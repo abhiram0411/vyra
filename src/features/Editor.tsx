@@ -64,35 +64,43 @@ export default function Editor({ ctx, panel }: { ctx: Context; panel: Panel }) {
   const cache = useQueryClient()
   const revision = useRef(row.rev)
   const saving = useRef(false)
+  const savedNote = useRef(draft)
+  const flushNote = useRef<((after: () => void) => void) | undefined>(undefined)
   const [autosave, tell] = useState('')
   const manual = !!source || !!photo || loading || row.photo !== draft.photo
+  const unsavedNote = kind === 'notes' && (!!photo || (!!autosave && (manual || autosave !== 'Saved')))
+  useEffect(() => {
+    if (!unsavedNote) return
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault()
+    window.addEventListener('beforeunload', warn)
+    return () => window.removeEventListener('beforeunload', warn)
+  }, [unsavedNote])
   useEffect(() => {
     if (
       kind !== 'notes' ||
       manual ||
+      draft === savedNote.current ||
       !draft.title.trim() ||
-      (!row.rev && !draft.notes?.trim()) ||
       (draft.notes?.length && draft.notes.length > 10000)
     )
       return
-    if (
-      row.rev &&
-      draft.title === row.title &&
-      draft.notes === row.notes &&
-      draft.tags === row.tags &&
-      draft.pinned === row.pinned &&
-      draft.reason === row.reason &&
-      draft.url === row.url &&
-      revision.current === row.rev
-    )
-      return
     let current = true
+    let afterSave: (() => void) | undefined
+    let started = false
     let timer = setTimeout(auto, 1000)
+    // Closing a text note flushes the last keystrokes, including when an
+    // earlier revision is in flight. Only the latest draft can close it.
+    flushNote.current = (after) => {
+      afterSave = after
+      clearTimeout(timer)
+      if (!started) void auto()
+    }
     async function auto() {
       if (saving.current) {
         timer = setTimeout(auto, 250)
         return
       }
+      started = true
       saving.current = true
       wait(true)
       tell('Saving…')
@@ -102,20 +110,35 @@ export default function Editor({ ctx, panel }: { ctx: Context; panel: Panel }) {
           { ...draft, rev: revision.current, title: draft.title.trim(), url: cleanUrl(draft.url || '') },
         ])
         revision.current++
+        savedNote.current = draft
         await cache.invalidateQueries({ queryKey: ['workspace'] })
-        if (current) tell('Saved')
+        if (current) {
+          tell('Saved')
+          afterSave?.()
+        }
       } catch (e) {
         if (current) tell('Autosave paused. ' + (e as Error).message)
       } finally {
+        started = false
         saving.current = false
         wait(false)
       }
     }
     return () => {
       current = false
+      flushNote.current = undefined
       clearTimeout(timer)
     }
-  }, [cache, draft, kind, manual, row])
+  }, [cache, draft, kind, manual])
+  function close() {
+    if (!unsavedNote) return ctx.close()
+    if (flushNote.current && !autosave.startsWith('Autosave paused')) {
+      flushNote.current(ctx.close)
+      return
+    }
+    if (saving.current) return
+    if (window.confirm('Discard the unsaved changes to this note?')) ctx.close()
+  }
   const [amount, cost] = useState(
     (row.amount ?? row.price) != null ? String((row.amount ?? row.price)! / 100) : '',
   )
@@ -225,6 +248,10 @@ export default function Editor({ ctx, panel }: { ctx: Context; panel: Panel }) {
     if (saving.current) return
     if (autosave === 'Saved' && !manual) {
       ctx.close()
+      return
+    }
+    if (flushNote.current && !manual) {
+      flushNote.current(ctx.close)
       return
     }
     saving.current = true
@@ -355,7 +382,7 @@ export default function Editor({ ctx, panel }: { ctx: Context; panel: Panel }) {
       </PanelFrame>
     )
   return (
-    <PanelFrame title={title} ctx={ctx}>
+    <PanelFrame title={title} ctx={{ ...ctx, close }}>
       <form
         className="stack"
         onSubmit={(e) => {
@@ -892,8 +919,8 @@ export default function Editor({ ctx, panel }: { ctx: Context; panel: Panel }) {
               Skip for now
             </button>
           ) : (
-            <button type="button" onClick={ctx.close}>
-              {kind === 'notes' && autosave ? 'Close note' : 'Cancel'}
+            <button type="button" onClick={close}>
+              {kind === 'notes' && autosave && !manual ? 'Close note' : 'Cancel'}
             </button>
           )}
           <button className="primary" disabled={loading || pending || ctx.busy}>

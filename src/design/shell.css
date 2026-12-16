@@ -46,14 +46,17 @@
 .workspace .sidebar > .ghost {
   margin-top: 0;
 }
-.workspace .app-top .find {
-  border-radius: 10px;
+@media (min-width: 1131px) {
+  .workspace .search-action .find {
+    justify-content: flex-start;
+  }
 }
-.workspace .app-top .find::after {
-  content: none;
-}
-.workspace .find kbd {
-  margin-inline-start: auto;
+.workspace .search-action kbd {
+  position: absolute;
+  inset-inline-end: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
   font: inherit;
   font-size: 0.8rem;
   font-weight: 510;
@@ -331,7 +334,7 @@
   }
 }
 @media (max-width: 1130px) {
-  .workspace .find kbd {
+  .workspace .search-action kbd {
     display: none;
   }
   .workspace .sidebar nav button {

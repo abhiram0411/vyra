@@ -114,18 +114,20 @@ export function Shell(props: ShellProps) {
             <button className="ghost phone-brand" aria-label="VYRA home" onClick={() => go('Home')}>
               <Brand />
             </button>
-            <button
-              className="find"
-              aria-label="Search"
-              aria-keyshortcuts="Control+k Meta+k"
-              onClick={search}
-            >
-              <Search />
-              <span>Search</span>
+            <div className="search-action">
+              <button
+                className="find"
+                aria-label="Search"
+                aria-keyshortcuts="Control+k Meta+k"
+                onClick={search}
+              >
+                <Search />
+                <span>Search</span>
+              </button>
               <kbd aria-hidden="true">
                 {/Mac|iPhone|iPad/.test(navigator.platform) ? '⌘ K' : 'Ctrl K'}
               </kbd>
-            </button>
+            </div>
             <button className="primary quick" onClick={capture}>
               <Plus />
               Capture

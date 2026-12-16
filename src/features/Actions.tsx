@@ -157,7 +157,7 @@ export default function Actions({ panel, ctx }: { panel: Panel; ctx: Context }) 
             )}
           </div>
           <p className="muted">
-            {found.length} {q ? 'matching' : 'recent'} records
+            {found.length} {q ? 'matching' : 'recent'} {found.length === 1 ? 'record' : 'records'}
           </p>
           {found.slice(0, limit).map((r) => (
             <button className="search-match" key={r.kind + r.id} onClick={() => edit(r)}>

@@ -1,5 +1,5 @@
 import { expect } from '@playwright/test'
-import { add, button, fits, openModule, records, save, test } from './helpers'
+import { accessible, add, button, fits, openModule, records, save, test } from './helpers'
 
 test('calendar views preserve date selection across keyboard navigation, leap days and mobile reflow', async ({
   workspace: page,
@@ -63,6 +63,12 @@ test('calendar slots prefill an event, separate overlaps and edit the original r
   const first = await review.boundingBox()
   const second = await office.boundingBox()
   expect(first!.x + first!.width).toBeLessThanOrEqual(second!.x)
+  await accessible(page)
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expect(review).toBeInViewport({ ratio: 0.98 })
+  await expect(office).toBeInViewport({ ratio: 0.98 })
+  expect((await office.boundingBox())!.width).toBeGreaterThanOrEqual(100)
+  await page.setViewportSize({ width: 1440, height: 960 })
   await button(calendar, 'Day').click()
   await button(calendar, 'Add all-day event on ' + date).click()
   await expect(dialog.getByLabel('Time', { exact: true })).toHaveValue('')
@@ -70,6 +76,10 @@ test('calendar slots prefill an event, separate overlaps and edit the original r
   await save(dialog)
   await expect(calendar.getByRole('button', { name: /Campus visit, All day/ })).toBeVisible()
   await button(calendar, 'Month').click()
+  await accessible(page)
+  await page.setViewportSize({ width: 390, height: 844 })
+  await accessible(page)
+  await page.setViewportSize({ width: 1440, height: 960 })
   await review.click()
   await dialog.getByLabel('Title', { exact: true }).fill('Design review')
   await save(dialog)

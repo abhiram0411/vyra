@@ -124,7 +124,7 @@
   color: var(--on-accent);
   font-weight: 650;
 }
-.diary .month .diary-day small {
+.diary-count {
   display: none;
 }
 .diary button.diary-entry {
@@ -279,6 +279,7 @@
   background: transparent;
 }
 .diary .diary-whole {
+  z-index: 7;
   display: flex;
   justify-content: end;
   align-items: center;
@@ -308,10 +309,18 @@
   line-height: 1.33;
   padding: 4px 6px 4px 8px;
   align-items: start;
+  flex-direction: column;
+  gap: 2px;
   overflow: hidden;
 }
 .diary-track .diary-entry span {
-  white-space: normal;
+  max-width: 100%;
+}
+.diary-track .diary-entry small {
+  font-size: 0.72rem;
+  font-weight: 450;
+  color: inherit;
+  white-space: nowrap;
 }
 .diary-now {
   pointer-events: none;
@@ -376,8 +385,12 @@
   .diary .month .diary-day span {
     height: 30px;
   }
-  .diary .month .diary-day small {
+  .diary-count {
     display: block;
+    position: absolute;
+    bottom: 9px;
+    align-self: center;
+    pointer-events: none;
     color: var(--accent);
     font-size: 0.75rem;
     font-weight: 650;

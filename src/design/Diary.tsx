@@ -70,7 +70,7 @@ function CalendarEntry({
   const when = row.clock
     ? row.clock.slice(0, 5) + (row.ends ? '–' + row.ends.slice(0, 5) : '')
     : 'All day'
-  const label = modules[row.kind] + ' · ' + row.title + ', ' + when
+  const label = modules[row.kind] + ' · ' + row.title + (style ? ' ' : ', ') + when
   return (
     <button
       className="diary-entry"
@@ -81,13 +81,8 @@ function CalendarEntry({
       title={label}
       onClick={() => edit(row)}
     >
-      <span>
-        {style
-          ? row.title + ' · ' + when
-          : row.clock
-            ? row.clock.slice(0, 5) + ' ' + row.title
-            : row.title}
-      </span>
+      <span>{row.clock && !style ? row.title + ', ' + when : row.title}</span>
+      {style && Number(style.height) >= 46 && <small>{' ' + when}</small>}
     </button>
   )
 }
@@ -115,17 +110,27 @@ function Hours({
     const timed = layoutHours(entries)
     return { date, timed, untimed: entries.filter((row) => !row.clock) }
   })
-  const widths = columns.map((c) => Math.max(102, ...c.timed.map((t) => t.width * 58)))
+  const widths = columns.map((c) => Math.max(106, ...c.timed.map((t) => t.width * 106)))
   const tracks = widths.map((width) => 'minmax(' + width + 'px, 1fr)')
-  // Scroll only on date changes, so edits and clock ticks don't move the user.
+  // Recenter on a date or viewport change, never on a clock tick or edit.
   useLayoutEffect(() => {
     const table = grid.current
     const column = table?.querySelector<HTMLElement>('[data-hour-day="' + day + '"]')
     if (!table || !column) return
     const first = column.querySelector<HTMLElement>('.diary-entry')
     table.scrollTop = first ? Math.max(0, first.offsetTop - 92) : 7 * 60
-    if (table.scrollWidth > table.clientWidth)
-      table.scrollLeft = column.offsetLeft - (table.clientWidth - column.offsetWidth) / 2
+    let previousWidth = 0
+    const center = () => {
+      if (previousWidth === table.clientWidth) return
+      previousWidth = table.clientWidth
+      const free = table.clientWidth - 54 - column.offsetWidth
+      table.scrollLeft = column.offsetLeft - 54 - Math.max(0, free / 2)
+    }
+    center()
+    if (typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(center)
+    observer.observe(table)
+    return () => observer.disconnect()
   }, [day])
   return (
     <div className="diary-hours" ref={grid} role="region" aria-label="Hourly schedule" tabIndex={0}>
@@ -146,7 +151,7 @@ function Hours({
             <button
               key={date}
               className="diary-head"
-              aria-label={'View ' + longDate.format(dateOf(date))}
+              aria-label={'View ' + shortDay.format(dateOf(date)) + ' ' + longDate.format(dateOf(date))}
               aria-current={today === date ? 'date' : undefined}
               data-selected={date === day}
               onClick={() => openDay(date)}
@@ -405,15 +410,19 @@ export function MonthAgenda({
                   onClick={(event) => open(event.currentTarget)}
                 >
                   <span>{Number(date.slice(-2))}</span>
-                  {entries.length > 0 && <small aria-hidden="true">{entries.length}</small>}
                 </button>
+                {entries.length > 0 && (
+                  <small className="diary-count" aria-hidden="true">
+                    {entries.length}
+                  </small>
+                )}
                 {entries.slice(0, 2).map((row) => (
                   <CalendarEntry key={row.kind + row.id} row={row} edit={edit} />
                 ))}
                 {entries.length > 2 && (
                   <button
                     className="diary-more"
-                    aria-label={'Show all entries on ' + name}
+                    aria-label={'+' + (entries.length - 2) + ' more on ' + name}
                     onClick={(event) => open(event.currentTarget)}
                   >
                     +{entries.length - 2} more

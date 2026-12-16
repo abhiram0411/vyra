@@ -13,8 +13,13 @@ export function Week({ ctx, day, select }: { ctx: Context; day: string; select: 
       : r.kind === 'tasks' || (r.kind === 'events' && !ctx.profile.hidden?.includes('Calendar')),
   )
   const daily = rows.filter((r) => r.day === day)
+  const tasks = daily.filter((r) => r.kind === 'tasks' && !r.done).length
+  const events = daily
+    .filter((r) => r.kind === 'events')
+    .sort((a, b) => (a.clock || '').localeCompare(b.clock || ''))
   const rest = daily.find(resting)
   const completed = rows.filter((r) => r.status === 'Completed' && dates.includes(r.day!))
+  const sets = completed.flatMap((r) => r.sets || []).filter((s) => s.actual).length
   const display = (date: string) =>
     new Date(date + 'T12:00Z').toLocaleDateString('en-GB', {
       day: 'numeric',
@@ -63,13 +68,12 @@ export function Week({ ctx, day, select }: { ctx: Context; day: string; select: 
           </h3>
           {fitness ? (
             <small>
-              {completed.length} finished this week,{' '}
-              {completed.flatMap((r) => r.sets || []).filter((s) => s.actual).length} sets logged
+              {completed.length} finished this week, {sets} {sets === 1 ? 'set' : 'sets'} logged
             </small>
           ) : (
             <small>
-              {daily.filter((r) => r.kind === 'tasks' && !r.done).length} open tasks,{' '}
-              {daily.filter((r) => r.kind === 'events').length} events
+              {tasks} open {tasks === 1 ? 'task' : 'tasks'}, {events.length}{' '}
+              {events.length === 1 ? 'event' : 'events'}
             </small>
           )}
         </div>
@@ -116,14 +120,15 @@ export function Week({ ctx, day, select }: { ctx: Context; day: string; select: 
           )}
         </div>
       </div>
-      {!fitness &&
-        daily
-          .filter((r) => r.kind === 'events')
-          .map((r) => (
+      {events.length > 0 && (
+        <div className="week-events">
+          {events.map((r) => (
             <button className="ghost" key={r.id} onClick={() => ctx.edit(r)}>
-              {r.clock?.slice(0, 5)} {r.title}
+              <span>{r.clock?.slice(0, 5) || 'All day'}</span> {r.title}
             </button>
           ))}
+        </div>
+      )}
     </section>
   )
 }

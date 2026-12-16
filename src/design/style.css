@@ -1150,22 +1150,18 @@ html[data-ink]::view-transition-image-pair(root) {
   align-items: center;
   border-bottom: 1px solid var(--border);
 }
-.app-top .find {
-  gap: 12px;
+.app-top .search-action {
+  position: relative;
   max-width: 365px;
   width: 35%;
-  border-radius: 50px;
-  color: var(--muted);
-  font-weight: 450;
   margin-right: auto;
 }
-.find::after {
-  content: '⌘ K';
-  margin-left: auto;
-  font-size: 0.8rem;
-  background: var(--elevated);
-  padding: 2px 6px;
-  border-radius: 6px;
+.app-top .find {
+  width: 100%;
+  gap: 12px;
+  border-radius: 10px;
+  color: var(--muted);
+  font-weight: 450;
 }
 .app-top .primary {
   border-radius: 50px;
@@ -1386,12 +1382,8 @@ html[data-ink]::view-transition-image-pair(root) {
   .app-body {
     --gutters: 24px;
   }
-  .app-top .find {
+  .app-top .search-action {
     width: auto;
-  }
-  .find::after {
-    content: '⌘ K';
-    display: none;
   }
   .bento {
     gap: 12px;
@@ -1427,8 +1419,10 @@ html[data-ink]::view-transition-image-pair(root) {
   .phone-brand svg {
     width: 28px;
   }
-  .app-top .find {
+  .app-top .search-action {
     margin-right: 0;
+  }
+  .app-top .find {
     padding: 0;
     height: 44px;
     width: 44px;

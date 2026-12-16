@@ -66,6 +66,11 @@ test('notes autosave updates a single note and preserves the folder on reload', 
   await button(page, 'Edit ' + title).click()
   await expect(editor.getByLabel('Folder')).toHaveValue('Travel')
   await expect(body).toHaveValue('See the old fort before sunset')
+  await body.fill('Take the ferry back')
+  await expect(editor.getByText('Saved', { exact: true })).toBeVisible()
+  const autosaved = await records(page, 'notes')
+  await save(editor)
+  expect(await records(page, 'notes')).toEqual(autosaved)
 })
 
 test('BMI responds to height and weight, labels limits and does not log a meal', async ({
@@ -191,4 +196,44 @@ test('private sizes, daily goals and reminder times survive edits to the same pr
   await openModule(page, 'Wardrobe')
   await button(page, 'My sizes').click()
   await expect(d.getByLabel('Top size')).toHaveValue('XL')
+})
+
+test('closing a note while autosave is pending keeps the final edit in one record', async ({
+  workspace: page,
+}) => {
+  await openModule(page, 'Notes')
+  const title = 'Tuesday log'
+  const editor = await add(page, 'note', title)
+  const body = editor.locator('textarea')
+  let release!: () => void
+  const hold = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  const pending = page.waitForRequest(
+    (request) =>
+      request.url().endsWith('/api/local') &&
+      request.method() === 'POST' &&
+      request.postDataJSON()?.changes?.[0]?.notes === 'First line',
+  )
+  await page.route('**/api/local', async (route) => {
+    const request = route.request()
+    if (request.method() === 'POST' && request.postDataJSON()?.changes?.[0]?.notes === 'First line') {
+      await hold
+    }
+    await route.fallback()
+  })
+  try {
+    await body.fill('First line')
+    await pending
+    await body.fill('First line and one last thought')
+    await page.keyboard.press('Escape')
+    await expect(editor).toBeVisible()
+  } finally {
+    release()
+  }
+  await expect(editor).toBeHidden()
+  await page.reload()
+  expect(await records(page, 'notes')).toMatchObject([
+    { title, notes: 'First line and one last thought' },
+  ])
 })

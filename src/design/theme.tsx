@@ -9,22 +9,13 @@ let running: Cancel | undefined
 
 // Cubic ridges trail each advancing drop. A second, narrower ridge splits off
 // from the first before the wave catches both of them.
-function inkPath(
-  cx: number,
-  cy: number,
-  reach: number,
-  t: number,
-  leads: number[],
-) {
+function inkPath(cx: number, cy: number, reach: number, t: number, leads: number[]) {
   const droplets: string[] = []
   const base = reach * t ** 1.37
   const flow = reach * Math.sin(Math.PI * t) * Math.min(1, t * 5) * 0.31
   const xy = (angle: number, r: number) =>
-    (cx + r * Math.cos(angle)).toFixed(1) +
-    ' ' +
-    (cy + r * Math.sin(angle)).toFixed(1)
-  const start = (i: number) =>
-    (2 * Math.PI * i) / 18 + 0.064 * Math.sin(8 * t + (i % 18) * 2)
+    (cx + r * Math.cos(angle)).toFixed(1) + ' ' + (cy + r * Math.sin(angle)).toFixed(1)
+  const start = (i: number) => (2 * Math.PI * i) / 18 + 0.064 * Math.sin(8 * t + (i % 18) * 2)
   let path = 'M' + xy(start(0), base)
   for (let i = 0; i < 18; i++) {
     const a = start(i),
@@ -34,8 +25,7 @@ function inkPath(
     const bend = 0.1 * Math.sin(i * 2.6 + 6 * t)
     const tip = mid + bend
     if (i % 2 === 0) {
-      const distance =
-        base + size * (1.075 + 0.31 * Math.max(0, Math.sin(12 * t + i * 2)))
+      const distance = base + size * (1.075 + 0.31 * Math.max(0, Math.sin(12 * t + i * 2)))
       droplets.push(xy(tip, distance))
     }
     path +=
@@ -45,8 +35,7 @@ function inkPath(
       xy(mid - 0.085 - bend, base + size * 0.88) +
       ' ' +
       xy(tip - 0.016, base + size)
-    path +=
-      ' Q' + xy(tip, base + size * 1.13) + ' ' + xy(tip + 0.022, base + size)
+    path += ' Q' + xy(tip, base + size * 1.13) + ' ' + xy(tip + 0.022, base + size)
     path +=
       ' C' +
       xy(mid + 0.05 - bend, base + size * 0.81) +
@@ -69,9 +58,7 @@ function inkPath(
 function createRim(cx: number, cy: number, returning: boolean) {
   // Read the gap beside the hero or workspace once. Nearby strands run ahead
   // while their neighbours stay short until the main front catches up.
-  const column = document
-    .querySelector('.hero-copy, .sidebar')
-    ?.getBoundingClientRect()
+  const column = document.querySelector('.hero-copy, .sidebar')?.getBoundingClientRect()
   const seam = column?.width ? column.right : innerWidth * 0.5
   const angles = [
     Math.atan2(innerHeight * 0.24 - cy, -cx),
@@ -79,19 +66,14 @@ function createRim(cx: number, cy: number, returning: boolean) {
     Math.atan2(innerHeight - cy, innerWidth * 0.92 - cx),
   ]
   const leads = Array.from({ length: 18 }, (_, i) =>
-    Math.max(
-      ...angles.map(
-        (a) => Math.max(0, Math.cos(((i + 0.5) * Math.PI) / 9 - a)) ** 52,
-      ),
-    ),
+    Math.max(...angles.map((a) => Math.max(0, Math.cos(((i + 0.5) * Math.PI) / 9 - a)) ** 52)),
   )
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
   svg.setAttribute('aria-hidden', 'true')
   svg.classList.add('ink-rim')
   const add = (tag: 'path' | 'circle', attrs: Record<string, string>) => {
     const node = document.createElementNS(svg.namespaceURI, tag)
-    for (const [key, value] of Object.entries(attrs))
-      node.setAttribute(key, value)
+    for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, value)
     svg.append(node)
     return node
   }
@@ -133,10 +115,7 @@ function createRim(cx: number, cy: number, returning: boolean) {
         const [drop, glint] = drops[i]
         drop.setAttribute('transform', 'translate(' + coords + ')')
         drop.setAttribute('r', String(radius))
-        glint.setAttribute(
-          'transform',
-          'translate(' + coords + ') translate(-2,-3)',
-        )
+        glint.setAttribute('transform', 'translate(' + coords + ') translate(-2,-3)')
         glint.setAttribute('r', String(radius * 0.19))
       })
     },
@@ -177,18 +156,14 @@ export function ThemeSwitch({
     const rect = button.getBoundingClientRect()
     const x = rect.left + rect.width / 2
     const y = rect.top + rect.height / 2
-    const reach =
-      Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y)) + 40
+    const reach = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y)) + 40
     const subtle = motion === 'subtle'
     const rim = subtle ? null : createRim(x, y, dark)
     const draw = (progress: number) => {
       const t = dark ? 1 - progress : progress
       if (rim) rim.draw(x, y, reach, t)
       else
-        root.style.setProperty(
-          '--ink-shape',
-          'circle(' + reach * t + 'px at ' + x + 'px ' + y + 'px)',
-        )
+        root.style.setProperty('--ink-shape', 'circle(' + reach * t + 'px at ' + x + 'px ' + y + 'px)')
     }
     root.dataset.ink = dark ? 'out' : 'in'
     draw(0)
@@ -234,16 +209,13 @@ export function ThemeSwitch({
           onComplete: stop,
           onUpdate: () => draw(drop.t),
         })
-        if (subtle)
-          timeline.to(drop, { t: 1, duration: 0.24, ease: 'power1.out' })
+        if (subtle) timeline.to(drop, { t: 1, duration: 0.24, ease: 'power1.out' })
         else
-          timeline
-            .to(drop, { t: 0.066, duration: 0.14, ease: 'power1.out' })
-            .to(drop, {
-              t: 1,
-              duration: motion === 'cinematic' ? 1.16 : 0.96,
-              ease: dark ? 'power1.inOut' : 'sine.inOut',
-            })
+          timeline.to(drop, { t: 0.066, duration: 0.14, ease: 'power1.out' }).to(drop, {
+            t: 1,
+            duration: motion === 'cinematic' ? 1.16 : 0.96,
+            ease: dark ? 'power1.inOut' : 'sine.inOut',
+          })
         stopTimeline = () => timeline.kill()
       })
       .catch(stop)

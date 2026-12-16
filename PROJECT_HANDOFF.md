@@ -2,6 +2,10 @@
 
 ## Start here
 
+**For the redesign, continue on `feature/ui-redesign`.** Read the latest UI checkpoint below and the [branch verification report](docs/redesign-verification.md). UI-04 replaces the old visual direction at the owner's request. The production and migration history below describes the separate private beta. Keep that release unchanged during design work.
+
+## Private beta baseline
+
 The owner resumed the release checks on 15 December 2026. This handoff preserves GitHub main at `866933d`, which includes all current feature work through `4319207`. Resume from `handoff/codex-migration`. The live site is [VYRA](https://vyra-workspace.pages.dev). It runs a private GitHub beta alongside a browser-only edition. Public cloud signup is closed. The current Cloudflare Pages deployment is `214625ed-62b3-433f-95e7-e5affab6f590` from `6026595`. Prior deployment `cd230c54-5931-4c9e-a070-4180665f5eaa` from `0c14cdf` lacks the third Google verification file. Preserve all three files during any rollback. Pages uses main as its production label. GitHub main was not changed.
 
 [VYRA.md](VYRA.md) is the complete original v2 requirements document and matches the owner's upload. Read its MVP matrix before judging scope. [AGENTS.md](AGENTS.md) gives the development rules. [Design](docs/design.md), [QA](docs/quality.md), [release and recovery](docs/release.md) and the [progress log](docs/agent-progress.md) preserve decisions, commands and evidence. Some early entries describe older configurations. This handoff and the latest chronological checkpoints take precedence for current status.
@@ -93,7 +97,7 @@ RELEASE-09 preserves both providers. Six updated offline cases and the live sett
 
 Previously fixed issues include OAuth redirect mismatch, Storage authorization probes, unreferenced photo reservations blocking exports, and the generic stale-session deletion error. Known limits include failed uploads leaving reservations that can still count toward quota, and exports requiring a retry when a saved attachment cannot be read. Vite warns about the size of the deferred 3D chunk. Keep the poster fallback and check field performance when there is real traffic. First requests after Cloudflare publishes can briefly see the old build. Recheck once propagation settles. No new product bug was reproduced in the handoff.
 
-## Exact continuation order
+## Private beta continuation order
 
 1. GitHub access and the clean checkout were verified. Continue on handoff/codex-migration. Read this file, AGENTS.md and the original brief. Run `npm ci` and `npm run check` from a clean clone when work resumes. If you use the ZIP, extract it before installing. Use the existing code and checkpoint history.
 2. Preserve GitHub and Email in Supabase per the owner decision following 4f5a94b. Run `node --test scripts/test-providers.mjs` offline and `node scripts/check-providers.mjs` against the configured project. The button is live. Follow the [email-link runbook](docs/release.md#optional-email-links-for-existing-members) for verification. One authorized test message reached the owner’s inbox. The owner subsequently confirmed successful live email sign-in on 15 December 2026. This covers the existing beta account only. Restore only the secure bindings needed for the chosen work. Check the live services with read-only access and keep the browser-only edition available.
@@ -143,3 +147,9 @@ GitHub UI-04 is e0dc6ee. This checkpoint connects goals, meal and water entry, c
 No database migration, change to RLS, dependency, live account, cloud function, site deployment or auth configuration. The hosted image contract remains validated WebP. Alerts run while open. The link reader supports fields contained in a shared HTTPS link and permitted local Schema.org Product files. Unsupported stores remain manual. This is not a live retailer or streaming service integration. Keep these limits visible to the owner. The local suggestion engine uses actual entries, including optionally learned garment/colour pairs from saved outfits.
 
 The 27 unit tests and lint passed with the four local design guides installed. The final integration and dual-mode test results belong in the next checkpoint. Do not infer deployment permission.
+
+### UI-06 · Integration review · 16 December 2026
+
+UI-05 is on GitHub at `65c5593`. Use the current tip of the redesign branch for new work. Closing a text note now waits for the latest edit, even when the previous revision is still saving. Choosing Save after autosave leaves the revision unchanged. Photo changes and Inbox conversions still require explicit Save. The weekly planner sorts all-day and timed events. Calendar keeps the all-day label visible during scroll. Search and the calendar controls now expose the same words that users see.
+
+The final full gate passed with 27 unit and 40 browser cases. Six provider tests and the synthetic GitHub, email and browser-only checks also passed. The [verification report](docs/redesign-verification.md) records measurements and remaining limits. Review on physical devices, with assistive technology and in Safari and Firefox before a release decision. Keep real sign-ins, production rollout and public enrollment separate. No infrastructure, permissions, database contents or account settings changed during this branch review.

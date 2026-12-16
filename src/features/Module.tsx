@@ -493,7 +493,15 @@ function Card({ r, ctx, day }: { r: Entry; ctx: Context; day: string }) {
         {r.price != null && <span>Target {money(r.price, r.currency)}</span>}
         {r.quantity != null && (
           <span>
-            {r.quantity} {r.unit || (kind === 'drinks' ? 'ml' : r.basis === '100 g' ? 'g' : 'servings')}
+            {r.quantity}{' '}
+            {r.unit ||
+              (kind === 'drinks'
+                ? 'ml'
+                : r.basis === '100 g'
+                  ? 'g'
+                  : r.quantity === 1
+                    ? 'serving'
+                    : 'servings')}
           </span>
         )}
         {inventory && r.threshold != null && r.quantity! <= r.threshold && (
