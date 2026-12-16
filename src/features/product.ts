@@ -1,3 +1,4 @@
+import { currencies } from '../preferences'
 import { cleanUrl, parseMoney } from '../model'
 
 // Only read structured product facts the user supplies. Never execute embedded
@@ -13,7 +14,7 @@ export function product(json: string) {
   const first = Array.isArray(entry.image) ? entry.image[0] : entry.image
   const image = typeof first === 'string' ? first : first?.contentUrl || first?.url
   const offer = Array.isArray(entry.offers) ? entry.offers[0] : entry.offers
-  const currency = ['INR', 'EUR', 'USD', 'AUD', 'GBP', 'CAD'].find((c) => c === offer?.priceCurrency)
+  const currency = currencies.find((c) => c === offer?.priceCurrency)
   const price = String(offer?.price ?? '')
   const data =
     typeof image === 'string' && /^data:image\/(jpeg|png|webp);base64,[a-z0-9+/]+=*$/i.test(image)
@@ -23,10 +24,45 @@ export function product(json: string) {
     title: entry.name.trim().slice(0, 200) as string,
     url: typeof entry.url === 'string' ? cleanUrl(entry.url) : undefined,
     category: typeof entry.category === 'string' ? (entry.category.slice(0, 100) as string) : undefined,
+    availability:
+      typeof offer?.availability === 'string'
+        ? ['InStock', 'OutOfStock', 'PreOrder', 'SoldOut', 'LimitedAvailability']
+            .find((k) => offer.availability === k || offer.availability === 'https://schema.org/' + k)
+            ?.replace(/([a-z])([A-Z])/g, '$1 $2')
+        : undefined,
     offer:
       currency && /^\d{1,9}(\.\d{1,2})?$/.test(price)
         ? { currency, price: parseMoney(price) }
         : undefined,
     image: data as string | undefined,
+  }
+}
+
+// Read only explicit fields supplied with a shared link. Sending arbitrary
+// product paths to a scraping service would leak private saved links.
+export function linkDetails(value: string) {
+  try {
+    const url = cleanUrl(value)
+    if (!url) return
+    const { searchParams: q, hostname } = new URL(url)
+    const title = (q.get('title') || q.get('name') || '').trim().slice(0, 200)
+    const price = q.get('price') || ''
+    const currency = q.get('currency')?.toUpperCase()
+    const year = Number(q.get('year'))
+    const category = q.get('type') || ''
+    return {
+      hostname,
+      title,
+      year: Number.isInteger(year) && year >= 1888 && year <= 2100 ? year : undefined,
+      category: ['Movie', 'Series', 'Anime', 'Documentary'].find(
+        (k) => k.toLowerCase() === category.toLowerCase(),
+      ),
+      offer:
+        currency && currencies.includes(currency) && /^\d{1,9}(\.\d{1,2})?$/.test(price)
+          ? { currency, price }
+          : undefined,
+    }
+  } catch {
+    return
   }
 }

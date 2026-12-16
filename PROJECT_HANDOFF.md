@@ -135,3 +135,11 @@ The first integration adds a real capture preview, daily list, weekly planning, 
 Supersedes the earlier artwork and theme instructions on this branch. The light theme now uses cool paper and cobalt. The dark theme uses deep navy and tangerine. A new thirteen-blade sculpture replaces the knot, with new WebP fallbacks, a new V mark, install icons and social preview. All existing asset paths, motion options, renderer safeguards and theme preference keys remain stable. Earlier artwork is in the Git history.
 
 Calendar now has Month, Week and Day, Today and adjacent-period controls, real event labels, overlap lanes, all-day rows, a current-time indicator and clickable time slots that prefill the existing event editor. Google Calendar guided interaction design. No Google credentials, synchronization or new event store. Continue with UI-05 and run the full repository gate before any release decision.
+
+### UI-05 · Preferences and capture · 16 December 2026
+
+GitHub UI-04 is e0dc6ee. This checkpoint connects goals, meal and water entry, calculators, opt-in browser alerts, editable sizing, local outfit preferences, PNG cutout download, link-only capture, per-currency wishlist budgets and direct source links. Nutrition, size and reminder settings use a versioned suffix on the private profile's existing notes field. The reader preserves unrelated text. These values travel with exports and account deletion. Calculator inputs stay ephemeral. Preferences never alter Finance transactions or existing linked purchases.
+
+No database migration, change to RLS, dependency, live account, cloud function, site deployment or auth configuration. The hosted image contract remains validated WebP. Alerts run while open. The link reader supports fields contained in a shared HTTPS link and permitted local Schema.org Product files. Unsupported stores remain manual. This is not a live retailer or streaming service integration. Keep these limits visible to the owner. The local suggestion engine uses actual entries, including optionally learned garment/colour pairs from saved outfits.
+
+The 27 unit tests and lint passed with the four local design guides installed. The final integration and dual-mode test results belong in the next checkpoint. Do not infer deployment permission.

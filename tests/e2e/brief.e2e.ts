@@ -68,6 +68,22 @@ test('notes autosave updates a single note and preserves the folder on reload', 
   await expect(body).toHaveValue('See the old fort before sunset')
 })
 
+test('BMI responds to height and weight, labels limits and does not log a meal', async ({
+  workspace: page,
+}) => {
+  await openModule(page, 'Nutrition')
+  await button(page, 'Calculators').click()
+  await page.getByLabel('Height (cm)').fill('200')
+  await page.getByLabel('Weight (kg)').fill('90')
+  await expect(page.getByText(/22\.5\b/)).toBeVisible()
+  await expect(page.getByText(/screening/i)).toBeVisible()
+  await page.setViewportSize({ width: 320, height: 670 })
+  await fits(page)
+  await page.getByLabel('Weight (kg)').fill('80')
+  await expect(page.getByText(/22\.5\b/)).toHaveCount(0)
+  expect(await records(page, 'foods')).toEqual([])
+})
+
 test('manual wardrobe combines saved pieces without copying items or accepting a suggestion', async ({
   workspace: page,
 }) => {
@@ -96,4 +112,83 @@ test('manual wardrobe combines saved pieces without copying items or accepting a
   expect(outfits[0].pieces).toHaveLength(2)
   expect(outfits[0].pieces).toEqual(expect.arrayContaining(expected))
   expect(await records(page, 'inventory')).toEqual(owned)
+})
+
+test('wishlist separates currencies and links to the saved product without creating expenses', async ({
+  workspace: page,
+}) => {
+  await openModule(page, 'Shopping')
+  const url = 'https://shop.example.invalid/pencil'
+  const pencil = await add(page, 'wish', 'Sketch pencil')
+  await pencil.getByLabel('URL', { exact: true }).fill(url)
+  await pencil.getByLabel('Target price').fill('45.25')
+  await save(pencil)
+  const notebook = await add(page, 'wish', 'Notebook')
+  await notebook.getByLabel('Target price').fill('20.50')
+  await save(notebook)
+  const caseWish = await add(page, 'wish', 'Pencil case')
+  await caseWish.getByLabel('Currency').selectOption('USD')
+  await caseWish.getByLabel('Target price').fill('6.25')
+  await save(caseWish)
+  await button(page, 'Wishlist budget').click()
+  const editor = page.getByRole('dialog')
+  await editor.getByLabel('Budget amount').fill('80')
+  await save(editor)
+  await page.reload()
+  await expect(page.getByRole('link', { name: 'Open Product' })).toHaveAttribute('href', url)
+  await expect(page.getByText(/65\.75/)).toBeVisible()
+  await expect(page.getByText(/14\.25/)).toBeVisible()
+  expect(await records(page, 'transactions')).toEqual([])
+  expect(await records(page, 'budgets')).toEqual([])
+})
+
+test('a link-only wish is editable and a watch link keeps its original parameter order', async ({
+  workspace: page,
+}) => {
+  await openModule(page, 'Shopping')
+  await button(page, 'Add wish').click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByLabel('URL', { exact: true }).fill('https://shop.example.invalid/blocked')
+  await save(dialog)
+  await expect(page.getByRole('link', { name: 'Open Product' })).toHaveAttribute(
+    'href',
+    'https://shop.example.invalid/blocked',
+  )
+  await openModule(page, 'Entertainment')
+  await button(page, 'Add title').click()
+  const url = 'https://watch.example.invalid/series?year=2021&title=North&type=Series'
+  await dialog.getByLabel('URL', { exact: true }).fill(url)
+  await button(dialog, 'Use shared details').click()
+  await save(dialog)
+  await expect(page.getByRole('link', { name: 'Open source' })).toHaveAttribute('href', url)
+  expect(await records(page, 'shows')).toMatchObject([
+    { title: 'North', category: 'Series', year: 2021, url },
+  ])
+})
+test('private sizes, daily goals and reminder times survive edits to the same profile', async ({
+  workspace: page,
+}) => {
+  const d = page.getByRole('dialog')
+  await openModule(page, 'Wardrobe')
+  await button(page, 'My sizes').click()
+  await d.getByLabel('Top size').fill('XL')
+  await save(d)
+  await openModule(page, 'Nutrition')
+  await button(page, 'Daily goals').click()
+  await d.getByLabel('Water (ml)').fill('2200')
+  await save(d)
+  await button(page, 'Reminders').click()
+  await d.getByLabel('Water daily').fill('10:15')
+  await save(d)
+  await page.reload()
+  await expect(page.getByRole('progressbar', { name: 'Water (ml)' })).toHaveAttribute(
+    'aria-valuemax',
+    '2200',
+  )
+  await button(page, 'Reminders').click()
+  await expect(d.getByLabel('Water daily')).toHaveValue('10:15')
+  await page.keyboard.press('Escape')
+  await openModule(page, 'Wardrobe')
+  await button(page, 'My sizes').click()
+  await expect(d.getByLabel('Top size')).toHaveValue('XL')
 })

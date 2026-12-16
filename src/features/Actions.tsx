@@ -13,6 +13,7 @@ import {
 } from '../model'
 import { auth, device, local, SignInRequired } from '../api'
 import { PanelFrame, type Context, type Panel } from '../workspace'
+import { Tools } from './Tools'
 import { fromCapture } from './Editor'
 import { search, searchText } from './search'
 export default function Actions({ panel, ctx }: { panel: Panel; ctx: Context }) {
@@ -40,6 +41,7 @@ export default function Actions({ panel, ctx }: { panel: Panel; ctx: Context }) 
     organize: 'Organize capture',
     search: 'Search & ask VYRA',
     edit: '',
+    tools: '',
   }
   const intent = useRef<{ key: string; op: string; changes: Entry[] } | null>(null)
   function purchase() {
@@ -98,6 +100,7 @@ export default function Actions({ panel, ctx }: { panel: Panel; ctx: Context }) 
   const [limit, more] = useState(40)
   const sum = spending(rows, today.slice(0, 7), profile.currency!)
   const food = nutrition(rows, today)
+  if (type === 'tools' && panel.tool) return <Tools tool={panel.tool} ctx={ctx} profile={row} />
   return (
     <PanelFrame title={titles[type]} ctx={ctx}>
       {type === 'search' && (

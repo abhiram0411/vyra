@@ -121,7 +121,7 @@ export function Shell(props: ShellProps) {
               onClick={search}
             >
               <Search />
-              <span>Search workspace</span>
+              <span>Search</span>
               <kbd aria-hidden="true">
                 {/Mac|iPhone|iPad/.test(navigator.platform) ? '⌘ K' : 'Ctrl K'}
               </kbd>

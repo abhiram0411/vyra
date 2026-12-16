@@ -234,7 +234,25 @@ export function suggest(text: string): Kind {
 }
 export const available = (r: Entry) =>
   r.kind === 'inventory' && r.garment && r.status === 'Available' && Number(r.quantity) > 0
-export function matches(rows: Entry[], occasion: string, season: string) {
+export function matches(rows: Entry[], occasion: string, season: string, personalize = false) {
+  // A local content-based recommender. Learn garment/colour associations
+  // only from this profile's explicitly saved combinations.
+  const examples = new Map<string, number>()
+  const inventory = new Map(rows.filter((r) => r.kind === 'inventory').map((r) => [r.id, r]))
+  const signature = (items: Entry[]) =>
+    items
+      .filter((item) => item.garment !== 'Footwear')
+      .map((item) => [item.garment, item.color?.trim().toLowerCase() || item.id].join('/'))
+      .sort()
+      .join('|')
+  if (personalize)
+    for (const r of rows) {
+      if (r.kind !== 'outfits' || !r.pieces) continue
+      const items = r.pieces.flatMap((id) => inventory.get(id) ?? [])
+      if (items.length !== r.pieces.length) continue
+      const key = signature(items)
+      examples.set(key, (examples.get(key) || 0) + 1)
+    }
   const owned = rows.filter((r) => available(r) && (!season || !r.season || r.season === season))
   const include = (k: string) => owned.filter((r) => r.garment === k)
   const rank = (r: Entry) =>
@@ -251,11 +269,14 @@ export function matches(rows: Entry[], occasion: string, season: string) {
       const harmony =
         colors.some((c) => /black|white|grey|gray|navy|beige/.test(c!)) ||
         new Set(colors).size < colors.length
-      const score = pieces.reduce((n, r) => n + rank(r), 0) + (harmony ? 1 : 0)
+      const similarity = examples.size ? examples.get(signature(group)) || 0 : 0
+      const score =
+        pieces.reduce((n, r) => n + rank(r), 0) + (harmony ? 1 : 0) + Math.min(3, similarity * 2)
       return {
         pieces,
         score,
         reason: [
+          similarity ? 'Matches a combination you saved' : '',
           harmony ? 'Neutral or coordinated tones' : 'Available pieces',
           occasion && pieces.some((r) => r.occasion?.toLowerCase().includes(occasion.toLowerCase()))
             ? 'matches ' + occasion

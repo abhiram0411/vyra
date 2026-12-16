@@ -2,7 +2,10 @@ import { useState, useEffect, lazy, Suspense } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { pages, type Page, type Appearance } from './contract'
-import { agendaRows, mark } from './organize'
+import { reminders } from './preferences'
+import { Reminder } from './features/Reminder'
+import type { Tool } from './features/Tools'
+import { mark } from './organize'
 import { dayPlan } from './today'
 import { layoutKey as keyForLayout, normalizeLayout, readLayout, type Layout } from './design/layout'
 import { Home, Shell } from './design'
@@ -16,7 +19,6 @@ import {
   nutrition,
   money,
   complete,
-  due,
   matchesPurchase,
   modules,
   type Entry,
@@ -28,7 +30,8 @@ const Editor = lazy(() => import('./features/Editor'))
 const Module = lazy(() => import('./features/Module'))
 const Actions = lazy(() => import('./features/Actions'))
 export type Panel = {
-  type: 'edit' | 'purchase' | 'organize' | 'delete' | 'search' | 'erase'
+  tool?: Tool
+  type: 'tools' | 'edit' | 'purchase' | 'organize' | 'delete' | 'search' | 'erase'
   row: Entry
   source?: Entry
 }
@@ -221,6 +224,7 @@ export default function Workspace(props: Props) {
     error,
     toggle,
   }
+  const dueRows = reminders(rows, profile, today, time)
   const current = profile.rev ? panel : { type: 'edit' as const, row: profile }
   return (
     <Shell
@@ -228,13 +232,9 @@ export default function Workspace(props: Props) {
       {...look}
       page={page}
       logout={() => logout().catch((e) => report(e.message))}
-      reminders={
-        profile.reminders
-          ? agendaRows(rows).filter((r) => enabled.includes(modules[r.kind]) && due(r, today, time))
-              .length
-          : 0
-      }
+      reminders={dueRows.length}
     >
+      <Reminder ctx={ctx} due={dueRows} />
       {offline && !api.device && (
         <p role="status" className="error">
           Offline. Reconnect before saving.

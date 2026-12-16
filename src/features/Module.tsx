@@ -1,4 +1,6 @@
-import { changeTag, mark, plainTags, agendaRows, resting, locked, performance } from '../organize'
+import { changeTag, mark, plainTags, resting, locked, performance } from '../organize'
+import { reminders } from '../preferences'
+import { ToolButton, Goals, Wishlist } from './Tools'
 import { Week, PlanActions } from './Week'
 import { NoteText } from './Writing'
 import { WardrobeStage } from '../design/WardrobeStage'
@@ -24,7 +26,6 @@ import {
   spending,
   scheduled,
   rounded,
-  due,
   shift,
   cleanUrl,
   type Entry,
@@ -107,6 +108,7 @@ function Settings({ ctx }: { ctx: Context }) {
           {profile.zone} · {profile.currency} · {profile.units}
         </p>
         <button onClick={() => ctx.edit(profile)}>Edit profile</button>
+        <ToolButton ctx={ctx} name="Reminders" />
       </section>
       <section className="card stack">
         <h2>Appearance</h2>
@@ -160,12 +162,12 @@ function Settings({ ctx }: { ctx: Context }) {
 function Calendar({ ctx, day, select }: { ctx: Context; day: string; select: (d: string) => void }) {
   const { rows, profile, today, time, write } = ctx
   const visible = rows.filter((r) => !profile.hidden?.includes(modules[r.kind]))
-  const dueRows = agendaRows(visible).filter((r) => due(r, today, time))
+  const dueRows = reminders(visible, profile, today, time)
   return (
     <>
       {profile.reminders && !!dueRows.length && (
-        <section className="card stack">
-          <h2>Due now</h2>
+        <details className="due-list">
+          <summary>Due now ({dueRows.length})</summary>
           {dueRows.map((r) => (
             <div className="between" key={r.id}>
               <button className="ghost" onClick={() => select(r.day!)}>
@@ -181,7 +183,7 @@ function Calendar({ ctx, day, select }: { ctx: Context; day: string; select: (d:
               </div>
             </div>
           ))}
-        </section>
+        </details>
       )}
       <MonthAgenda
         day={day}
@@ -200,20 +202,22 @@ function Wardrobe({ ctx }: { ctx: Context }) {
     [season, pick] = useState('')
   const [ignored, reject] = useState<string[]>([])
   const [random, shuffle] = useState('')
-  const combos = matches(ctx.rows, occasion, season)
+  const [personalize, learn] = useState(false)
+  const combos = matches(ctx.rows, occasion, season, personalize)
     .map((c) => ({ ...c, id: c.pieces.map((p) => p.id).join() }))
     .filter((c) => !ignored.includes(c.id))
   const chosen = combos.find((c) => c.id === random) || combos[0]
   const others = combos.filter((c) => c !== chosen)
   const owned = ctx.rows.some((r) => r.kind === 'inventory' && r.garment)
   return (
-    <section className="stack">
+    <section className="stack outfit-studio">
       <div className="between">
         <div>
           <h2>Outfit studio</h2>
-          <small>Suggestions use your available clothes, colours, occasion and season.</small>
+          <small>Suggested on this device from available clothes, colours, occasion and season.</small>
         </div>
         <div className="row">
+          <ToolButton ctx={ctx} name="My sizes" />
           <button disabled={!owned} onClick={() => ctx.add('outfits', { pieces: [] })}>
             Build outfit
           </button>
@@ -241,22 +245,25 @@ function Wardrobe({ ctx }: { ctx: Context }) {
           </select>
         </label>
       </div>
-      {combos.length ? (
-        <div className="grid">
-          {[chosen].map(({ pieces, reason, id }) => (
-            <div className="suggestion" key={id}>
-              <WardrobeStage
-                key={pieces.map((p) => p.id).join()}
-                ctx={ctx}
-                pieces={pieces}
-                reason={reason}
-                season={season}
-              />
-              <button className="ghost" onClick={() => reject([...ignored, id])}>
-                Dismiss suggestion
-              </button>
-            </div>
-          ))}
+      {ctx.rows.some((r) => r.kind === 'outfits') && (
+        <label className="check">
+          <input
+            type="checkbox"
+            checked={personalize}
+            onChange={(e) => {
+              learn(e.target.checked)
+              shuffle('')
+            }}
+          />
+          Prefer combinations similar to my saved outfits
+        </label>
+      )}
+      {chosen ? (
+        <div className="suggestion" key={chosen.id}>
+          <WardrobeStage ctx={ctx} pieces={chosen.pieces} reason={chosen.reason} season={season} />
+          <button className="ghost" onClick={() => reject([...ignored, chosen.id])}>
+            Dismiss suggestion
+          </button>
         </div>
       ) : (
         <p className="muted">
@@ -327,6 +334,7 @@ function Summary({ ctx, day, select }: { ctx: Context; day: string; select: (d: 
           <small className="muted">Adjust the amount before saving.</small>
         </div>
       )}
+      {page === 'Nutrition' && <Goals ctx={ctx} day={day} />}
       {page === 'Finance' && budget > 0 && (
         <ProgressRing
           label={'Budget spent · ' + currency}
@@ -364,7 +372,8 @@ function Card({ r, ctx, day }: { r: Entry; ctx: Context; day: string }) {
     .filter(Boolean)
   const link = (() => {
     try {
-      return cleanUrl(r.url || '')
+      const url = cleanUrl(r.url || '')
+      return url && kind === 'shows' ? new URL(r.url!).href : url
     } catch {
       return undefined
     }
@@ -443,6 +452,13 @@ function Card({ r, ctx, day }: { r: Entry; ctx: Context; day: string }) {
         <button className="ghost" onClick={() => edit(related)}>
           Linked {labels[related.kind]} / {related.title}
         </button>
+      )}
+      {kind === 'wishes' && (
+        <small className="muted">
+          {mark(r, 'imported') || 'Manual entry'}
+          {mark(r, 'stock') ? ' / ' + mark(r, 'stock') : ' / Availability unknown'}
+          {r.price == null ? ' / Price unknown' : ''}
+        </small>
       )}
       {link && (
         <a href={link} target="_blank" rel="noreferrer noopener">
@@ -592,7 +608,7 @@ function Card({ r, ctx, day }: { r: Entry; ctx: Context; day: string }) {
         {kind === 'workouts' && r.status === 'Template' && (
           <button onClick={() => reuse({ status: 'Active', day: today })}>Start workout</button>
         )}
-        {plan && !resting(r) && <PlanActions ctx={ctx} plan={r} />}
+        {plan && performance(r, rows) !== 'Rest' && <PlanActions ctx={ctx} plan={r} />}
         {kind === 'workouts' && r.status === 'Active' && (
           <button onClick={() => edit({ ...r, status: 'Completed' })}>Finish workout</button>
         )}
@@ -637,7 +653,7 @@ export default function Module({ ctx }: { ctx: Context }) {
     page === 'Notes'
       ? ['All', 'Pinned', 'Recent']
       : page === 'Inbox'
-        ? ['All', 'Archive']
+        ? ['All', 'Archived']
         : page === 'Wardrobe'
           ? [
               'All',
@@ -651,7 +667,17 @@ export default function Module({ ctx }: { ctx: Context }) {
               : page === 'Planner'
                 ? ['All', 'Selected day', 'Today', 'Upcoming', 'Completed', 'Checklists']
                 : page === 'Fitness'
-                  ? ['All', 'Selected day', 'Template', 'Planned', 'Active', 'Completed']
+                  ? [
+                      'All',
+                      'Selected day',
+                      'Template',
+                      'Planned',
+                      'Active',
+                      'Completed',
+                      'Modified',
+                      'Skipped',
+                      'Rest',
+                    ]
                   : page === 'Nutrition'
                     ? ['All', 'Reusable', 'Planned', 'Consumed']
                     : page === 'Collections'
@@ -666,20 +692,27 @@ export default function Module({ ctx }: { ctx: Context }) {
     .filter((r) => {
       if (page === 'Calendar')
         return scheduled(r) && r.day === day && !ctx.profile.hidden?.includes(modules[r.kind])
-      if (page === 'Fitness' && resting(r)) return false
+      if (page === 'Fitness' && resting(r)) return tab === 'Rest'
       if (page === 'Notes' && folder && mark(r, 'folder') !== folder) return false
-      if (page === 'Inbox' && !!mark(r, 'archive') !== (tab === 'Archive')) return false
+      if (page === 'Inbox' && !!mark(r, 'archive') !== (tab === 'Archived')) return false
       if (page === 'Wardrobe') return r.kind === 'outfits' || (r.kind === 'inventory' && r.garment)
       if (modules[r.kind] !== page) return false
       if (page === 'Finance') return r.day?.startsWith(day.slice(0, 7))
       if (page === 'Nutrition' && r.status !== 'Reusable' && r.day !== day) return false
       return true
     })
-    .filter(
-      (r) =>
+    .filter((r) => {
+      if (page === 'Fitness' && tab !== 'All' && tab !== 'Selected day') {
+        if (tab === 'Rest') return resting(r)
+        if (r.status === 'Planned') return tab !== 'Completed' && performance(r, rows) === tab
+        return r.status === tab
+      }
+      if (page === 'Planner' && tab === 'Selected day') return r.day === day
+      if (page === 'Collections') return tab === 'All' || tab === r.category
+      return (
         tab === 'All' ||
         tab === 'Recent' ||
-        tab === 'Archive' ||
+        tab === 'Archived' ||
         (tab === 'Selected day' && r.day === day) ||
         (tab === 'Pinned' && r.pinned) ||
         (page === 'Wardrobe' && (tab === r.garment || (tab === 'Outfits' && r.kind === 'outfits'))) ||
@@ -695,8 +728,9 @@ export default function Module({ ctx }: { ctx: Context }) {
                 ? !!r.day && r.day > today
                 : page === 'Planner'
                   ? r.done
-                  : r.status === tab || r.category === tab),
-    )
+                  : r.status === tab || r.category === tab)
+      )
+    })
     .filter((r) => searchText(r).includes(query.toLowerCase()))
     .sort((a, b) =>
       page === 'Notes'
@@ -718,6 +752,7 @@ export default function Module({ ctx }: { ctx: Context }) {
           <p>{descriptions[page]}</p>
         </div>
         <div className="row">
+          {['Calendar', 'Fitness'].includes(page) && <ToolButton ctx={ctx} name="Reminders" />}
           {page === 'Planner' && <button onClick={() => add('checklists')}>Add checklist</button>}
           {page === 'Nutrition' && (
             <button onClick={() => add('drinks', { day })}>Water or supplement</button>
@@ -781,6 +816,7 @@ export default function Module({ ctx }: { ctx: Context }) {
             </div>
           )}
           {page === 'Calendar' && <Calendar ctx={ctx} day={day} select={select} />}
+          {page === 'Shopping' && <Wishlist ctx={ctx} />}
           {page === 'Wardrobe' && <Wardrobe ctx={ctx} />}
           {['Nutrition', 'Finance'].includes(page) && <Summary ctx={ctx} day={day} select={select} />}
           <div className="between">

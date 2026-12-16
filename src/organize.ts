@@ -31,6 +31,7 @@ export const locked = (r: Entry) =>
   r.kind === 'workouts' && r.status === 'Planned' && !!mark(r, 'locked')
 export const resting = (r: Entry) => r.kind === 'workouts' && r.status === 'Planned' && !!mark(r, 'rest')
 export function performance(plan: Entry, rows: Entry[]) {
+  if (rows.some((r) => resting(r) && r.day === plan.day)) return 'Rest'
   const log = rows.find(
     (r) =>
       r.kind === 'workouts' &&

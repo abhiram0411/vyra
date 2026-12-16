@@ -87,7 +87,7 @@ export function Week({ ctx, day, select }: { ctx: Context; day: string; select: 
                 <button onClick={() => ctx.add('workouts', { day, status: 'Planned' })}>
                   Plan workout
                 </button>
-                {!daily.length && (
+                {daily.every((r) => r.status === 'Planned') && (
                   <button
                     disabled={ctx.busy}
                     onClick={() =>

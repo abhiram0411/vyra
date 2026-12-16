@@ -241,3 +241,9 @@ Started at 8b6c9b9 after matching the GitHub and checkout trees. Reviewed the ne
 ### UI-04 · 16 December 2026
 
 UI-03 is on GitHub as f1c4dd0. Regenerated two resolution-specific fallbacks from the new one-mesh WebGL scene. Verified container bounds and reviewed the rendered artwork in both themes. Checked desktop, mobile and reduced-motion scroll checkpoints. The two dedicated calendar Playwright tests passed twice, including leap days, edit-in-place, overlapping times, keyboard return and 320 px layout. Isolated modules passed TypeScript and lint. The redesign remains a development branch.
+
+### UI-05 · 16 December 2026
+
+Both added budget and calculator browser cases passed. Narrow touch entry and WebGL interruption also passed. Axe found that the visible search text differed from the accessible name. Both now say Search. The related-record picker, source-link preview and checklist selection now have distinct labels and state setters.
+
+Vitest discovered five external Node test suites in the downloaded guides that returned no Vitest suites. Excluded only the installed guides and denied their directory through the development server. All VYRA test files remain included. Simultaneous builds exhausted the in-memory PostgreSQL startup time on this host. Running one test worker retained all timeout thresholds. Each of the 27 project assertions passed, including the additional record and suggestion cases. A rest marker can now pause reminders for a whole planned day without editing any locked exercise. The regression test separates the skipped, active and rest-day scenarios. The dependency audit found zero known vulnerabilities. Offline provider tests passed 6/6.

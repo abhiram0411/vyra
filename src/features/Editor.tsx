@@ -12,11 +12,12 @@ import {
   type SetLog,
 } from '../model'
 import { PanelFrame, type Context, type Panel } from '../workspace'
+import { linkDetails } from './product'
 import { Writing } from './Writing'
 import { changeTag, mark, locked, resting, plainTags, editTags } from '../organize'
 import { upload, save } from '../api'
 const PhotoEditor = lazy(() => import('./PhotoEditor'))
-const currencies = ['INR', 'USD', 'EUR', 'GBP', 'AUD', 'CAD']
+import { currencies } from '../preferences'
 const garments = ['Top', 'Bottom', 'One-piece', 'Footwear', 'Layer', 'Accessory']
 export default function Editor({ ctx, panel }: { ctx: Context; panel: Panel }) {
   const { row, source } = panel
@@ -118,13 +119,30 @@ export default function Editor({ ctx, panel }: { ctx: Context; panel: Panel }) {
   const [amount, cost] = useState(
     (row.amount ?? row.price) != null ? String((row.amount ?? row.price)! / 100) : '',
   )
+  const linkFirst = kind === 'wishes' || kind === 'shows'
+  const link = linkDetails(draft.url || '')
+  function applyLink() {
+    if (!link) return
+    let next = changeTag(draft, 'imported', 'Link fields ' + today)
+    if (link.title) next.title = link.title
+    if (kind === 'wishes' && link.offer) {
+      cost(link.offer.price)
+      next.currency = link.offer.currency
+    }
+    if (kind === 'shows') {
+      if (link.category) next.category = link.category
+      if (link.year) next.year = link.year
+    }
+    next = changeTag(next, 'stock', '')
+    patch(next)
+  }
   const [list, changeList] = useState(
     row.items
       ?.filter((i) => !i.item)
       .map((i) => i.text)
       .join('\n') || '',
   )
-  const [links, link] = useState(row.items?.flatMap((i) => (i.item ? [i.item] : [])) || [])
+  const [links, setLinks] = useState(row.items?.flatMap((i) => (i.item ? [i.item] : [])) || [])
   const name = kind === 'inventory' && draft.garment ? 'garment' : labels[kind]
   const title = onboarding ? 'Make VYRA yours' : (row.rev ? 'Edit ' : 'Add ') + name
   const field = (key: keyof Entry, label: string, type = 'text', required = false, wide = false) => (
@@ -139,7 +157,12 @@ export default function Editor({ ctx, panel }: { ctx: Context; panel: Panel }) {
         step={type === 'number' ? (key === 'year' ? 1 : 0.001) : undefined}
         maxLength={key === 'title' ? 200 : key === 'url' ? 2048 : 300}
         value={String(draft[key] ?? '')}
-        onChange={(e) =>
+        onChange={(e) => {
+          if (key === 'url' && linkFirst) {
+            const next = changeTag(changeTag(draft, 'imported', ''), 'stock', '')
+            patch({ ...next, url: e.target.value })
+            return
+          }
           patch({
             [key]:
               type === 'number'
@@ -148,7 +171,7 @@ export default function Editor({ ctx, panel }: { ctx: Context; panel: Panel }) {
                   : Number(e.target.value)
                 : e.target.value,
           })
-        }
+        }}
       />
     </label>
   )
@@ -200,6 +223,11 @@ export default function Editor({ ctx, panel }: { ctx: Context; panel: Panel }) {
   }
   async function submit() {
     if (saving.current) return
+    if (autosave === 'Saved' && !manual) {
+      ctx.close()
+      return
+    }
+    saving.current = true
     fail('')
     wait(true)
     try {
@@ -212,6 +240,15 @@ export default function Editor({ ctx, panel }: { ctx: Context; panel: Panel }) {
         day: draft.day || undefined,
         ends: draft.ends || undefined,
       }
+      if (result.url && (linkFirst || kind === 'captures')) {
+        if (kind === 'shows') result.url = new URL(draft.url!.trim()).href
+        if (!result.title) {
+          result.title = link?.title || new URL(result.url).hostname
+          if (link?.title && linkFirst)
+            result.tags = changeTag(result, 'imported', 'Link title ' + today).tags
+        }
+      }
+      if (kind === 'captures' && !result.title && photo) result.title = 'Photo ' + today + ' ' + ctx.time
       if (kind === 'drinks' && result.category === 'Water') result.title = 'Water'
       if (kind === 'inventory' && result.garment && !result.title && (photo || draft.photo))
         result.title =
@@ -299,6 +336,7 @@ export default function Editor({ ctx, panel }: { ctx: Context; panel: Panel }) {
     } catch (e) {
       fail((e as Error).message)
     } finally {
+      saving.current = false
       wait(false)
     }
   }
@@ -402,13 +440,54 @@ export default function Editor({ ctx, panel }: { ctx: Context; panel: Panel }) {
             </>
           ) : (
             <>
+              {linkFirst && (
+                <>
+                  {field('url', 'URL', 'url', false, true)}
+                  {link ? (
+                    <div className="wide link-preview">
+                      <strong>{link.hostname}</strong>
+                      {link.title ||
+                      (kind === 'wishes' && link.offer) ||
+                      (kind === 'shows' && (link.year || link.category)) ? (
+                        <>
+                          <p>
+                            {[
+                              link.title,
+                              kind === 'shows' && link.category,
+                              kind === 'shows' && link.year,
+                              kind === 'wishes' &&
+                                link.offer &&
+                                link.offer.currency + ' ' + link.offer.price,
+                            ]
+                              .filter(Boolean)
+                              .join(' / ')}
+                          </p>
+                          <button type="button" onClick={applyLink}>
+                            Use shared details
+                          </button>
+                        </>
+                      ) : (
+                        <p>Only the link is available. You can save it now or add details.</p>
+                      )}
+                      <small>Checked the link on this device. No live site lookup.</small>
+                    </div>
+                  ) : (
+                    <small className="wide muted">
+                      Paste a link or enter a title. Add a photo if you have one.
+                    </small>
+                  )}
+                </>
+              )}
               {kind !== 'budgets' &&
                 !(kind === 'drinks' && draft.category === 'Water') &&
                 field(
                   'title',
                   'Title',
                   'text',
-                  kind !== 'outfits' && !(kind === 'inventory' && draft.garment),
+                  kind !== 'captures' &&
+                    !linkFirst &&
+                    kind !== 'outfits' &&
+                    !(kind === 'inventory' && draft.garment),
                   true,
                 )}
               {kind === 'tasks' && (
@@ -456,7 +535,9 @@ export default function Editor({ ctx, panel }: { ctx: Context; panel: Panel }) {
                           type="checkbox"
                           checked={links.includes(r.id)}
                           onChange={(e) =>
-                            link(e.target.checked ? [...links, r.id] : links.filter((k) => k !== r.id))
+                            setLinks(
+                              e.target.checked ? [...links, r.id] : links.filter((k) => k !== r.id),
+                            )
                           }
                         />
                         {r.title}
@@ -726,11 +807,12 @@ export default function Editor({ ctx, panel }: { ctx: Context; panel: Panel }) {
                   {field('location', 'Location')}
                 </>
               )}
-              {(['captures', 'wishes', 'shows', 'discoveries'].includes(kind) || draft.url) &&
+              {!linkFirst &&
+                (['captures', 'discoveries'].includes(kind) || draft.url) &&
                 field('url', 'URL', 'url', false, true)}
               {kind === 'wishes' && (
                 <small className="wide muted">
-                  Links stay private. Use the title and price from the listing, or add a screenshot.
+                  Prices and availability can change. Check the store before buying.
                 </small>
               )}
               {(['captures', 'wishes', 'shows', 'discoveries'].includes(kind) || draft.reason) &&

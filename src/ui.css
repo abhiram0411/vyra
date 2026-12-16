@@ -336,8 +336,8 @@ select {
   }
 }
 html:is([data-motion='balanced'], [data-motion='cinematic']) {
-  --enter: 320ms;
-  --ease: cubic-bezier(0.2, 0, 0, 1);
+  --enter: var(--motion-travel);
+  --ease: var(--motion-exit);
   .page {
     animation: page-arrive var(--enter) var(--ease);
     transform-origin: center 14%;
@@ -346,7 +346,7 @@ html:is([data-motion='balanced'], [data-motion='cinematic']) {
     animation: panel-arrive 270ms var(--ease);
   }
   .dialog:not(.inspector)[data-state='closed'] {
-    animation: panel-leave 180ms ease-in;
+    animation: panel-leave var(--motion-fast) var(--ease);
   }
   .module-links button,
   .empty > svg {
@@ -809,4 +809,24 @@ html[data-motion='reduced'] *::after {
   .outfit-studio .wardrobe-stage > :not(.flat-lay) {
     grid-column: 2;
   }
+}
+.link-preview {
+  display: grid;
+  gap: 6px;
+  background: var(--bg);
+  padding: 12px;
+  border-radius: 10px;
+}
+.link-preview button {
+  justify-self: start;
+}
+.due-list summary {
+  color: var(--accent);
+  font-weight: 600;
+  cursor: pointer;
+  padding-block: 12px;
+}
+.due-list .between {
+  padding-block: 8px;
+  border-bottom: 1px solid var(--border);
 }

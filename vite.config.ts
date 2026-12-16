@@ -34,6 +34,7 @@ export default defineConfig(({ command }) => ({
         '**/.env*',
         '**/*.{crt,pem,sqlite,sqlite*}',
         '**/.git/**',
+        '**/.agents/**',
         '**/.local/**',
         '**/server/**',
       ],

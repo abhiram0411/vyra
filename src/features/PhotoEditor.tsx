@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import { PhotoStack } from '../design'
 import { device, image } from '../api'
 import type { Entry } from '../model'
+import { changeTag } from '../organize'
 import { product } from './product'
 import workerPath from 'tesseract.js/dist/worker.min.js?url'
 import corePath from 'tesseract.js-core/tesseract-core-lstm.wasm.js?url'
@@ -105,8 +106,13 @@ export default function PhotoEditor({
     try {
       const info = product(await file.text())
       patch({
+        tags: changeTag(
+          changeTag(row, 'stock', info.availability || ''),
+          'imported',
+          'Product file ' + new Date().toISOString().slice(0, 10),
+        ).tags,
         title: info.title,
-        url: info.url || row.url,
+        url: row.url || info.url,
         category: info.category || row.category,
         currency: info.offer?.currency || row.currency,
       })
@@ -279,6 +285,18 @@ export default function PhotoEditor({
           <div className="row">
             <button type="button" disabled={working} onClick={cut}>
               Remove background
+            </button>
+            <button
+              type="button"
+              disabled={working}
+              onClick={() => {
+                const download = document.createElement('a')
+                download.href = canvas.current!.toDataURL('image/png')
+                download.download = 'vyra-garment.png'
+                download.click()
+              }}
+            >
+              Download PNG
             </button>
             <button type="button" disabled={working} onClick={reset}>
               Use original
