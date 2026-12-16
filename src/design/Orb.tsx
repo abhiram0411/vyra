@@ -9,7 +9,7 @@ import {
   type ReactNode,
   type PointerEvent,
 } from 'react'
-import { Pause, Play, Rotate3D } from 'lucide-react'
+import { ArrowDown, Pause, Play, Rotate3D } from 'lucide-react'
 
 const OrbScene = lazy(() => import('./OrbScene'))
 
@@ -30,7 +30,7 @@ function supportsScene() {
   const device = navigator as Navigator & {
     connection?: { saveData?: boolean }
   }
-  if (device.connection?.saveData) return false
+  if (device.connection?.saveData || !('IntersectionObserver' in window)) return false
   try {
     const context = document
       .createElement('canvas')
@@ -57,15 +57,17 @@ const dust = Array.from({ length: 3 }, (_, layer) => (
 
 export function Orb({ reduced }: { reduced: boolean }) {
   const ref = useRef<HTMLDivElement>(null)
-  const gesture = useRef({ x: 0, y: 0, until: 0, turn: 0, travel: 0 })
+  const gesture = useRef({ heldAt: 0, x: 0, y: 0, until: 0, turn: 0, travel: 0 })
   const [lost, setLost] = useState(false)
+  const [showMark, setShowMark] = useState(false)
   const [paused, setPaused] = useState(false)
   const [requested, requestScene] = useState(false)
   const [active, setActive] = useState(false)
   const [ready, setReady] = useState(false)
   const onReady = useCallback(() => {
-    if (gesture.current.until > performance.now() - 3000) {
-      if (gesture.current.until) gesture.current.until = performance.now() + 800
+    const now = performance.now()
+    if (gesture.current.until && gesture.current.until > now - 3000) {
+      gesture.current.until = now + 800
     }
     setReady(true)
   }, [])
@@ -82,11 +84,15 @@ export function Orb({ reduced }: { reduced: boolean }) {
   }, [interact, reduced, paused, lost, requested])
   useEffect(() => {
     if (reduced || !ref.current) return
+    if (!('IntersectionObserver' in window)) return
     let visible = true
     const check = () => {
       const show = visible && !document.hidden
       setActive(show)
-      if (!show) setReady(false)
+      if (!show) {
+        gesture.current.heldAt = 0
+        setReady(false)
+      }
     }
     const observer = new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting
@@ -113,7 +119,7 @@ export function Orb({ reduced }: { reduced: boolean }) {
             .timeline({ paused: true, defaults: { ease: 'none' } })
             .to(stage.querySelector('h1 span:first-child'), { xPercent: -28, rotationY: 32 }, 0)
             .to(stage.querySelector('h1 span:last-child'), { xPercent: 28, rotationY: -32 }, 0)
-            .to(stage.querySelector('.orb-art'), { scale: 1.16, yPercent: 7 }, 0)
+            .to(stage.querySelector('.orb-art'), { scale: 1.16, yPercent: -9 }, 0)
           const scroll = () => {
             const t = Math.max(0, Math.min(1, scrollY / stage.offsetHeight))
             gesture.current.travel = t
@@ -143,13 +149,17 @@ export function Orb({ reduced }: { reduced: boolean }) {
   }, [active, reduced, paused])
   const enabled = active && requested && !reduced && !lost
   function point(e: PointerEvent<HTMLDivElement>) {
-    if (reduced || paused) return
+    if (reduced || paused || !e.isPrimary) return
     interact()
     const rect = e.currentTarget.getBoundingClientRect()
     const g = gesture.current
     g.x = (e.clientX - rect.left) / rect.width - 0.5
     g.y = 0.5 - (e.clientY - rect.top) / rect.height
     g.until = performance.now() + 950
+    if (e.type === 'pointerdown' && e.button === 0) {
+      e.currentTarget.setPointerCapture(e.pointerId)
+      g.heldAt = performance.now()
+    }
     if (e.type === 'pointerdown' && !ready) {
       const burst = e.currentTarget.querySelector('.burst')!
       burst.setAttribute('transform', 'translate(' + (g.x + 0.5) * 640 + ' ' + (0.5 - g.y) * 640 + ')')
@@ -174,6 +184,9 @@ export function Orb({ reduced }: { reduced: boolean }) {
         data-ready={enabled && ready}
         onPointerMove={point}
         onPointerDown={point}
+        onLostPointerCapture={() => {
+          gesture.current.heldAt = 0
+        }}
       >
         <img
           width="1100"
@@ -181,7 +194,7 @@ export function Orb({ reduced }: { reduced: boolean }) {
           fetchPriority="high"
           src="/design/living-orb.webp"
           srcSet="/design/living-orb-640.webp 640w, /design/living-orb.webp 1100w"
-          sizes="(max-width: 640px) 100vw, 700px"
+          sizes="(max-width: 900px) min(88vw, 52svh), min(69.3svh, 777px)"
           alt=""
         />
         {!reduced && (
@@ -205,14 +218,46 @@ export function Orb({ reduced }: { reduced: boolean }) {
         {enabled && (
           <SafeCanvas lost={onLost}>
             <Suspense fallback={null}>
-              <OrbScene gesture={gesture} paused={paused} onReady={onReady} onLost={onLost} />
+              <OrbScene
+                gesture={gesture}
+                paused={paused}
+                showMark={showMark}
+                onReady={onReady}
+                onLost={onLost}
+              />
             </Suspense>
           </SafeCanvas>
         )}
       </div>
+      <a className="demo-link" href="#connections">
+        <ArrowDown size={18} />
+        Try a capture
+      </a>
       {!reduced && (
         <div className="art-controls">
-          <span>{paused ? 'Motion paused' : 'Touch the dots'}</span>
+          <span>
+            {paused ? 'Motion paused' : lost ? 'Tap the dots' : showMark ? 'VYRA mark' : 'Hold the dots'}
+          </span>
+          {!lost && (
+            <button
+              className="icon-btn"
+              aria-label="Form the VYRA mark"
+              title={showMark ? 'Return to knot' : 'Form the VYRA mark'}
+              aria-pressed={showMark}
+              onClick={() => {
+                interact()
+                setPaused(false)
+                setShowMark(!showMark)
+              }}
+            >
+              <svg viewBox="0 0 42 38" width="19" height="19" aria-hidden="true">
+                <path
+                  fill="currentColor"
+                  d="M1 4H11.8L21 22.8L30.2 4H41L26 34H16Z M15.5 4H26.5L21 15.5Z"
+                />
+              </svg>
+            </button>
+          )}
           {!lost && (
             <button
               className="icon-btn"

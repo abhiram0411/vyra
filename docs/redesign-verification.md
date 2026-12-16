@@ -1,5 +1,16 @@
 # VYRA v3 · Branch evidence
 
+## UI-08 · 16 December 2026 · feature/ui-redesign
+
+The interactive landing page and workspace motion are a branch candidate based on `5713a88`. They have not been deployed.
+
+- Node 24.24.0 and isolated Chromium with `VYRA_DB=memory://` passed `npm run check`, including the secret scan, ESLint, 27 Vitest cases, strict types, production build, release smoke and 45 Playwright cases. Three new browser cases cover keyboard formation and pause, mobile draft switching with repeated navigation and temporary desktop hover previews. The previous 42 cases remain. Prettier passed on the changed TypeScript and CSS. The six offline provider cases passed and npm audit reported zero known vulnerabilities.
+- The default and simulated dual-mode builds passed at 390 and 1366 px with CLS 0. Startup JavaScript measured 163,674 and 224,910 bytes gzip respectively. The deferred scene measured 251,316 bytes gzip in both builds. Vite warns about the uncompressed chunk. The compressed scene is 4,684 bytes below the existing 256,000-byte limit.
+- The synthetic dual-mode build passed simulated GitHub, member email, session, deletion, photo and export paths. The separate browser-only run covered persistence, OCR, linked purchases, photo export, erase and mobile navigation. No live credentials, sign-in messages or records were used.
+- All 12 examples were exercised at 320, 390 and 1280 px with reduced motion. Following a suggestion moved focus to the example. The sample phrase stayed out of the URL and web storage. The local run made no external requests or writes. Both themes passed the landing axe checks at those widths. A separate tour of 14 workspace routes plus Week and Day found no document overflow at 320, 390, 820 or 1440 px and no axe violations on the tested settled views at 390 and 1440 px.
+- Inspected the initial scene, held V, release, theme transition, zoom, sample cards, and mobile, desktop and reduced-motion scroll positions. Render review retained advisories for the two-tone heading, dotted coastal illustration, type weights and short caption. Copy review flagged TSX operators as exclamation marks. These reviews found no blocking errors.
+- Physical touch comfort, Safari, Firefox, assistive technology and a real hosted session still need verification. Existing hosted evidence belongs to RELEASE-16. No authentication, API, dependency, public asset, security policy, database or deployment file changed in UI-08.
+
 ## RELEASE-16 · 16 December 2026
 
 The owner subsequently authorized deployment of UI-06. Cloudflare Pages confirmed `7a4b289` on the [production site](https://vyra-workspace.pages.dev/). See [the release record](agent-progress.md) for production-specific measurements, live route checks and remaining limits. The earlier branch-only scope below describes the development review.

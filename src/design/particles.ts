@@ -7,6 +7,7 @@ export const span = 8.4
 export function particles() {
   const xyz: number[] = []
   const bead: number[] = []
+  const mark: number[] = []
   let seed = 123
   const random = () => {
     seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
@@ -38,19 +39,34 @@ export function particles() {
       point.x += 0.24
       point.y += 0.14
       xyz.push(point.x, point.y, point.z)
+      // A second destination for each bead traces the two arms and inset
+      // triangle of the V mark. Use independent phases to keep the knot stable.
+      const u = ((i * 71 + j * 167) % 461) / 461
+      const v = ((i * 211 + j * 43) % 463) / 463
+      const z = 0.42 * sin(a)
+      if (j < 5) {
+        const height = Math.sqrt(u)
+        mark.push((v - 0.5) * 1.88 * height, 0.56 + 1.94 * height, z)
+      } else {
+        const outer = 3.38 - 2.54 * u
+        const inner = Math.max(0, 1.56 - 2.5 * u)
+        const x = inner + (outer - inner) * v
+        mark.push((i % 2 ? -1 : 1) * x, 2.5 - 5 * u, z)
+      }
       bead.push(random() * 6.283, (dust ? 0.012 : 0.03) + random() ** 2 * (dust ? 0.029 : 0.033), sin(a))
     }
   }
   const shape = new BufferGeometry()
   shape.setAttribute('position', new Float32BufferAttribute(xyz, 3))
+  shape.setAttribute('mark', new Float32BufferAttribute(mark, 3))
   shape.setAttribute('bead', new Float32BufferAttribute(bead, 3))
   return shape
 }
 
 export const vertexShader = `
-  attribute vec3 bead;
+  attribute vec3 bead, mark;
   uniform vec2 pointer;
-  uniform float time, strength, pixels, travel;
+  uniform float time, strength, pixels, travel, gather;
   varying vec3 tint;
   void main(){
     vec3 p=position;
@@ -60,10 +76,13 @@ export const vertexShader = `
     p+=.023*vec3(cos(phase+time),sin(phase+time),0.);
     p*=1.+travel*.26;
     p.xy+=travel*travel*.58*vec2(sin(phase),cos(phase));
+    float blend=smoothstep(.0,1.,gather);
+    p=mix(p,mark,blend);
+    p.z+=sin(phase)*sin(blend*3.14159)*1.4;
     vec4 eye=modelViewMatrix*vec4(p,1.);
     vec2 delta=eye.xy-pointer;
     float dist=length(delta);
-    float force=strength*exp(-dist*dist*.95);
+    float force=(1.-blend)*strength*exp(-dist*dist*.95);
     eye.xy+=force*(delta/(dist+.065)*1.28+vec2(sin(phase),cos(phase))*.28);
     eye.z+=force*cos(phase)*.45;
     float light=clamp(.54+.21*bead.z+.15*p.z+.08*cos(flow),0.,1.);

@@ -3,15 +3,16 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { Vector2, ShaderMaterial, type Points } from 'three'
 import { particles, span, vertexShader, fragmentShader } from './particles'
 
-export type Gesture = { x: number; y: number; until: number; turn: number; travel: number }
+type Gesture = { heldAt: number; x: number; y: number; until: number; turn: number; travel: number }
 type Props = {
   gesture: RefObject<Gesture>
   paused: boolean
+  showMark: boolean
   onReady: () => void
   onLost: () => void
 }
 
-function Cloud({ gesture, paused, onReady, onLost }: Props) {
+function Cloud({ gesture, paused, showMark, onReady, onLost }: Props) {
   const [geometry] = useState(particles)
   const [material] = useState(
     () =>
@@ -23,6 +24,7 @@ function Cloud({ gesture, paused, onReady, onLost }: Props) {
           pointer: { value: new Vector2() },
           time: { value: 0 },
           strength: { value: 0 },
+          gather: { value: 0 },
           pixels: { value: 1 },
           travel: { value: 0 },
         },
@@ -66,7 +68,12 @@ function Cloud({ gesture, paused, onReady, onLost }: Props) {
     const g = gesture.current
     const dt = Math.min(delta, 0.06)
     const t = (uniforms.time.value += dt)
-    const active = performance.now() < g.until
+    const now = performance.now()
+    const active = now < g.until
+    const holding = g.heldAt > 0 && now - g.heldAt > 230
+    const gather = uniforms.gather
+    gather.value += (Number(showMark || holding) - gather.value) * (1 - Math.exp(-dt * 5))
+    const drift = 1 - gather.value
     const mix = 1 - Math.exp(-dt * 10)
     const pointer = uniforms.pointer.value
     if (uniforms.strength.value < 0.04) pointer.set(g.x * span, g.y * span)
@@ -75,9 +82,10 @@ function Cloud({ gesture, paused, onReady, onLost }: Props) {
     uniforms.strength.value += (Number(active) - uniforms.strength.value) * mix
     uniforms.travel.value += (g.travel - uniforms.travel.value) * mix
     const angles = cloud.current.rotation
-    angles.x += (0.17 * Math.sin(t * 0.47) - g.y * 0.46 * Number(active) - angles.x) * mix
-    angles.y += (0.23 * Math.sin(t * 0.36) + g.x * 0.6 * Number(active) + g.turn - angles.y) * mix * 0.49
-    angles.z = 0.17 * Math.sin(t * 0.31) + g.travel * 0.65
+    angles.x += ((0.17 * Math.sin(t * 0.47) - g.y * 0.46 * Number(active)) * drift - angles.x) * mix
+    angles.y +=
+      ((0.23 * Math.sin(t * 0.36) + g.x * 0.6 * Number(active)) * drift + g.turn - angles.y) * mix * 0.49
+    angles.z = (0.17 * Math.sin(t * 0.31) + g.travel * 0.65) * drift
   })
   return <points ref={cloud} geometry={geometry} material={material} />
 }

@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { ArrowLeft, ArrowRight, X } from 'lucide-react'
 import * as Dialog from '@radix-ui/react-dialog'
 import { MotionConfig } from 'motion/react'
@@ -7,26 +8,12 @@ import { Brand } from './Primitives'
 import { modules, suggest } from '../model'
 import { ThemeSwitch } from './theme'
 import { device, browserOption, emailEnabled, requestEmailLink } from '../api'
+import { ModuleExplorer } from './ModuleExplorer'
 import { Orb } from './Orb'
 import './landing.css'
 
 const google = import.meta.env.VITE_ENABLE_GOOGLE === 'true'
 const github = import.meta.env.VITE_ENABLE_GITHUB === 'true'
-const features: [Page, string][] = [
-  ['Planner', 'Turn tasks into routines and reuse checklists before you leave.'],
-  ['Notes', 'Write down ideas, tag them and pin what matters.'],
-  ['Fitness', 'Log every set and compare it with your last session.'],
-  ['Wardrobe', 'Build outfits from photos of clothes you own.'],
-  ['Calendar', 'See events, deadlines and workouts on one schedule.'],
-  ['Nutrition', 'Track meals, macros, supplements and water.'],
-  ['Finance', 'Check your spending against your monthly budget.'],
-  ['Shopping', 'Save product links and record what you buy.'],
-  ['Entertainment', 'Keep a watchlist with the reason each title caught your eye.'],
-  ['Collections', 'Group places, websites and inspiration by interest.'],
-  ['Inventory', 'Keep track of where things are and when supplies run low.'],
-  ['Inbox', 'Capture text, links or screenshots and sort them when you’re ready.'],
-]
-
 const stories: { title: string; example: string; steps: [Page, string][] }[] = [
   {
     title: 'A film you want to watch',
@@ -59,59 +46,78 @@ const stories: { title: string; example: string; steps: [Page, string][] }[] = [
 
 function Connections() {
   const [index, select] = useState(0)
-  const [draft, change] = useState<string>()
+  const [drafts, change] = useState<Record<number, string>>({})
   const { title, example, steps } = stories[index]
-  const input = draft ?? example
+  const input = drafts[index] ?? example
   const target = input.trim() ? modules[suggest(input)] : null
+  const custom = input !== example
   const step = (delta: number) => {
     select((index + delta + stories.length) % stories.length)
-    change(undefined)
   }
   return (
     <section id="connections" className="connections" aria-label="Connected workflows">
       <div className="story-copy">
-        <h2>What would you save?</h2>
-        <p>Edit an example to see where VYRA would file it. You choose the destination when you save.</p>
-        <p>This preview runs in your browser. Nothing here is saved.</p>
+        <h2>
+          What would <em>you save?</em>
+        </h2>
+        <p>Try a thought of your own. VYRA suggests where it belongs. You decide where to keep it.</p>
+        <p>This preview stays in your browser and clears on reload.</p>
       </div>
-      <div className="story-preview">
-        <div className="story-controls">
-          <button className="icon-btn" aria-label="Previous workflow" onClick={() => step(-1)}>
-            <ArrowLeft size={18} />
-          </button>
-          <h3 aria-live="polite">
-            <span key={index}>{title}</span>
-          </h3>
-          <button className="icon-btn" aria-label="Next workflow" onClick={() => step(1)}>
-            <ArrowRight size={18} />
-          </button>
-        </div>
-        <label htmlFor="capture-example">Example capture</label>
-        <textarea
-          id="capture-example"
-          value={input}
-          maxLength={240}
-          rows={3}
-          autoComplete="off"
-          spellCheck={false}
-          onChange={(event) => change(event.target.value)}
-        />
-        <p aria-live="polite" aria-atomic="true">
-          {target ? (
-            <>
-              Suggested module <a href={'#tool-' + target}>{target}</a>
-            </>
+      <div className="story-stack" data-story={index}>
+        <div className="story-preview">
+          <div className="story-controls">
+            <button className="icon-btn" aria-label="Previous workflow" onClick={() => step(-1)}>
+              <ArrowLeft size={18} />
+            </button>
+            <h3 aria-live="polite">
+              <span key={index}>{custom ? 'Your own idea' : title}</span>
+            </h3>
+            <button className="icon-btn" aria-label="Next workflow" onClick={() => step(1)}>
+              <ArrowRight size={18} />
+            </button>
+          </div>
+          <div className="between">
+            <label htmlFor="capture-example">Example capture</label>
+            <button
+              className="restore-example"
+              disabled={!custom}
+              onClick={() => change({ ...drafts, [index]: example })}
+            >
+              Reset
+            </button>
+          </div>
+          <textarea
+            id="capture-example"
+            value={input}
+            maxLength={240}
+            rows={3}
+            autoComplete="off"
+            spellCheck={false}
+            onChange={(event) => change({ ...drafts, [index]: event.target.value })}
+          />
+          <p aria-live="polite" aria-atomic="true">
+            {target ? (
+              <>
+                Suggested module <Link to={'#tool-' + target}>{target}</Link>
+              </>
+            ) : (
+              'Enter a thought to see a suggestion.'
+            )}
+          </p>
+          {custom ? (
+            <div className="story-steps">
+              <a href="#modules">Explore all modules</a>
+            </div>
           ) : (
-            'Enter a thought to see a suggestion.'
+            <ol aria-label="Steps for this example" className="story-steps">
+              {steps.map(([page, action]) => (
+                <li key={action}>
+                  <Link to={'#tool-' + page}>{action}</Link>
+                </li>
+              ))}
+            </ol>
           )}
-        </p>
-        <ol aria-label="Steps for this example" className="story-steps">
-          {steps.map(([page, action]) => (
-            <li key={action}>
-              <a href={'#tool-' + page}>{action}</a>
-            </li>
-          ))}
-        </ol>
+        </div>
       </div>
     </section>
   )
@@ -221,7 +227,7 @@ export function Landing(props: LandingProps) {
             <Orb reduced={reduced} />
             <div className="hero-copy">
               <h2>Your day, connected.</h2>
-              <p>Keep plans, photos and notes together in one private workspace.</p>
+              <p>Keep your plans, photos and notes together in one private workspace.</p>
               <div className="callouts">
                 <button className="primary" onClick={() => open('signup')}>
                   Get started <ArrowRight size={18} aria-hidden="true" />
@@ -237,20 +243,7 @@ export function Landing(props: LandingProps) {
             </div>
           </div>
           <Connections />
-          <section className="module-gallery" id="modules" aria-labelledby="mods-title">
-            <div className="directory-head">
-              <h2 id="mods-title">Inside your workspace</h2>
-              <p>{features.length} modules. Choose which ones appear in your workspace from Settings.</p>
-            </div>
-            <dl className="module-index">
-              {features.map(([title, body]) => (
-                <div key={title} id={'tool-' + title} tabIndex={-1}>
-                  <dt>{title}</dt>
-                  <dd>{body}</dd>
-                </div>
-              ))}
-            </dl>
-          </section>
+          <ModuleExplorer />
         </main>
         <footer className="between">
           <Brand />

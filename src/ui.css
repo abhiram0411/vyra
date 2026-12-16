@@ -363,6 +363,7 @@ html:is([data-motion='balanced'], [data-motion='cinematic']) {
     animation-delay: 70ms;
   }
   .tabs button[aria-pressed='true'],
+  .week-days button[aria-pressed='true']:not(:focus-visible),
   .month button[aria-pressed='true'] {
     animation: settle 0.2s ease-out;
   }
@@ -386,7 +387,6 @@ html[data-motion='subtle'] {
   }
   .photo-stack button,
   .depth,
-  .module-tile,
   .module-links button,
   button:active {
     transform: none !important;

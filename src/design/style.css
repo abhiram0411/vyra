@@ -563,8 +563,7 @@ html[data-ink]::view-transition-image-pair(root) {
 
 /* The public canvas */
 .landing {
-  --pad: clamp(26px, 6.45vw, 104px);
-  max-width: 1570px;
+  --pad: clamp(20px, 5vw, 88px);
   margin-inline: auto;
   padding-inline: var(--pad);
   isolation: isolate;
@@ -580,7 +579,6 @@ html[data-ink]::view-transition-image-pair(root) {
   gap: 18px;
   align-items: center;
   min-height: 90px;
-  border-bottom: 1px solid var(--border);
 }
 .landing-nav > a {
   justify-self: start;
@@ -704,65 +702,6 @@ html[data-ink]::view-transition-image-pair(root) {
 .orb-art[data-ready='true'] > img {
   opacity: 0;
 }
-.module-gallery {
-  border-top: 1px solid var(--border);
-  padding: clamp(30px, 3vw, 44px) 0 clamp(50px, 6vw, 96px);
-}
-.module-gallery h2 {
-  font-size: clamp(1.7rem, 2.1vw, 2.1rem);
-  font-weight: 565;
-  letter-spacing: -0.055em;
-}
-.module-gallery .between > span {
-  font-size: 0.9rem;
-  color: var(--muted);
-}
-.module-cards {
-  display: grid;
-  gap: 16px;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  margin-top: 24px;
-}
-.module-tile {
-  border: 1px solid var(--border);
-  background: var(--surface);
-  padding: clamp(18px, 1.65vw, 24px);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow);
-  transition:
-    transform 0.22s ease,
-    box-shadow 0.22s;
-}
-.module-tile .row {
-  gap: 13px;
-}
-.module-tile p {
-  color: var(--muted);
-  margin-top: 16px;
-  font-size: 0.915rem;
-  line-height: 1.58;
-}
-.gem {
-  display: grid;
-  place-items: center;
-  width: 42px;
-  height: 42px;
-  border-radius: 13px;
-  background: var(--tint);
-  color: var(--accent);
-}
-.module-tile:nth-child(4n + 2) .gem {
-  background: #fff0d2;
-  color: #9e5919;
-}
-.module-tile:nth-child(4n + 3) .gem {
-  background: #d9f3ed;
-  color: #087364;
-}
-.module-tile:nth-child(4n + 4) .gem {
-  background: #f7e4f3;
-  color: #ae468c;
-}
 .landing footer {
   border-top: 1px solid var(--border);
   padding: 28px 0;
@@ -774,21 +713,14 @@ html[data-ink]::view-transition-image-pair(root) {
   width: 28px;
 }
 @media (hover: hover) and (pointer: fine) {
-  .module-tile:hover,
   .module-links button:is(:focus-visible, :hover) {
     transform: perspective(980px) rotateX(4deg) rotateY(-3deg) translateY(-2px);
     box-shadow: 0 13px 28px #16132e0b;
   }
 }
 @media (max-width: 1030px) {
-  .landing {
-    --pad: 5vw;
-  }
   .landing-nav {
     min-height: 82px;
-  }
-  .module-cards {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
   .callouts .primary {
     min-height: 50px;
@@ -806,21 +738,12 @@ html[data-ink]::view-transition-image-pair(root) {
   .landing-nav nav {
     display: none;
   }
-  .module-cards {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
   .eyebrow,
   .callouts {
     justify-content: center;
   }
   .callouts {
     margin-top: 24px;
-  }
-  .module-gallery .between > span {
-    font-size: 0.8rem;
-  }
-  .module-tile p {
-    font-size: 0.9rem;
   }
 }
 @media (max-width: 520px) {
@@ -861,19 +784,6 @@ html[data-ink]::view-transition-image-pair(root) {
     font-size: 0.875rem;
     gap: 6px;
   }
-  .module-cards {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 12px;
-  }
-  .module-tile p {
-    margin-top: 10px;
-  }
-  .module-gallery h2 {
-    font-size: 1.45rem;
-  }
-  .module-gallery .between > span {
-    font-size: 0.75rem;
-  }
 }
 @media (max-width: 359px) {
   .callouts {
@@ -885,9 +795,6 @@ html[data-ink]::view-transition-image-pair(root) {
   }
   .callouts a {
     font-size: 0.82rem;
-  }
-  .module-gallery .between > span {
-    display: none;
   }
   .landing footer .row {
     gap: 0;
@@ -1414,7 +1321,6 @@ html[data-ink]::view-transition-image-pair(root) {
     scroll-behavior: auto !important;
   }
   .photo-stack button,
-  .module-tile,
   .module-links button,
   .depth {
     transform: none !important;
@@ -1428,7 +1334,7 @@ html[data-ink]::view-transition-image-pair(root) {
   animation: none !important;
   scroll-behavior: auto !important;
 }
-[data-motion='reduced'] :is(.photo-stack button, .module-tile, .module-links button, .depth) {
+[data-motion='reduced'] :is(.photo-stack button, .module-links button, .depth) {
   transform: none !important;
 }
 [data-motion='reduced'] .photo-stack button + button {
