@@ -1,5 +1,9 @@
 # VYRA v3 · Branch evidence
 
+## RELEASE-16 · 16 December 2026
+
+The owner subsequently authorized deployment of UI-06. Cloudflare Pages confirmed `7a4b289` on the [production site](https://vyra-workspace.pages.dev/). See [the release record](agent-progress.md) for production-specific measurements, live route checks and remaining limits. The earlier branch-only scope below describes the development review.
+
 ## UI-06 · 16 December 2026 · feature/ui-redesign
 
 Use this review for the new 3.0 brief. The owner replaced the earlier art direction and requested a Google Calendar-style layout. The original UI-02 record below is historical. No production deployment, account change, migration or enrollment was part of this review.

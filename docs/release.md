@@ -1,5 +1,9 @@
 # Release and recovery runbook
 
+## Current deployment · RELEASE-16
+
+The current production source is `7a4b289` from `feature/ui-redesign` on Pages project `vyra-workspace`. For rollback of this release, use the previous verified production deployment `214625ed-62b3-433f-95e7-e5affab6f590` from `6026595`. It includes browser mode, GitHub, existing-member email and all three Google verification files. Recheck the live shell, private-route headers and provider settings after any approved rollback. The RELEASE-11 rollback reference later in this runbook is historical.
+
 ## Boundaries
 
 The development server uses the PostgreSQL engine in PGlite, a local authentication adapter and local image bytes. It has no connection to hosted users. Its isolated Playwright instance uses an in-memory database. Use a fresh database for a new schema or explicitly migrate an existing test database after a backup. Do not point multiple processes at one data directory.
