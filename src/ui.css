@@ -724,3 +724,122 @@ html[data-motion='reduced'] *::after {
     transform: perspective(900px) rotateY(-22deg) translateY(9px);
   }
 }
+
+/* Shared week picker and writing surfaces. The day columns never reflow. */
+.week-plan {
+  padding: 18px 0;
+  border-block: 1px solid var(--border);
+  gap: 18px;
+}
+.week-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: clamp(2px, 0.55vw, 9px);
+}
+.week-days button {
+  display: grid;
+  padding: 12px 0;
+  min-width: 0;
+  gap: 5px;
+  border-color: transparent;
+  background: var(--surface);
+  border-radius: 10px;
+  font-size: clamp(0.75rem, 1.2vw, 0.94rem);
+}
+.week-days b {
+  font-size: clamp(1.1rem, 1.8vw, 1.75rem);
+  font-weight: 540;
+  letter-spacing: -0.055em;
+}
+.week-days button[aria-current] {
+  border-color: var(--accent);
+}
+.week-days button[aria-pressed='true'] {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.week-days button small {
+  color: inherit;
+  font-size: 0.76rem;
+}
+.folder-line {
+  justify-content: space-between;
+  color: var(--muted);
+}
+.folder-line label {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  max-width: 100%;
+}
+.dialog:has(.writing) {
+  width: min(750px, calc(100vw - 24px));
+}
+.writing {
+  gap: 8px;
+}
+.writing textarea {
+  font-size: 1.05rem;
+  line-height: 1.72;
+  padding: 18px;
+}
+.writing .row {
+  gap: 4px;
+  border-bottom: 1px solid var(--border);
+}
+.note-text .subhead {
+  font-size: 1.15em;
+  line-height: 1.9;
+}
+.dialog .pieces {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 176px), 1fr));
+  gap: 6px;
+}
+.pieces legend {
+  margin-bottom: 10px;
+}
+.pieces .check {
+  border: 1px solid var(--border);
+  padding: 10px;
+  border-radius: 8px;
+}
+.pieces .check:has(:checked) {
+  background: var(--tint);
+  border-color: var(--accent);
+}
+.page[data-module='Notes'] .entry {
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  border-width: 0 0 1px;
+  padding-inline: 0;
+}
+.page[data-module='Notes'] .note-text {
+  max-width: 72ch;
+}
+.skeleton {
+  grid-template-columns: minmax(0, 42rem);
+  align-content: center;
+  justify-items: start;
+  padding: 24px;
+}
+.skeleton i {
+  display: block;
+  background: var(--elevated);
+  height: 54px;
+  width: 100%;
+  border-radius: 10px;
+}
+.skeleton i:first-of-type {
+  width: 48%;
+  height: 32px;
+}
+.skeleton i:last-of-type {
+  width: 80%;
+}
+@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
+  html:is([data-motion='balanced'], [data-motion='cinematic']) .week-days button:active {
+    transform: scale(0.97);
+  }
+}

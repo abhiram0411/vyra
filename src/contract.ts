@@ -66,6 +66,6 @@ export interface HomeProps extends Navigation {
   spent: string
   budget: string
   budgetRatio: number
-  inbox: { title: string; id: string }[]
+  inbox: { title: string; id: string; open?: () => void }[]
   agenda: { title: string; time: string; open: () => void }[]
 }

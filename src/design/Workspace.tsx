@@ -1,13 +1,11 @@
 import { useEffect, useState } from 'react'
 import {
-  ArrowUpRight,
   ChevronUp,
   ChevronDown,
   Pin,
   Eye,
   EyeOff,
   SlidersHorizontal,
-  ArrowRight,
   Bell,
   CalendarDays,
   Check,
@@ -18,13 +16,14 @@ import {
   PanelLeft,
   Plus,
   Search,
-  Sparkles,
+  MessageCircle,
   X,
 } from 'lucide-react'
 import { normalizeLayout } from './layout'
-import { MotionConfig, motion } from 'motion/react'
+import { MotionConfig } from 'motion/react'
 import * as Dialog from '@radix-ui/react-dialog'
-import { Brand, DepthCard, icons } from './Primitives'
+import { Brand, icons } from './Primitives'
+import './shell.css'
 import { device } from '../api'
 import { ThemeSwitch } from './theme'
 import type { ShellProps, HomeProps, Page } from '../contract'
@@ -52,6 +51,7 @@ export function Shell(props: ShellProps) {
     return (
       <button
         key={target}
+        className={['Fitness', 'Wardrobe', 'Settings'].includes(target) ? 'group-start' : undefined}
         aria-current={page === target ? 'page' : undefined}
         aria-label={target}
         title={target}
@@ -61,14 +61,6 @@ export function Shell(props: ShellProps) {
         }}
       >
         <Icon />
-        {page === target && !reduced && (
-          <motion.i
-            aria-hidden="true"
-            className="rail-active"
-            layoutId="rail"
-            transition={{ duration: 0.22 }}
-          />
-        )}
         <span>{target}</span>
       </button>
     )
@@ -105,7 +97,6 @@ export function Shell(props: ShellProps) {
               <PanelLeft />
             </button>
           </div>
-          <nav aria-label="Workspace">{links}</nav>
           <button
             className="primary rail-capture"
             aria-label="Capture"
@@ -115,6 +106,7 @@ export function Shell(props: ShellProps) {
             <Plus />
             <span>Capture</span>
           </button>
+          <nav aria-label="Workspace">{links}</nav>
           {signOut}
         </aside>
         <div className="app-body">
@@ -129,7 +121,10 @@ export function Shell(props: ShellProps) {
               onClick={search}
             >
               <Search />
-              <span>Search</span>
+              <span>Search workspace</span>
+              <kbd aria-hidden="true">
+                {/Mac|iPhone|iPad/.test(navigator.platform) ? '⌘ K' : 'Ctrl K'}
+              </kbd>
             </button>
             <button className="primary quick" onClick={capture}>
               <Plus />
@@ -165,7 +160,11 @@ export function Shell(props: ShellProps) {
             Home
           </button>
           <Dialog.Root open={open} onOpenChange={show}>
-            <Dialog.Trigger>
+            <Dialog.Trigger
+              aria-current={
+                !['Home', calendar ? 'Calendar' : 'Inbox'].includes(page) ? 'true' : undefined
+              }
+            >
               <LayoutGrid />
               Modules
             </Dialog.Trigger>
@@ -188,7 +187,7 @@ export function Shell(props: ShellProps) {
             Capture
           </button>
           <button onClick={search}>
-            <Sparkles />
+            <MessageCircle />
             Ask
           </button>
           {calendar ? (
@@ -200,7 +199,7 @@ export function Shell(props: ShellProps) {
               Calendar
             </button>
           ) : (
-            <button onClick={() => go('Inbox')}>
+            <button aria-current={page === 'Inbox' ? 'page' : undefined} onClick={() => go('Inbox')}>
               <icons.Inbox />
               Inbox
             </button>
@@ -239,13 +238,10 @@ export function Home(props: HomeProps) {
   })
   const done = tasks.filter((t) => t.done).length
   const heading = (target: Page, title: string) => {
-    const Icon = icons[target]
     return (
       <h2>
         <button className="card-link" onClick={() => go(target)}>
-          <Icon />
           {title}
-          <ArrowUpRight />
         </button>
       </h2>
     )
@@ -308,37 +304,37 @@ export function Home(props: HomeProps) {
       </div>
     ),
     Fitness: (
-      <DepthCard className="fit-today">
+      <section className="day-reading">
         {heading('Fitness', 'Fitness')}
         <p className="metric">
           {workouts}
           <small> workout{workouts === 1 ? '' : 's'}</small>
         </p>
         <p className="muted">{sets} sets today</p>
-      </DepthCard>
+      </section>
     ),
     Nutrition: (
-      <DepthCard className="food-today">
+      <section className="day-reading">
         {heading('Nutrition', 'Nutrition')}
         <p className="metric">
           {Math.round(calories)}
           <small> kcal</small>
         </p>
         <p className="muted">
-          {Math.round(protein)} g protein · {Math.round(water)} ml water
+          {Math.round(protein)} g protein, {Math.round(water)} ml water
         </p>
         {props.incomplete && (
           <small className="muted">Some nutrition values are missing. Totals are partial.</small>
         )}
-      </DepthCard>
+      </section>
     ),
     Finance: (
-      <DepthCard className="money-today">
+      <section className="day-reading">
         {heading('Finance', 'Spending')}
         <p className="metric">{spent}</p>
         <p className="muted">{budget ? 'of ' + budget + ' budget' : 'This month'}</p>
         {budget && <progress aria-label="Monthly budget used" value={budgetRatio} max={1} />}
-      </DepthCard>
+      </section>
     ),
     Inbox: (
       <div className="card recent">
@@ -347,7 +343,9 @@ export function Home(props: HomeProps) {
           <ul className="list">
             {inbox.slice(0, 4).map((i) => (
               <li className="item" key={i.id}>
-                {i.title}
+                <button className="ghost" onClick={i.open ?? (() => go('Inbox'))}>
+                  {i.title}
+                </button>
               </li>
             ))}
           </ul>
@@ -377,12 +375,20 @@ export function Home(props: HomeProps) {
     ['Fitness', 'workouts', 'Workouts finished'],
     ['Nutrition', 'meals', 'Meals logged'],
   ] as const
+  const activeLanes = lanes.filter(([p]) => enabled.includes(p) && !hidden.includes(p))
+  const shortcuts = [
+    ['Notes', 'New note'],
+    ['Fitness', 'Log workout'],
+    ['Nutrition', 'Log food'],
+  ] as const
+  const actions = shortcuts.filter(([p]) => enabled.includes(p) && !hidden.includes(p))
+  const detail = next?.detail.replace('Today · ' + today, 'Today').replaceAll(' · ', ', ')
   return (
     <div className="page dashboard">
       <div className="page-head">
-        <div>
-          <p className="date-line">{date}</p>
+        <div className="day-title">
           <h1>{name ? 'Hello, ' + name.split(' ')[0] : 'Today'}</h1>
+          <time dateTime={today}>{date}</time>
         </div>
         <div className="row">
           <button onClick={() => customizing(!arrange)} aria-expanded={arrange}>
@@ -390,7 +396,7 @@ export function Home(props: HomeProps) {
             {arrange ? 'Done arranging' : 'Arrange dashboard'}
           </button>
           <button onClick={props.search}>
-            <Sparkles />
+            <MessageCircle />
             Ask VYRA
           </button>
         </div>
@@ -398,142 +404,192 @@ export function Home(props: HomeProps) {
       {props.layoutError && (
         <p role="status">Layout changes will only last until you leave this page.</p>
       )}
-      {arrange ? (
-        <section className="card between">
-          <p>Pin, hide or move summaries on this device. Your records stay in place.</p>
-          <label className="check">
-            <input
-              type="checkbox"
-              checked={layout.rediscover}
-              onChange={(e) => saveLayout({ ...layout, rediscover: e.target.checked })}
-            />
-            Rediscover older saves weekly
-          </label>
-          <button onClick={() => saveLayout(normalizeLayout(null))}>Reset layout</button>
-        </section>
-      ) : (
-        <div className="day-stage">
-          <section className="spotlight">
-            <div className="folds" aria-hidden="true">
-              {Array.from({ length: 12 }, (_, i) => (
-                <i
-                  key={i}
-                  style={{ transform: 'rotate(' + i * 10 + 'deg) translateZ(' + i * 3 + 'px)' }}
+      <div className="day-layout">
+        <div className="day-main">
+          {arrange ? (
+            <section className="layout-prefs">
+              <p>Pin, hide or move summaries on this device. Your records stay in place.</p>
+              <label className="check">
+                <input
+                  type="checkbox"
+                  checked={layout.rediscover}
+                  onChange={(e) => saveLayout({ ...layout, rediscover: e.target.checked })}
                 />
-              ))}
-            </div>
-            <p className="kicker">Next up</p>
-            <h2>
-              {next && <span className="sr-only">Next up · </span>}
-              {next?.title ?? (planner ? 'Plan your first task' : 'Save a thought')}
-            </h2>
-            <p>
-              {next?.detail ??
-                (planner
-                  ? 'Give it a time or keep it open.'
-                  : 'Keep a link, screenshot or idea for later.')}
-            </p>
-            <button onClick={next?.open ?? (planner ? () => add('Planner') : capture)}>
-              {next?.action ?? (planner ? 'Create a task' : 'New capture')}
-              <ArrowRight />
-            </button>
-          </section>
-          {lanes.some(([page]) => enabled.includes(page) && !hidden.includes(page)) && (
-            <section className="card weekly">
-              <div className="between">
-                <h2>Your week</h2>
-                <small className="muted">Last 7 days</small>
+                Rediscover older saves weekly
+              </label>
+              <button onClick={() => saveLayout(normalizeLayout(null))}>Reset layout</button>
+            </section>
+          ) : (
+            <section className="next-item">
+              <div>
+                <div className="next-time">
+                  <span>Next up</span>
+                  {detail && <span>{detail}</span>}
+                </div>
+                <h2>
+                  {next && <span className="sr-only">Next up, </span>}
+                  {next?.title ?? (planner ? 'Plan your day' : 'Save a thought')}
+                </h2>
+                {!next && (
+                  <p>
+                    {planner
+                      ? 'Give a task a time or leave it open.'
+                      : 'Keep a link, screenshot or idea for later.'}
+                  </p>
+                )}
               </div>
-              {lanes
-                .filter(([page]) => enabled.includes(page) && !hidden.includes(page))
-                .map(([page, key, label]) => {
-                  const numbers = props.week.map((day) => day[key])
-                  const high = Math.max(...numbers, 1)
+              <button
+                className="primary"
+                onClick={next?.open ?? (planner ? () => add('Planner') : capture)}
+              >
+                {next?.action ?? (planner ? 'Create a task' : 'New capture')}
+              </button>
+            </section>
+          )}
+          <div className="bento">
+            {visible.map((mod) => {
+              const same = visible.filter((p) => pins.includes(p) === pins.includes(mod))
+              return (
+                <div key={mod} className={'summary summary-' + mod}>
+                  {arrange && (
+                    <div className="arrange">
+                      <span>{mod}</span>
+                      <button
+                        className="icon-btn"
+                        aria-label={'Move ' + mod + ' up'}
+                        disabled={same[0] === mod}
+                        onClick={() => move(mod, -1)}
+                      >
+                        <ChevronUp />
+                      </button>
+                      <button
+                        className="icon-btn"
+                        aria-label={'Move ' + mod + ' down'}
+                        disabled={same.at(-1) === mod}
+                        onClick={() => move(mod, 1)}
+                      >
+                        <ChevronDown />
+                      </button>
+                      <button
+                        className="icon-btn"
+                        aria-label={'Pin ' + mod}
+                        aria-pressed={pins.includes(mod)}
+                        disabled={hidden.includes(mod)}
+                        onClick={() => saveLayout({ ...layout, pins: toggleSlot(pins, mod) })}
+                      >
+                        <Pin />
+                      </button>
+                      <button
+                        className="icon-btn"
+                        aria-label={(hidden.includes(mod) ? 'Show ' : 'Hide ') + mod}
+                        onClick={() => saveLayout({ ...layout, hidden: toggleSlot(hidden, mod) })}
+                      >
+                        {hidden.includes(mod) ? <EyeOff /> : <Eye />}
+                      </button>
+                    </div>
+                  )}
+                  {!arrange && summary[mod]}
+                </div>
+              )
+            })}
+          </div>
+        </div>
+        {!arrange && (actions.length > 0 || activeLanes.length > 0 || (revisit && !dismissed)) && (
+          <aside className="day-side" aria-label="Activity and shortcuts">
+            {actions.length > 0 && (
+              <section className="day-actions">
+                <h2>Quick add</h2>
+                {actions.map(([page, label]) => {
+                  const Icon = icons[page]
                   return (
-                    <button className="week-row" key={page} onClick={() => go(page)}>
-                      <span>{label}</span>
-                      <svg aria-hidden="true" viewBox="0 0 84 28">
-                        {numbers.map((n, i) => (
-                          <rect
-                            key={i}
-                            x={12 * i}
-                            y={27 - (24 * n) / high}
-                            height={1 + (24 * n) / high}
-                            rx="2"
-                            width="8"
-                          />
-                        ))}
-                      </svg>
-                      <strong>{numbers.reduce((a, b) => a + b, 0)}</strong>
+                    <button key={page} onClick={() => add(page)}>
+                      <Icon />
+                      {label}
+                      <Plus />
                     </button>
                   )
                 })}
-            </section>
-          )}
-        </div>
-      )}
-      {revisit && !dismissed && !arrange && (
-        <section className="card between">
-          <div>
-            <small>Rediscover</small>
-            <h2>{revisit.title}</h2>
-            <p>{revisit.reason}</p>
-          </div>
-          <button onClick={revisit.open}>Open</button>
-          <button onClick={() => dismiss(true)}>Dismiss</button>
-        </section>
-      )}
-      <div className="bento">
-        {visible.map((mod) => {
-          const same = visible.filter((p) => pins.includes(p) === pins.includes(mod))
-          return (
-            <motion.div
-              layout={arrange ? 'position' : false}
-              transition={{ duration: 0.2 }}
-              key={mod}
-              className={'summary summary-' + mod}
-            >
-              {arrange && (
-                <div className="arrange">
-                  <span>{mod}</span>
-                  <button
-                    className="icon-btn"
-                    aria-label={'Move ' + mod + ' up'}
-                    disabled={same[0] === mod}
-                    onClick={() => move(mod, -1)}
-                  >
-                    <ChevronUp />
-                  </button>
-                  <button
-                    className="icon-btn"
-                    aria-label={'Move ' + mod + ' down'}
-                    disabled={same.at(-1) === mod}
-                    onClick={() => move(mod, 1)}
-                  >
-                    <ChevronDown />
-                  </button>
-                  <button
-                    className="icon-btn"
-                    aria-label={'Pin ' + mod}
-                    aria-pressed={pins.includes(mod)}
-                    disabled={hidden.includes(mod)}
-                    onClick={() => saveLayout({ ...layout, pins: toggleSlot(pins, mod) })}
-                  >
-                    <Pin />
-                  </button>
-                  <button
-                    className="icon-btn"
-                    aria-label={(hidden.includes(mod) ? 'Show ' : 'Hide ') + mod}
-                    onClick={() => saveLayout({ ...layout, hidden: toggleSlot(hidden, mod) })}
-                  >
-                    {hidden.includes(mod) ? <EyeOff /> : <Eye />}
+              </section>
+            )}
+            {activeLanes.length > 0 && (
+              <section className="week-log">
+                <div className="between">
+                  <h2>Your week</h2>
+                  <small className="muted">Last 7 days</small>
+                </div>
+                {activeLanes.map(([page, key, label]) => {
+                  const total = props.week.reduce((sum, entry) => sum + entry[key], 0)
+                  const peak = Math.max(1, ...props.week.map((entry) => entry[key]))
+                  return (
+                    <button className="activity-track" key={page} onClick={() => go(page)}>
+                      <span>{label}</span>
+                      {total > 0 && (
+                        <svg aria-hidden="true" viewBox="0 0 84 28">
+                          {props.week.map((entry, i) => (
+                            <rect
+                              key={entry.day}
+                              x={i * 12}
+                              y={28 - (28 * entry[key]) / peak}
+                              width="8"
+                              height={(28 * entry[key]) / peak}
+                              rx="1.5"
+                            />
+                          ))}
+                        </svg>
+                      )}
+                      <strong>{total}</strong>
+                    </button>
+                  )
+                })}
+                <details>
+                  <summary>Daily breakdown</summary>
+                  <table>
+                    <thead>
+                      <tr>
+                        <th scope="col">Day</th>
+                        {activeLanes.map(([, key]) => (
+                          <th key={key} scope="col">
+                            {key}
+                          </th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {props.week.map((entry) => (
+                        <tr key={entry.day}>
+                          <th scope="row">
+                            <time dateTime={entry.day}>
+                              {new Date(entry.day + 'T12:00').toLocaleDateString(undefined, {
+                                weekday: 'short',
+                                day: 'numeric',
+                              })}
+                            </time>
+                          </th>
+                          {activeLanes.map(([, key]) => (
+                            <td key={key}>{entry[key]}</td>
+                          ))}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </details>
+              </section>
+            )}
+            {revisit && !dismissed && (
+              <section className="rediscover">
+                <h2>Rediscover</h2>
+                <h3>{revisit.title}</h3>
+                <p>{revisit.reason}</p>
+                <div className="row">
+                  <button onClick={revisit.open}>Open</button>
+                  <button className="ghost" onClick={() => dismiss(true)}>
+                    Dismiss
                   </button>
                 </div>
-              )}
-              {!hidden.includes(mod) && summary[mod]}
-            </motion.div>
-          )
-        })}
+              </section>
+            )}
+          </aside>
+        )}
       </div>
     </div>
   )

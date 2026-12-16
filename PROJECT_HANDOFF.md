@@ -123,3 +123,9 @@ The UI now includes a photo inspector with return focus, a keyboard calendar, ad
 ### Local design skills
 
 From the project root, run `bash tools/install-design-skills.sh` to install the four pinned upstream packages into `.agents/skills/`. Start a new Codex session in this checkout to load `$scrolltide-ai-studio`, `$ui-ux-pro-max`, `$design-taste-frontend` and `$hallmark`. Each copy includes its upstream license. The downloaded packages are local, so the repository can share the installer without redistributing the Scrolltide reference library.
+
+### UI-03 · Daily workflows · 16 December 2026
+
+The owner's new 3.0 brief now drives the redesign on `feature/ui-redesign`. The later request to replace the palette and artwork supersedes UI-01's visual direction. Keep previous artwork recoverable through Git. The owner wants a Google Calendar-style scheduling experience. Both changes are in progress. No release actions.
+
+The first integration adds a real capture preview, daily list, weekly planning, independent actual workout logs, an archive, record links, folders, Markdown controls, text autosave and manual outfits. Additional organization is represented by reserved `@vyra:` tags, using existing per-owner records, revisions and exports. Locking a workout is a workflow guard for the owner. Existing server authorization is unchanged. The photo and capture conversion paths require explicit Save. See the progress log for verification.

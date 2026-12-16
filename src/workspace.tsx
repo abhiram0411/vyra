@@ -2,6 +2,7 @@ import { useState, useEffect, lazy, Suspense } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { pages, type Page, type Appearance } from './contract'
+import { agendaRows, mark } from './organize'
 import { dayPlan } from './today'
 import { layoutKey as keyForLayout, normalizeLayout, readLayout, type Layout } from './design/layout'
 import { Home, Shell } from './design'
@@ -229,7 +230,8 @@ export default function Workspace(props: Props) {
       logout={() => logout().catch((e) => report(e.message))}
       reminders={
         profile.reminders
-          ? rows.filter((r) => enabled.includes(modules[r.kind]) && due(r, today, time)).length
+          ? agendaRows(rows).filter((r) => enabled.includes(modules[r.kind]) && due(r, today, time))
+              .length
           : 0
       }
     >
@@ -246,8 +248,11 @@ export default function Workspace(props: Props) {
       )}
       <Suspense
         fallback={
-          <div role="status" className="loading">
-            Opening…
+          <div role="status" className="loading skeleton">
+            <span>Opening…</span>
+            <i />
+            <i />
+            <i />
           </div>
         }
       >
@@ -287,7 +292,9 @@ export default function Workspace(props: Props) {
             spent={money(net, profile.currency)}
             budget={budget ? money(budget, profile.currency) : ''}
             budgetRatio={budget ? Math.max(0, Math.min(net / budget, 1)) : 0}
-            inbox={rows.filter((r) => r.kind === 'captures')}
+            inbox={rows
+              .filter((r) => r.kind === 'captures' && !mark(r, 'archive'))
+              .map((r) => ({ ...r, open: () => edit(r) }))}
             agenda={agenda.map((r) => ({
               ...r,
               open: () => edit(r),

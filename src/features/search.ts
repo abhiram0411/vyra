@@ -1,10 +1,12 @@
+import { plainTags, mark } from '../organize'
 import { modules, money, nutrition, rounded, spending, type Entry } from '../model'
 export function searchText(r: Entry) {
   return [
     r.title,
     r.reason,
     r.notes,
-    r.tags,
+    plainTags(r),
+    mark(r, 'folder'),
     r.url,
     r.location,
     r.category,

@@ -1,0 +1,405 @@
+/* Hallmark | VYRA daily planner | existing theme variables | signature: the day's next real commitment.
+   The day reads as one ordered list. Seven-day evidence stays in the margin. */
+.workspace .sidebar {
+  gap: 12px;
+}
+.workspace .sidebar > .between {
+  min-height: 64px;
+}
+.workspace .sidebar nav {
+  min-height: 0;
+  flex: 1;
+  gap: 0;
+  padding: 6px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.workspace .sidebar nav button {
+  background: transparent;
+  border-radius: 9px;
+  padding-inline: 10px;
+  font-weight: 480;
+  font-size: 0.94rem;
+  gap: 11px;
+}
+.workspace .sidebar nav button:nth-child(2) {
+  margin-bottom: 0;
+}
+.workspace .sidebar nav button.group-start {
+  margin-top: 14px;
+}
+.workspace .sidebar nav button.group-start::before {
+  content: '';
+  position: absolute;
+  inset: -8px 10px auto;
+  height: 1px;
+  background: var(--border);
+}
+.workspace .sidebar nav button[aria-current='page'] {
+  background: var(--tint);
+  font-weight: 640;
+}
+.workspace .sidebar .rail-capture {
+  margin-top: 0;
+  border-radius: 10px;
+}
+.workspace .sidebar > .ghost {
+  margin-top: 0;
+}
+.workspace .app-top .find {
+  border-radius: 10px;
+}
+.workspace .app-top .find::after {
+  content: none;
+}
+.workspace .find kbd {
+  margin-inline-start: auto;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 510;
+  color: var(--muted);
+  background: var(--elevated);
+  padding: 3px 7px;
+  border-radius: 5px;
+}
+.workspace .avatar {
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+}
+.workspace .app-top .quick {
+  border-radius: 10px;
+}
+.workspace .dashboard {
+  gap: clamp(22px, 3vw, 38px);
+}
+.dashboard .day-title {
+  display: flex;
+  align-items: baseline;
+  gap: 4px 18px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.dashboard .day-title h1 {
+  font-size: clamp(2rem, 3.5vw, 3rem);
+  letter-spacing: -0.055em;
+  line-height: 1.06;
+  font-weight: 590;
+}
+.day-title time {
+  font-size: 1rem;
+  color: var(--muted);
+}
+.dashboard .page-head .row button {
+  border-radius: 10px;
+  background: transparent;
+}
+.day-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(270px, 30%);
+  column-gap: clamp(28px, 5vw, 80px);
+  row-gap: 28px;
+}
+.day-main:only-child {
+  grid-column: 1 / -1;
+  max-width: 900px;
+}
+.day-main,
+.day-side,
+.day-reading {
+  min-width: 0;
+}
+.next-item,
+.layout-prefs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  padding: clamp(20px, 2.4vw, 32px);
+  gap: 16px;
+  border-radius: 16px;
+  background: var(--tint);
+}
+.next-item > div {
+  flex: 1 1 260px;
+  min-width: 0;
+}
+.next-time {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  font-weight: 560;
+  color: var(--accent);
+}
+.next-time span + span {
+  font-size: 0.875rem;
+  color: var(--muted);
+  font-weight: 450;
+}
+.next-item h2 {
+  margin-top: 10px;
+  font-size: clamp(1.45rem, 2.2vw, 2rem);
+  font-weight: 570;
+  line-height: 1.16;
+}
+.next-item p {
+  margin-top: 8px;
+  font-size: 1rem;
+}
+.next-item button {
+  flex: none;
+  border-radius: 10px;
+}
+.dashboard .bento {
+  display: block;
+  margin-top: 12px;
+}
+.dashboard .bento .summary {
+  display: block;
+  border-bottom: 1px solid var(--border);
+}
+.dashboard .summary .card,
+.dashboard .summary .day-reading {
+  padding: 16px 0;
+  gap: 6px;
+  background: transparent;
+  box-shadow: none;
+  border: 0;
+  border-radius: 0;
+}
+.dashboard .summary .day-reading {
+  display: grid;
+  grid-template-columns: minmax(112px, 0.75fr) minmax(0, 1.25fr);
+  gap: 2px 12px;
+  align-items: center;
+}
+.day-reading h2 {
+  grid-row: 1 / span 2;
+}
+.day-reading > :not(h2) {
+  grid-column: 2;
+  text-align: end;
+}
+.day-reading progress {
+  margin-top: 6px;
+  width: 100%;
+}
+.dashboard .day-reading .metric {
+  font-size: clamp(1.2rem, 1.65vw, 1.48rem);
+  margin: 0;
+  letter-spacing: -0.035em;
+}
+.dashboard .day-reading .metric small {
+  font-size: 0.875rem;
+}
+.day-side h2,
+.dashboard .card-link {
+  font-size: 1.18rem;
+  letter-spacing: -0.034em;
+  font-weight: 590;
+}
+.dashboard .card-link {
+  text-align: start;
+  width: fit-content;
+  border-radius: 4px;
+}
+.dashboard .bento .dashboard-empty {
+  min-height: auto;
+  padding: 0;
+  align-items: center;
+  flex-direction: row;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  text-align: start;
+  gap: 8px;
+}
+.dashboard .dashboard-empty button {
+  border-radius: 10px;
+}
+.dashboard .summary .list {
+  gap: 2px;
+}
+.dashboard .task,
+.dashboard .summary .item button {
+  justify-content: flex-start;
+  padding-inline: 4px;
+  font-size: 1rem;
+  font-weight: 470;
+  border: none;
+  text-align: start;
+  transition: none;
+}
+.dashboard .task:active:not(:disabled) {
+  transform: none;
+}
+.dashboard .summary .item {
+  border: 0;
+  padding: 0;
+}
+.dashboard .arrange {
+  padding: 12px 0;
+  margin: 0;
+  gap: 6px;
+}
+.dashboard .arrange span {
+  font-size: 1rem;
+}
+.day-side {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}
+.day-side section h2 {
+  padding-block: 6px;
+}
+.day-actions button,
+.day-side .activity-track {
+  display: flex;
+  width: 100%;
+  background: transparent;
+  justify-content: start;
+  gap: 10px;
+  border-radius: 0;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  padding: 12px 2px;
+  font-weight: 475;
+  font-size: 0.955rem;
+  min-height: 50px;
+}
+.day-actions button svg {
+  color: var(--accent);
+}
+.day-actions button svg:last-child {
+  margin-inline-start: auto;
+  color: var(--muted);
+}
+.day-side .activity-track span {
+  margin-inline-end: auto;
+}
+.activity-track svg {
+  width: 22%;
+  max-width: 90px;
+  fill: var(--accent);
+}
+.activity-track strong {
+  min-width: 2ch;
+  text-align: end;
+}
+.week-log summary {
+  min-height: 44px;
+  cursor: pointer;
+  padding-block: 12px;
+  color: var(--muted);
+}
+.week-log table {
+  width: 100%;
+  font-size: 0.86rem;
+  text-align: end;
+}
+.week-log th,
+.week-log td {
+  padding: 8px 2px;
+  border-bottom: 1px solid var(--border);
+}
+.week-log th {
+  font-weight: 540;
+  text-transform: capitalize;
+}
+.week-log th:first-child {
+  text-align: start;
+}
+.day-side .rediscover {
+  display: grid;
+  gap: 10px;
+}
+.day-side .rediscover p {
+  font-size: 1rem;
+  color: var(--muted);
+}
+@media (hover: hover) and (pointer: fine) {
+  .workspace .sidebar nav button:not([aria-current]):hover,
+  .dashboard .page-head .row button:hover,
+  .dashboard .day-side section button:hover {
+    background: var(--elevated);
+  }
+  .dashboard .card-link:hover {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+}
+@media (max-width: 1130px) {
+  .workspace .find kbd {
+    display: none;
+  }
+  .workspace .sidebar nav button {
+    font-size: 0.895rem;
+    padding-inline: 6px;
+    gap: 8px;
+  }
+  .day-layout {
+    column-gap: 28px;
+  }
+}
+@media (max-width: 900px) {
+  .workspace .tab-bar {
+    gap: 8px;
+  }
+  .workspace .tab-bar button {
+    border-radius: 8px;
+    background: transparent;
+  }
+  .workspace .tab-bar button[aria-current] {
+    background: var(--tint);
+    color: var(--accent);
+  }
+  .workspace .tab-bar .add-circle svg.lucide {
+    margin-top: 0;
+    border-radius: 8px;
+    width: 26px;
+    height: 26px;
+    padding: 3px;
+    box-shadow: none;
+  }
+  .workspace .app-body {
+    padding-bottom: calc(80px + env(safe-area-inset-bottom));
+  }
+  .workspace .app-top {
+    gap: 8px;
+  }
+}
+@media (max-width: 760px) {
+  .day-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .dashboard .day-title {
+    align-items: baseline;
+    column-gap: 12px;
+  }
+  .workspace .dashboard .page-head .row {
+    gap: 8px;
+  }
+  .dashboard .page-head .row button {
+    padding-inline: 10px;
+    gap: 6px;
+    font-size: 0.86rem;
+  }
+}
+@media (max-width: 390px) {
+  .workspace .app-top {
+    gap: 4px;
+  }
+  .dashboard .page-head .row button {
+    padding-inline: 7px;
+    font-size: 0.82rem;
+  }
+  .dashboard .arrange {
+    gap: 2px;
+  }
+  .dashboard .arrange span {
+    min-width: 76px;
+    font-size: 0.875rem;
+  }
+}

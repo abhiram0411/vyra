@@ -1,8 +1,20 @@
-import { useState, lazy, Suspense } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
+import { useRef, useEffect, useState, lazy, Suspense } from 'react'
 import { pages } from '../contract'
-import { blank, cleanUrl, labels, nutrients, parseMoney, type Entry, type SetLog } from '../model'
+import {
+  blank,
+  cleanUrl,
+  labels,
+  nutrients,
+  parseMoney,
+  modules,
+  type Entry,
+  type SetLog,
+} from '../model'
 import { PanelFrame, type Context, type Panel } from '../workspace'
-import { upload } from '../api'
+import { Writing } from './Writing'
+import { changeTag, mark, locked, resting, plainTags, editTags } from '../organize'
+import { upload, save } from '../api'
 const PhotoEditor = lazy(() => import('./PhotoEditor'))
 const currencies = ['INR', 'USD', 'EUR', 'GBP', 'AUD', 'CAD']
 const garments = ['Top', 'Bottom', 'One-piece', 'Footwear', 'Layer', 'Accessory']
@@ -25,7 +37,7 @@ export default function Editor({ ctx, panel }: { ctx: Context; panel: Panel }) {
         workouts: {
           day: today,
           status: 'Active',
-          sets: [{ exercise: '', weight: 0, reps: 1, actual: true }],
+          sets: [{ exercise: '', weight: NaN, reps: 0, actual: true }],
         },
         foods: { basis: '100 g', status: 'Reusable', category: 'Meal' },
         drinks: { category: 'Water', quantity: 250, day: today },
@@ -44,7 +56,65 @@ export default function Editor({ ctx, panel }: { ctx: Context; panel: Panel }) {
     )[kind],
     ...row,
   }))
-  const patch = (v: Partial<Entry>) => set((d) => ({ ...d, ...v }))
+  const patch = (v: Partial<Entry>) => {
+    if (kind === 'notes') tell('Editing…')
+    set((d) => ({ ...d, ...v }))
+  }
+  const cache = useQueryClient()
+  const revision = useRef(row.rev)
+  const saving = useRef(false)
+  const [autosave, tell] = useState('')
+  const manual = !!source || !!photo || loading || row.photo !== draft.photo
+  useEffect(() => {
+    if (
+      kind !== 'notes' ||
+      manual ||
+      !draft.title.trim() ||
+      (!row.rev && !draft.notes?.trim()) ||
+      (draft.notes?.length && draft.notes.length > 10000)
+    )
+      return
+    if (
+      row.rev &&
+      draft.title === row.title &&
+      draft.notes === row.notes &&
+      draft.tags === row.tags &&
+      draft.pinned === row.pinned &&
+      draft.reason === row.reason &&
+      draft.url === row.url &&
+      revision.current === row.rev
+    )
+      return
+    let current = true
+    let timer = setTimeout(auto, 1000)
+    async function auto() {
+      if (saving.current) {
+        timer = setTimeout(auto, 250)
+        return
+      }
+      saving.current = true
+      wait(true)
+      tell('Saving…')
+      try {
+        if ((draft.tags?.length || 0) > 500) throw Error('Shorten the folder name or tags.')
+        await save([
+          { ...draft, rev: revision.current, title: draft.title.trim(), url: cleanUrl(draft.url || '') },
+        ])
+        revision.current++
+        await cache.invalidateQueries({ queryKey: ['workspace'] })
+        if (current) tell('Saved')
+      } catch (e) {
+        if (current) tell('Autosave paused. ' + (e as Error).message)
+      } finally {
+        saving.current = false
+        wait(false)
+      }
+    }
+    return () => {
+      current = false
+      clearTimeout(timer)
+    }
+  }, [cache, draft, kind, manual, row])
   const [amount, cost] = useState(
     (row.amount ?? row.price) != null ? String((row.amount ?? row.price)! / 100) : '',
   )
@@ -115,15 +185,27 @@ export default function Editor({ ctx, panel }: { ctx: Context; panel: Panel }) {
     </>
   )
   const sets = draft.sets || []
+  const plan = kind === 'workouts' && draft.status === 'Planned'
+  const actual = kind === 'workouts' && !!mark(row, 'plan')
+  const folders = [
+    ...new Set(
+      rows
+        .filter((r) => r.kind === 'notes')
+        .map((r) => mark(r, 'folder'))
+        .filter(Boolean),
+    ),
+  ]
   function update(i: number, value: Partial<SetLog>) {
     patch({ sets: sets.map((s, j) => (i === j ? { ...s, ...value } : s)) })
   }
   async function submit() {
+    if (saving.current) return
     fail('')
     wait(true)
     try {
       const result = {
         ...draft,
+        rev: revision.current,
         title: draft.title.trim(),
         url: cleanUrl(draft.url || ''),
         clock: draft.clock || undefined,
@@ -131,6 +213,22 @@ export default function Editor({ ctx, panel }: { ctx: Context; panel: Panel }) {
         ends: draft.ends || undefined,
       }
       if (kind === 'drinks' && result.category === 'Water') result.title = 'Water'
+      if (kind === 'inventory' && result.garment && !result.title && (photo || draft.photo))
+        result.title =
+          result.garment + ' ' + (1 + rows.filter((r) => r.garment === result.garment).length)
+      if (kind === 'outfits') {
+        const items = rows.filter(
+          (r) => r.kind === 'inventory' && r.garment && result.pieces?.includes(r.id),
+        )
+        if (!items.length || items.length !== result.pieces?.length || items.length > 8)
+          throw Error('Choose one to eight saved pieces.')
+        if (!result.title)
+          result.title = items
+            .map((r) => r.title)
+            .join(' + ')
+            .slice(0, 200)
+      }
+      if ((draft.tags?.length || 0) > 500) throw Error('Shorten the tags or folder name.')
       if (!result.title) throw Error('Enter a title.')
       if (row.day !== result.day || row.clock !== result.clock) {
         result.dismissed = false
@@ -148,6 +246,10 @@ export default function Editor({ ctx, panel }: { ctx: Context; panel: Panel }) {
         if (!result.items.length) throw Error('Add at least one checklist item.')
       }
       if (kind === 'workouts') {
+        if (result.day && rows.some((r) => r.id !== row.id && resting(r) && r.day === result.day))
+          throw Error('Undo the rest day in Fitness before adding a workout.')
+        if (sets.some((s) => !s.exercise.trim())) throw Error('Enter an exercise for each set.')
+        if (sets.length > 100) throw Error('Keep each session to 100 sets or fewer.')
         if (!sets.length) throw Error('Add a set first.')
         if (result.status === 'Template') {
           result.day = undefined
@@ -156,7 +258,11 @@ export default function Editor({ ctx, panel }: { ctx: Context; panel: Panel }) {
         if (result.status === 'Completed' && !sets.some((s) => s.actual))
           throw Error('Mark at least one set as performed.')
         if (['Template', 'Planned'].includes(result.status!))
-          result.sets = sets.map((s) => ({ ...s, actual: false }))
+          result.sets = sets.map((s) => ({
+            ...s,
+            weight: Number.isFinite(s.weight) ? s.weight : 0,
+            actual: false,
+          }))
       }
       if (kind === 'transactions' || kind === 'budgets') result.amount = parseMoney(amount)
       if (kind === 'wishes') result.price = amount ? parseMoney(amount) : undefined
@@ -196,6 +302,20 @@ export default function Editor({ ctx, panel }: { ctx: Context; panel: Panel }) {
       wait(false)
     }
   }
+  if (locked(row) || resting(row))
+    return (
+      <PanelFrame title={row.title} ctx={ctx}>
+        <p>{row.day}</p>
+        {row.sets?.map((s, i) => (
+          <p key={i}>{s.exercise}</p>
+        ))}
+        {locked(row) ? (
+          <button onClick={() => ctx.write([changeTag(row, 'locked', '')])}>Unlock plan</button>
+        ) : (
+          <p>Manage this rest day in Fitness.</p>
+        )}
+      </PanelFrame>
+    )
   return (
     <PanelFrame title={title} ctx={ctx}>
       <form
@@ -284,7 +404,13 @@ export default function Editor({ ctx, panel }: { ctx: Context; panel: Panel }) {
             <>
               {kind !== 'budgets' &&
                 !(kind === 'drinks' && draft.category === 'Water') &&
-                field('title', 'Title', 'text', true, true)}
+                field(
+                  'title',
+                  'Title',
+                  'text',
+                  kind !== 'outfits' && !(kind === 'inventory' && draft.garment),
+                  true,
+                )}
               {kind === 'tasks' && (
                 <>
                   {dated('Due date', false)}
@@ -300,7 +426,12 @@ export default function Editor({ ctx, panel }: { ctx: Context; panel: Panel }) {
               )}
               {kind === 'notes' && (
                 <>
-                  {text('notes', 'Note · plain text or Markdown')}
+                  <Writing
+                    draft={draft}
+                    patch={patch}
+                    status={manual ? 'Save to confirm changes' : autosave}
+                    folders={folders}
+                  />
                   <label className="check">
                     <input
                       type="checkbox"
@@ -335,9 +466,17 @@ export default function Editor({ ctx, panel }: { ctx: Context; panel: Panel }) {
               )}
               {kind === 'workouts' && (
                 <>
-                  {pick('status', 'Status', ['Active', 'Template', 'Planned', 'Completed'])}
+                  {actual ? (
+                    <p className="wide">
+                      Record only what you performed. Enter 0 for an unweighted exercise.
+                    </p>
+                  ) : row.status === 'Planned' ? (
+                    <p className="wide">Enter your exercise names. Targets are optional.</p>
+                  ) : (
+                    pick('status', 'Status', ['Active', 'Template', 'Planned', 'Completed'])
+                  )}
                   {pick('units', 'Weight units', ['kg', 'lb'])}
-                  {draft.status !== 'Template' && dated()}
+                  {actual ? <p>{draft.day}</p> : draft.status !== 'Template' && dated()}
                   {sets.map((s, i) => {
                     const prev = rows
                       .filter(
@@ -355,7 +494,7 @@ export default function Editor({ ctx, panel }: { ctx: Context; panel: Panel }) {
                     return (
                       <div className="card fields wide" key={i}>
                         <label className="wide">
-                          Exercise
+                          Exercise {i + 1}
                           <input
                             required
                             maxLength={100}
@@ -364,26 +503,32 @@ export default function Editor({ ctx, panel }: { ctx: Context; panel: Panel }) {
                           />
                         </label>
                         <label>
-                          Reps
+                          Reps {i + 1}
+                          {plan ? ' (optional)' : ''}
                           <input
                             type="number"
                             min="1"
                             max="10000"
                             value={s.reps || ''}
-                            required
+                            required={!plan}
                             onChange={(e) => update(i, { reps: Number(e.target.value) })}
                           />
                         </label>
                         <label>
-                          Weight ({draft.units})
+                          {actual
+                            ? 'Weight ' + (i + 1) + ' (' + draft.units + ')'
+                            : 'Weight (' + draft.units + ') ' + (i + 1)}
+                          {plan ? ' (optional)' : ''}
                           <input
                             type="number"
                             min="0"
                             max="5000"
                             step="0.01"
-                            value={s.weight}
-                            required
-                            onChange={(e) => update(i, { weight: Number(e.target.value) })}
+                            value={Number.isFinite(s.weight) ? s.weight : ''}
+                            required={!plan}
+                            onChange={(e) =>
+                              update(i, { weight: e.target.value === '' ? NaN : Number(e.target.value) })
+                            }
                           />
                         </label>
                         {last && (
@@ -417,7 +562,12 @@ export default function Editor({ ctx, panel }: { ctx: Context; panel: Panel }) {
                       patch({
                         sets: [
                           ...sets,
-                          { exercise: sets.at(-1)?.exercise || '', weight: 0, reps: 1, actual: true },
+                          {
+                            exercise: actual || plan ? '' : sets.at(-1)?.exercise || '',
+                            weight: NaN,
+                            reps: 0,
+                            actual: true,
+                          },
                         ],
                       })
                     }
@@ -530,7 +680,32 @@ export default function Editor({ ctx, panel }: { ctx: Context; panel: Panel }) {
                   {field('day', 'Expiry date', 'date')}
                 </>
               )}
-              {kind === 'outfits' && dated('Wear on', false)}
+              {kind === 'outfits' && (
+                <>
+                  <fieldset className="wide pieces">
+                    <legend>Choose up to eight pieces</legend>
+                    {rows
+                      .filter((r) => r.kind === 'inventory' && r.garment)
+                      .map((r) => (
+                        <label className="check" key={r.id}>
+                          <input
+                            type="checkbox"
+                            checked={!!draft.pieces?.includes(r.id)}
+                            onChange={(e) =>
+                              patch({
+                                pieces: e.target.checked
+                                  ? [...(draft.pieces || []), r.id]
+                                  : draft.pieces?.filter((id) => id !== r.id),
+                              })
+                            }
+                          />
+                          {r.title}
+                        </label>
+                      ))}
+                  </fieldset>
+                  {dated('Wear on', false)}
+                </>
+              )}
               {kind === 'shows' && (
                 <>
                   {pick('category', 'Type', ['Movie', 'Series', 'Anime', 'Documentary'])}
@@ -561,11 +736,51 @@ export default function Editor({ ctx, panel }: { ctx: Context; panel: Panel }) {
               {(['captures', 'wishes', 'shows', 'discoveries'].includes(kind) || draft.reason) &&
                 text('reason', 'Why I saved this')}
               {kind !== 'notes' && kind !== 'budgets' && kind !== 'drinks' && text('notes', 'Notes')}
-              {!['drinks', 'budgets'].includes(kind) && field('tags', 'Tags', 'text', false, true)}
+              {!['drinks', 'budgets'].includes(kind) && (
+                <>
+                  <label className="wide">
+                    Tags
+                    <input
+                      maxLength={300}
+                      value={plainTags(draft)}
+                      onChange={(e) => patch({ tags: editTags(draft, e.target.value) })}
+                    />
+                  </label>
+                  {rows.some((r) => r.kind !== 'profiles' && r.id !== row.id) && (
+                    <details className="wide">
+                      <summary>Related entry</summary>
+                      <label>
+                        Link to
+                        <select
+                          value={mark(draft, 'link')}
+                          onChange={(e) => patch(changeTag(draft, 'link', e.target.value))}
+                        >
+                          <option value="">None</option>
+                          {rows
+                            .filter(
+                              (r) => r.kind !== 'profiles' && r.id !== row.id && r.id !== source?.id,
+                            )
+                            .map((r) => (
+                              <option key={r.id} value={r.id}>
+                                {modules[r.kind]} / {r.title}
+                              </option>
+                            ))}
+                        </select>
+                      </label>
+                    </details>
+                  )}
+                </>
+              )}
               {(draft.photo ||
-                ['inventory', 'captures', 'shows', 'transactions', 'wishes', 'discoveries'].includes(
-                  kind,
-                )) && (
+                [
+                  'inventory',
+                  'captures',
+                  'shows',
+                  'transactions',
+                  'wishes',
+                  'discoveries',
+                  'notes',
+                ].includes(kind)) && (
                 <Suspense fallback={<small>Preparing image editor…</small>}>
                   <PhotoEditor
                     price={cost}
@@ -596,7 +811,7 @@ export default function Editor({ ctx, panel }: { ctx: Context; panel: Panel }) {
             </button>
           ) : (
             <button type="button" onClick={ctx.close}>
-              Cancel
+              {kind === 'notes' && autosave ? 'Close note' : 'Cancel'}
             </button>
           )}
           <button className="primary" disabled={loading || pending || ctx.busy}>

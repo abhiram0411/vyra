@@ -1,6 +1,8 @@
 import { useCallback, useRef, useState } from 'react'
 import * as Dialog from '@radix-ui/react-dialog'
 import { ArrowLeft, ZoomIn, ZoomOut } from 'lucide-react'
+import { plainTags, mark } from '../organize'
+import { NoteText } from '../features/Writing'
 import { modules, type Entry } from '../model'
 import './inspector.css'
 
@@ -104,7 +106,8 @@ export function Inspector({
     ['Season', entry.season],
     ['Occasion', entry.occasion],
     ['Location', entry.location],
-    ['Tags', entry.tags],
+    ['Folder', mark(entry, 'folder')],
+    ['Tags', plainTags(entry)],
   ].filter(([, value]) => value != null && value !== '')
   return (
     <Dialog.Root open={open} onOpenChange={setOpen}>
@@ -150,7 +153,7 @@ export function Inspector({
             {entry.notes && (
               <section>
                 <h3>Notes</h3>
-                <p>{entry.notes}</p>
+                {entry.kind === 'notes' ? <NoteText text={entry.notes} /> : <p>{entry.notes}</p>}
               </section>
             )}
             {entry.ocr && (

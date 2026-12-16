@@ -1,9 +1,10 @@
 import { useRef, useState } from 'react'
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUpRight, X } from 'lucide-react'
+import { ArrowLeft, ArrowRight, X } from 'lucide-react'
 import * as Dialog from '@radix-ui/react-dialog'
 import { motion as m, MotionConfig } from 'motion/react'
 import type { LandingProps, Page } from '../contract'
-import { Brand, icons } from './Primitives'
+import { Brand } from './Primitives'
+import { modules, suggest } from '../model'
 import { ThemeSwitch } from './theme'
 import { device, browserOption, emailEnabled, requestEmailLink } from '../api'
 import { Orb } from './Orb'
@@ -12,26 +13,25 @@ import './landing.css'
 // Adapted from React Bits BlurText by David Haz © 2026. Only a single
 // non-looping, two-line entrance. See /design/react-bits-license.txt.
 function BlurText({ reduced }: { reduced: boolean }) {
-  const title = ['Your life,', 'in sync.']
+  const title = ['Remember why', 'you saved it.']
   return (
     <h1 aria-label={title.join(' ')}>
       {title.map((line, i) => (
         <m.span
           key={line}
           aria-hidden="true"
-          initial={reduced ? false : { filter: 'blur(4px)', opacity: 0.85, y: 10 }}
+          initial={reduced ? false : { opacity: 0.85, y: 6 }}
           animate={
             reduced
-              ? { filter: 'blur(0px)', opacity: 1, y: 0 }
+              ? { opacity: 1, y: 0 }
               : {
-                  filter: ['blur(4px)', 'blur(1px)', 'blur(0px)'],
                   opacity: [0.85, 0.95, 1],
-                  y: [10, -1, 0],
+                  y: [6, 1, 0],
                 }
           }
           transition={{
-            duration: reduced ? 0 : 0.42,
-            delay: reduced ? 0 : i * 0.08,
+            duration: reduced ? 0 : 0.28,
+            delay: reduced ? 0 : i * 0.05,
             times: [0, 0.5, 1],
             ease: 'easeOut',
           }}
@@ -60,9 +60,10 @@ const features: [Page, string][] = [
   ['Inbox', 'Capture text, links or screenshots and sort them when you’re ready.'],
 ]
 
-const stories: { title: string; steps: [Page, string][] }[] = [
+const stories: { title: string; example: string; steps: [Page, string][] }[] = [
   {
-    title: 'Turn a screenshot into a watchlist.',
+    title: 'A film you want to watch',
+    example: 'Watch the movie my sister recommended',
     steps: [
       ['Inbox', 'Capture a title'],
       ['Inbox', 'Save the reason'],
@@ -70,7 +71,8 @@ const stories: { title: string; steps: [Page, string][] }[] = [
     ],
   },
   {
-    title: 'Follow a purchase from wish to shelf.',
+    title: 'A wish worth saving for',
+    example: 'Buy a rain jacket for the monsoon',
     steps: [
       ['Shopping', 'Save a wish'],
       ['Finance', 'Record the cost'],
@@ -78,63 +80,70 @@ const stories: { title: string; steps: [Page, string][] }[] = [
     ],
   },
   {
-    title: 'Give your next workout a head start.',
+    title: 'A plan for tomorrow',
+    example: 'Remember to pack my gym shoes',
     steps: [
-      ['Calendar', 'Plan a session'],
-      ['Fitness', 'Log your sets'],
-      ['Fitness', 'Compare results'],
+      ['Notes', 'Write a reminder'],
+      ['Planner', 'Build a checklist'],
+      ['Fitness', 'Log your workout'],
     ],
   },
 ]
 
 function Connections() {
   const [index, select] = useState(0)
-  const { title, steps } = stories[index]
+  const [draft, change] = useState<string>()
+  const { title, example, steps } = stories[index]
+  const input = draft ?? example
+  const target = input.trim() ? modules[suggest(input)] : null
+  const step = (delta: number) => {
+    select((index + delta + stories.length) % stories.length)
+    change(undefined)
+  }
   return (
     <section id="connections" className="connections" aria-label="Connected workflows">
-      <div>
+      <div className="story-copy">
+        <h2>What would you save?</h2>
+        <p>Edit an example to see where VYRA would file it. You choose the destination when you save.</p>
+        <p>This preview runs in your browser. Nothing here is saved.</p>
+      </div>
+      <div className="story-preview">
         <div className="story-controls">
-          <button
-            className="icon-btn"
-            aria-label="Previous workflow"
-            onClick={() => select((index + stories.length - 1) % stories.length)}
-          >
+          <button className="icon-btn" aria-label="Previous workflow" onClick={() => step(-1)}>
             <ArrowLeft size={18} />
           </button>
-          <span>
-            0{index + 1} / 0{stories.length}
-          </span>
-          <button
-            className="icon-btn"
-            aria-label="Next workflow"
-            onClick={() => select((index + 1) % stories.length)}
-          >
+          <h3 aria-live="polite">{title}</h3>
+          <button className="icon-btn" aria-label="Next workflow" onClick={() => step(1)}>
             <ArrowRight size={18} />
           </button>
         </div>
-        <h2 aria-live="polite" aria-atomic="true">
-          {title}
-        </h2>
-      </div>
-      <ol className="story-steps" key={index}>
-        {steps.map(([page, action], i) => {
-          const Icon = icons[page]
-          return (
+        <label htmlFor="capture-example">Example capture</label>
+        <textarea
+          id="capture-example"
+          value={input}
+          maxLength={240}
+          rows={3}
+          autoComplete="off"
+          spellCheck={false}
+          onChange={(event) => change(event.target.value)}
+        />
+        <p aria-live="polite" aria-atomic="true">
+          {target ? (
+            <>
+              Suggested module <a href={'#tool-' + target}>{target}</a>
+            </>
+          ) : (
+            'Enter a thought to see a suggestion.'
+          )}
+        </p>
+        <ol aria-label="Steps for this example" className="story-steps">
+          {steps.map(([page, action]) => (
             <li key={action}>
-              <a href={'#tool-' + page}>
-                <span className="story-label">
-                  <Icon size={19} /> {page}
-                </span>
-                <strong>{action}</strong>
-                <ArrowUpRight className="story-arrow" size={17} />
-              </a>
-              {i < steps.length - 1 && (
-                <ArrowRight className="story-link" size={18} aria-hidden="true" />
-              )}
+              <a href={'#tool-' + page}>{action}</a>
             </li>
-          )
-        })}
-      </ol>
+          ))}
+        </ol>
+      </div>
     </section>
   )
 }
@@ -234,31 +243,25 @@ export function Landing(props: LandingProps) {
           <div className="entry-actions">
             <ThemeSwitch {...props} labelled />
             <button className="sign-in" onClick={() => open('login')}>
-              {device ? 'Open' : 'Sign in'} <ArrowUpRight size={17} />
+              {device ? 'Open' : 'Sign in'}
             </button>
           </div>
         </header>
         <main id="intro">
           <div className="hero">
             <div className="hero-copy">
-              <div className="eyebrow">Your private workspace</div>
               <BlurText reduced={quiet} />
-              <p>
-                Save a thought, plan your day and find what mattered. Keep your lists, photos and
-                routines together.
-              </p>
+              <p>Keep plans, photos and personal notes together in one private workspace.</p>
               <div className="callouts">
                 <button className="primary" onClick={() => open('signup')}>
-                  Get started <ArrowRight size={19} />
+                  Get started
                 </button>
                 {browserOption && !local && !device ? (
                   <button className="browser-entry" onClick={() => open('browser')}>
                     Use this browser
                   </button>
                 ) : (
-                  <a href="#modules">
-                    Explore modules <ArrowDown size={17} />
-                  </a>
+                  <a href="#modules">Explore modules</a>
                 )}
               </div>
             </div>
@@ -266,26 +269,18 @@ export function Landing(props: LandingProps) {
           </div>
           <Connections />
           <section className="module-gallery" id="modules" aria-labelledby="mods-title">
-            <div className="between">
-              <h2 id="mods-title">Your modules</h2>
-              <span>{features.length} connected tools</span>
+            <div className="directory-head">
+              <h2 id="mods-title">Inside your workspace</h2>
+              <p>{features.length} modules. Choose which ones appear in your workspace from Settings.</p>
             </div>
-            <div className="module-cards">
-              {features.map(([title, body]) => {
-                const Icon = icons[title]
-                return (
-                  <article key={title} className="module-tile" id={'tool-' + title} tabIndex={-1}>
-                    <div className="row">
-                      <span className="gem">
-                        <Icon size={22} />
-                      </span>
-                      <h3>{title}</h3>
-                    </div>
-                    <p>{body}</p>
-                  </article>
-                )
-              })}
-            </div>
+            <dl className="module-index">
+              {features.map(([title, body]) => (
+                <div key={title} id={'tool-' + title} tabIndex={-1}>
+                  <dt>{title}</dt>
+                  <dd>{body}</dd>
+                </div>
+              ))}
+            </dl>
           </section>
         </main>
         <footer className="between">
