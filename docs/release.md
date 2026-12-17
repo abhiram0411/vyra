@@ -1,8 +1,12 @@
 # Release and recovery runbook
 
-## Current deployment · RELEASE-16
+## Current deployment · Daylo
 
-The current production source is `7a4b289` from `feature/ui-redesign` on Pages project `vyra-workspace`. For rollback of this release, use the previous verified production deployment `214625ed-62b3-433f-95e7-e5affab6f590` from `6026595`. It includes browser mode, GitHub, existing-member email and all three Google verification files. Recheck the live shell, private-route headers and provider settings after any approved rollback. The RELEASE-11 rollback reference later in this runbook is historical.
+**Daylo is live · 17 December 2026.** Cloudflare Pages deployed source commit `4198e09` to [the private beta](https://vyra-workspace.pages.dev/) as deployment `d3d02945-dbd2-4c88-be99-4beeb0efda34`. GitHub and existing-member email options rendered. Live browser-only mode opened the workspace and passed Calendar Month, Week and Day checks, narrow layout and the theme toggle. Hosted sign-in was simulated during release testing. The registration check reported closed before deployment. Rollback target is deployment `b52689b9-2086-43dc-8ab9-698045d8d12d`.
+
+## Previous deployment · RELEASE-16
+
+The production source for RELEASE-16 was `7a4b289` from `feature/ui-redesign` on Pages project `vyra-workspace`. For rollback of this release, use the previous verified production deployment `214625ed-62b3-433f-95e7-e5affab6f590` from `6026595`. It includes browser mode, GitHub, existing-member email and all three Google verification files. Recheck the live shell, private-route headers and provider settings after any approved rollback. The RELEASE-11 rollback reference later in this runbook is historical.
 
 ## Boundaries
 
