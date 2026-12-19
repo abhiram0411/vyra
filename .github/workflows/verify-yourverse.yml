@@ -23,7 +23,8 @@ jobs:
       - run: npm audit
       - run: npx --no-install playwright install --with-deps chromium
       - run: node --test scripts/test-providers.mjs
-      - run: npm run check
+      - name: Recheck the 320 px touch workflow three times
+        run: npx --no-install playwright test interface.e2e.ts -g 'module drawer and task entry' --repeat-each=3 --workers=1
       - name: Verify public configuration and build both storage modes
         env:
           VITE_SITE_URL: https://vyra-workspace.pages.dev
@@ -66,9 +67,17 @@ jobs:
           test -f dist/_headers
           test -f dist/sitemap.xml
           find dist -type f -print0 | sort -z | xargs -0 sha256sum
+          mv dist "$RUNNER_TEMP/yourverse"
+      - run: npm run check
+      - name: Show local test context if mobile task entry fails
+        if: failure()
+        run: |
+          for f in test-results/interface.e2e.ts-small-tou-*/error-context.md; do
+            if test -f "$f"; then head -n 120 "$f"; fi
+          done
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: yourverse-63863ef
-          path: dist/
+          path: ${{ runner.temp }}/yourverse/
           if-no-files-found: error
           retention-days: 1
