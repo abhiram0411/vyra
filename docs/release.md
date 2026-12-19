@@ -1,6 +1,12 @@
 # Release and recovery runbook
 
-## Current deployment · Daylo
+## Current deployment · YourVerse
+
+**YourVerse is live · 19 December 2026.** The owner approved the private beta release. Cloudflare Pages serves commit `63863ef90b7f94a88003150781da6145b9f419a8` at [the existing origin](https://vyra-workspace.pages.dev/) in deployment `02567f94-c1a5-4c00-9dd9-317efff9664e`. The [Node 24 release checks](https://github.com/abhiram0411/vyra/actions/runs/50448933870) and [live route checks](https://github.com/abhiram0411/vyra/actions/runs/50449843852) passed. Public registration remained closed. The rollback deployment is `d3d02945-dbd2-4c88-be99-4beeb0efda34` (Daylo).
+
+The production label in Pages remains main. The GitHub source branch is feature/ui-redesign. The deployment contains only static assets and generated headers. See [the release log](agent-progress.md) for test scope and limitations.
+
+## Previous deployment · Daylo
 
 **Daylo is live · 17 December 2026.** Cloudflare Pages deployed source commit `4198e09` to [the private beta](https://vyra-workspace.pages.dev/) as deployment `d3d02945-dbd2-4c88-be99-4beeb0efda34`. GitHub and existing-member email options rendered. Live browser-only mode opened the workspace and passed Calendar Month, Week and Day checks, narrow layout and the theme toggle. Hosted sign-in was simulated during release testing. The registration check reported closed before deployment. Rollback target is deployment `b52689b9-2086-43dc-8ab9-698045d8d12d`.
 

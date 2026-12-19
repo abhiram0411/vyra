@@ -2,6 +2,12 @@
 
 ## Start here
 
+**YourVerse is live · 19 December 2026.** The owner approved the private beta release. Cloudflare Pages serves commit `63863ef90b7f94a88003150781da6145b9f419a8` at [the existing origin](https://vyra-workspace.pages.dev/) in deployment `02567f94-c1a5-4c00-9dd9-317efff9664e`. The [Node 24 release checks](https://github.com/abhiram0411/vyra/actions/runs/50448933870) and [live route checks](https://github.com/abhiram0411/vyra/actions/runs/50449843852) passed. Public registration remained closed. The rollback deployment is `d3d02945-dbd2-4c88-be99-4beeb0efda34` (Daylo).
+
+The records below describe earlier checkpoints. The release supersedes the UI-10 branch and local test limitations. Real device testing and live OAuth remain separate from the simulated flows.
+
+## Pre-release work
+
 **UI-10 · 19 December 2026 · Branch only.** The owner resumed the redesign on `feature/ui-redesign` from `1ce7bcd`. Application commit `d1b1698` and regression commit `62cad4a` add YourVerse, the globe, mobile layout fixes, workout sessions, nutrition and cash-flow charts, a garment viewer, Supermemory and a shopping cart. Preserve the existing installation keys and private beta origin. Inventory is gone from navigation. Legacy records remain exportable. The Collections route still opens Supermemory.
 
 **Release checks remain open.** The isolated lab passed 33 unit cases, 57 non-OCR browser cases and six offline provider cases. It used cached dependencies and a substitute router on Node 26. See [progress](docs/agent-progress.md#ui-10) for limitations. Recheck on Node 24 with the locked packages, OCR and real devices before requesting release approval. No live deployment, origin change, public registration, provider change or production write occurred. The Daylo release below is still the deployment reference.
