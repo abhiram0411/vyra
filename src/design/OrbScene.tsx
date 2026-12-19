@@ -1,19 +1,23 @@
 import { useEffect, useRef, useState, type RefObject } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
-import { Vector2, ShaderMaterial, type Points } from 'three'
-import { particles, span, vertexShader, fragmentShader } from './particles'
+import { Vector2, ShaderMaterial, BufferGeometry, Float32BufferAttribute } from 'three'
+import { particles, vertexShader, fragmentShader } from './particles'
 
-type Gesture = { heldAt: number; x: number; y: number; until: number; turn: number; travel: number }
+export type Gesture = { x: number; y: number; hover: boolean; pulse: number; redraw?: () => void }
 type Props = {
   gesture: RefObject<Gesture>
-  paused: boolean
-  showMark: boolean
   onReady: () => void
   onLost: () => void
 }
 
-function Cloud({ gesture, paused, showMark, onReady, onLost }: Props) {
-  const [geometry] = useState(particles)
+function Globe({ gesture, onReady, onLost }: Props) {
+  const [geometry] = useState(() => {
+    const { xyz, rgb, diameter } = particles()
+    return new BufferGeometry()
+      .setAttribute('position', new Float32BufferAttribute(xyz, 3))
+      .setAttribute('pigment', new Float32BufferAttribute(rgb, 3))
+      .setAttribute('diameter', new Float32BufferAttribute(diameter, 1))
+  })
   const [material] = useState(
     () =>
       new ShaderMaterial({
@@ -24,82 +28,62 @@ function Cloud({ gesture, paused, showMark, onReady, onLost }: Props) {
           pointer: { value: new Vector2() },
           time: { value: 0 },
           strength: { value: 0 },
-          gather: { value: 0 },
           pixels: { value: 1 },
-          travel: { value: 0 },
         },
       }),
   )
   const uniforms = material.uniforms
-  const cloud = useRef<Points>(null)
   const { gl, camera, size, invalidate } = useThree()
   useEffect(() => {
     const el = gl.domElement
+    const input = gesture.current
+    input.redraw = invalidate
     el.addEventListener('webglcontextlost', onLost)
     return () => {
+      input.redraw = undefined
       el.removeEventListener('webglcontextlost', onLost)
       geometry.dispose()
       material.dispose()
     }
-  }, [gl, geometry, material, onLost])
+  }, [gl, gesture, invalidate, geometry, material, onLost])
   useEffect(() => {
-    camera.zoom = size.width / span
+    camera.zoom = size.width / 2
     camera.updateProjectionMatrix()
     uniforms.pixels.value = camera.zoom * gl.getPixelRatio()
     invalidate()
   }, [camera, gl, size, uniforms, invalidate])
-  useEffect(() => {
-    if (paused) return
-    // Demand rendering caps ambient motion independently of the display's refresh rate.
-    const id = window.setInterval(
-      invalidate,
-      document.documentElement.dataset.motion === 'subtle' ? 66 : 33,
-    )
-    return () => clearInterval(id)
-  }, [invalidate, paused])
   const first = useRef(true)
   useFrame((_, delta) => {
-    if (!cloud.current) return
     if (first.current) {
       first.current = false
       onReady()
     }
-    if (paused) return
-    const g = gesture.current
+    const input = gesture.current
     const dt = Math.min(delta, 0.06)
-    const t = (uniforms.time.value += dt)
-    const now = performance.now()
-    const active = now < g.until
-    const holding = g.heldAt > 0 && now - g.heldAt > 230
-    const gather = uniforms.gather
-    gather.value += (Number(showMark || holding) - gather.value) * (1 - Math.exp(-dt * 5))
-    const drift = 1 - gather.value
-    const mix = 1 - Math.exp(-dt * 10)
-    const pointer = uniforms.pointer.value
-    if (uniforms.strength.value < 0.04) pointer.set(g.x * span, g.y * span)
-    pointer.x += (g.x * span - pointer.x) * mix
-    pointer.y += (g.y * span - pointer.y) * mix
-    uniforms.strength.value += (Number(active) - uniforms.strength.value) * mix
-    uniforms.travel.value += (g.travel - uniforms.travel.value) * mix
-    const angles = cloud.current.rotation
-    angles.x += ((0.17 * Math.sin(t * 0.47) - g.y * 0.46 * Number(active)) * drift - angles.x) * mix
-    angles.y +=
-      ((0.23 * Math.sin(t * 0.36) + g.x * 0.6 * Number(active)) * drift + g.turn - angles.y) * mix * 0.49
-    angles.z = (0.17 * Math.sin(t * 0.31) + g.travel * 0.65) * drift
+    const force = uniforms.strength
+    // A tap can finish before WebGL loads. Measure the ripple in rendered time
+    // and stop requesting frames once the pointer is stationary.
+    input.pulse = Math.max(0, input.pulse - dt)
+    const active = input.hover || input.pulse > 0.48
+    uniforms.pointer.value.set(input.x, input.y)
+    uniforms.time.value += dt
+    force.value += (Number(active) - force.value) * (1 - Math.exp(-dt * 16))
+    if (input.pulse || Math.abs(Number(active) - force.value) > 0.002) invalidate()
+    else force.value = Number(active)
   })
-  return <points ref={cloud} geometry={geometry} material={material} />
+  return <points geometry={geometry} material={material} />
 }
 
 export default function OrbScene(props: Props) {
   return (
     <Canvas
       orthographic
-      camera={{ position: [0, 0, 12] }}
+      camera={{ position: [0, 0, 5] }}
       frameloop="demand"
-      dpr={[1, 1.75]}
+      dpr={[1.5, 2]}
       gl={{ alpha: true, antialias: false, powerPreference: 'low-power' }}
     >
-      <Cloud {...props} />
+      <Globe {...props} />
     </Canvas>
   )
 }
