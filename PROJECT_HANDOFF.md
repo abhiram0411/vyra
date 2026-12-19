@@ -1,6 +1,12 @@
-# Daylo project handoff
+# YourVerse project handoff
 
 ## Start here
+
+**UI-10 · 19 December 2026 · Branch only.** The owner resumed the redesign on `feature/ui-redesign` from `1ce7bcd`. Application commit `d1b1698` and regression commit `62cad4a` add YourVerse, the globe, mobile layout fixes, workout sessions, nutrition and cash-flow charts, a garment viewer, Supermemory and a shopping cart. Preserve the existing installation keys and private beta origin. Inventory is gone from navigation. Legacy records remain exportable. The Collections route still opens Supermemory.
+
+**Release checks remain open.** The isolated lab passed 33 unit cases, 57 non-OCR browser cases and six offline provider cases. It used cached dependencies and a substitute router on Node 26. See [progress](docs/agent-progress.md#ui-10) for limitations. Recheck on Node 24 with the locked packages, OCR and real devices before requesting release approval. No live deployment, origin change, public registration, provider change or production write occurred. The Daylo release below is still the deployment reference.
+
+## Earlier checkpoints
 
 **Daylo is live · 17 December 2026.** Cloudflare Pages deployed source commit `4198e09` to [the private beta](https://vyra-workspace.pages.dev/) as deployment `d3d02945-dbd2-4c88-be99-4beeb0efda34`. GitHub and existing-member email options rendered. Live browser-only mode opened the workspace and passed Calendar Month, Week and Day checks, narrow layout and the theme toggle. Hosted sign-in was simulated during release testing. The registration check reported closed before deployment. Rollback target is deployment `b52689b9-2086-43dc-8ab9-698045d8d12d`.
 

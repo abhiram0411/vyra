@@ -15,7 +15,7 @@ The build uses the lockfile to emit installed runtime package names, source link
 | PGlite | Apache 2.0 and PostgreSQL license. Development and tests only. |
 | Playwright, axe-core, Vite, Vitest, TypeScript, ESLint and Prettier | Development and test tooling. The lockfile includes their versions. No axe-core or browser binaries are distributed in the production bundle. |
 
-The YourVerse mark, procedural knot, theme effect and photo background removal code were created for this project. No character assets, third-party film clips, garment photos, product catalogs or paid models are bundled. Product import reads user-provided Schema.org JSON with local image data only. Ensure distribution rights for any new data or media. Review the exact lockfile and applicable license terms again before public launch.
+The YourVerse mark, globe renderer, theme effect and photo background removal code were created for this project. The globe and its posters use simplified coastlines derived from the [Natural Earth 1:110m land dataset](https://www.naturalearthdata.com/downloads/110m-physical-vectors/110m-land/), in the public domain. No character assets, third-party film clips, garment photos, product catalogs or paid models are bundled. Product details come from user-provided links or Schema.org JSON. Imported images must be local. Review the exact lockfile and applicable license terms again before public launch.
 
 The landing page uses a locally hosted Latin subset of Fraunces Italic, copyright 2018 The Fraunces Project Authors. See the [SIL Open Font License 1.1](public/design/fraunces-ofl.txt).
 
