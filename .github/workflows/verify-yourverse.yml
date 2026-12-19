@@ -23,7 +23,14 @@ jobs:
           const origin = 'https://vyra-workspace.pages.dev'
           const hashes = {"assets/hosted-Duku4VK1.js":"d8c999d61c0af26c3539a70b521df165c207e14c784974a15e82cf9205e21a98","assets/index-BQyHUljj.js":"e8793a12b16e1848d889802ef339dfd02e72d9752105f1344251c16264dbe140","assets/index-Bz9uX7gy.css":"fd5b5ebdd68209e7ef66195a57a21140a43bd09aa811485bff6e213230bcc761","assets/index-DcpzRZ8Q.js":"01ec3cf412fbbace945bcd8c7a89fe2487d1b10885b2934271c73d8032ce6824","google248eb5395443d90d.html":"61425f7ea5caec2232c2c1a5197be6f14d38d7825cf6e36cf715044bb5570421","google4d059c02b394e382.html":"3ce68004518693830cfc04f6c8fdf9f37ff21008d0588268848ff60103f51153","google5f5729b47784078f.html":"47fe5e5c359cb7d567fedc2b091de28732e3f0fdf3390fc16e3f45d4299df766","icon.svg":"983a238d37dd845dcf3f09b87d1387b43a7ff1be4dec6b254e9ce4c86ee2f36a","index.html":"451979141ebb77f1844483919688e30e89fc04165539b7829acea2269221bdaa","manifest.webmanifest":"b84df5ead6d79ace02b4e13a74c201b6912a3e51aaeefb2e71c3987d5d08f777","privacy.html":"3d7f0a01ffc716419f75e291f6227ae4e2ce1bd2c46f3856b561e51e4051ff70","sitemap.xml":"84a9e713fc53527debbd2ee0b3feac580dd9ec013073a8aef3d8c91f83fe516f","sw.js":"c886e41f6497251cd45f0b5e2152051586a5067f283dbf6853231c4ea25ba2dc","terms.html":"967ae3954b2b52906821ad4e826844d6c14469f63bba624290032fc226c1a79b"}
           const read = async (path, digest) => {
-            const response = await fetch(origin + path, { redirect:'error', signal:AbortSignal.timeout(20000) })
+            let response = await fetch(origin + path, { redirect:'manual', signal:AbortSignal.timeout(20000) })
+            if([301,302,307,308].includes(response.status)) {
+              const dest = new URL(response.headers.get('location'),origin)
+              assert.equal(dest.origin,origin)
+              assert.equal(dest.pathname,path.replace(/\.html$/,'').replace(/\/$/,'') || '/')
+              console.log('Clean URL',path,dest.pathname)
+              response = await fetch(dest,{redirect:'error',signal:AbortSignal.timeout(20000)})
+            }
             const body = Buffer.from(await response.arrayBuffer())
             assert.equal(response.status,200,path)
             assert.equal(createHash('sha256').update(body).digest('hex'),digest,path + ' release digest')
