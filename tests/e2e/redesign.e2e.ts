@@ -57,7 +57,7 @@ test('Next up and dashboard controls fit at 320 px and the drawer returns focus'
   await expect(trigger).toBeFocused()
 })
 
-test('retry after a lost purchase response keeps one expense and one inventory item', async ({
+test('retry after a lost purchase response keeps one expense and one opted-in garment', async ({
   workspace: page,
 }) => {
   await openModule(page, 'Shopping')
@@ -66,6 +66,10 @@ test('retry after a lost purchase response keeps one expense and one inventory i
   await save(dialog)
   await button(page, 'Purchase').click()
   await dialog.getByLabel('Actual cost').fill('420.50')
+  const wardrobe = dialog.getByLabel('Add to Wardrobe')
+  await expect(wardrobe).not.toBeChecked()
+  await wardrobe.check()
+  await dialog.getByLabel('Garment type').selectOption('Accessory')
   const confirm = button(dialog, 'Confirm purchase')
   // Let the real disposable database commit. Only the acknowledgement is lost.
   const saves: string[] = []
@@ -86,10 +90,10 @@ test('retry after a lost purchase response keeps one expense and one inventory i
   const items = await records(page, 'inventory')
   expect(wishes).toMatchObject([{ title, status: 'Purchased' }])
   expect(expenses).toMatchObject([{ wish: wishes[0].id, amount: 42050, status: 'Expense' }])
-  expect(items).toMatchObject([{ wish: wishes[0].id, quantity: 1 }])
+  expect(items).toMatchObject([{ wish: wishes[0].id, quantity: 1, garment: 'Accessory' }])
   await confirm.click()
   await expect(dialog).toBeHidden()
-  await expect(page.getByText('Purchased', { exact: true })).toBeVisible()
+  await expect(page.getByRole('article').getByText('Purchased', { exact: true })).toBeVisible()
   // Reconciliation may avoid a second write. Any replay must reuse the entire intent.
   expect(saves.length).toBeLessThanOrEqual(2)
   if (saves.length === 2) expect(JSON.parse(saves[1])).toEqual(JSON.parse(saves[0]))
@@ -168,6 +172,10 @@ test('Wardrobe swap saves the chosen available garments and leaves inventory int
   }
   const card = page.locator('.wardrobe-stage').first()
   const tops = card.getByRole('combobox', { name: 'Swap Top' })
+  const first = await tops.inputValue()
+  await button(page, 'Random outfit').click()
+  await expect(tops).not.toHaveValue(first)
+  expect(await records(page, 'outfits')).toEqual([])
   const other = await tops.locator('option:not(:checked)').first().getAttribute('value')
   const before = await records(page, 'inventory')
   await tops.selectOption(other!)

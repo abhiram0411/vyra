@@ -3,32 +3,23 @@ import { button, fits, test } from './helpers'
 
 test.use({ hasTouch: true, viewport: { width: 390, height: 844 }, reducedMotion: 'no-preference' })
 
-test('touch wakes the dots, pause freezes the frame and resume restores motion', async ({ page }) => {
+test('touch wakes the globe without extra rotation or playback controls', async ({ page }) => {
   await page.goto('/')
   const art = page.locator('.orb-art')
-  const canvas = art.locator('canvas')
   await expect(art).toBeVisible()
-  await expect(canvas).toHaveCount(0)
-  await expect
-    .poll(() =>
-      art.evaluate((el) => el.getAnimations({ subtree: true }).some((a) => a.playState === 'running')),
-    )
-    .toBe(true)
+  await expect(art.locator('canvas')).toHaveCount(0)
+  await expect(art.locator('img')).toBeVisible()
+  await expect(page.locator('.orb-stage').getByRole('button')).toHaveCount(0)
   await art.tap({ position: { x: 122, y: 160 } })
   await expect(page.locator('.orb-art[data-ready=true] canvas')).toBeVisible({ timeout: 15000 })
-  await button(page, 'Pause motion').tap()
-  await expect(button(page, 'Resume motion')).toBeVisible()
-  const frame = await canvas.screenshot()
-  await art.tap()
-  expect((await canvas.screenshot()).equals(frame)).toBe(true)
-  await button(page, 'Resume motion').tap()
-  await expect.poll(async () => !(await canvas.screenshot()).equals(frame)).toBe(true)
+  await expect(page.locator('.orb-stage').getByRole('button')).toHaveCount(0)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await expect(art.locator('canvas')).toHaveCount(0)
+  await expect(art.locator('img')).toHaveCSS('opacity', '1')
   await fits(page)
 })
 
-test('scroll separates the lettering and zooms the points until reduced motion takes over', async ({
-  page,
-}) => {
+test('scroll zooms the globe until reduced motion takes over', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('vyra-motion', 'balanced'))
   await page.goto('/')
   const art = page.locator('.orb-art')
@@ -36,29 +27,26 @@ test('scroll separates the lettering and zooms the points until reduced motion t
   const zoom = () => art.evaluate((el) => el.getBoundingClientRect().width / el.clientWidth)
   await page.evaluate(() => scrollTo(0, 170))
   await expect.poll(zoom).toBeGreaterThan(1.04)
-  await expect(page.locator('.orb-stage h1 span').first()).not.toHaveCSS('transform', 'none')
   await page.emulateMedia({ reducedMotion: 'reduce' })
-  await expect(button(page, 'Pause motion')).toHaveCount(0)
   await expect.poll(zoom).toBeLessThan(1.01)
   await expect(art.locator('img')).toHaveCSS('animation-name', 'none')
   await art.tap()
   await expect(art.locator('canvas')).toHaveCount(0)
 })
 
-test('the sunrise mark can be formed, paused and released using only the keyboard', async ({ page }) => {
+test('the static globe and keyboard path to capture work in data saver mode', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'connection', { value: { saveData: true } })
+  })
   await page.goto('/')
-  const mark = button(page, 'Form the Daylo mark')
-  await mark.press('Enter')
-  await expect(mark).toHaveAttribute('aria-pressed', 'true')
-  await expect(page.locator('.orb-art[data-ready=true] canvas')).toBeVisible({ timeout: 15000 })
-  await button(page, 'Pause motion').press('Space')
-  await expect(button(page, 'Resume motion')).toBeVisible()
-  await mark.press('Space')
-  await expect(mark).toHaveAttribute('aria-pressed', 'false')
-  await expect(button(page, 'Pause motion')).toBeVisible()
-  await page.emulateMedia({ reducedMotion: 'reduce' })
-  await expect(mark).toHaveCount(0)
-  await expect(page.locator('.orb-art canvas')).toHaveCount(0)
+  const art = page.locator('.orb-art')
+  await art.tap()
+  await expect(art.locator('img')).toBeVisible()
+  await expect(art.locator('canvas')).toHaveCount(0)
+  await page.getByRole('link', { name: 'Try a capture' }).press('Enter')
+  await expect(page).toHaveURL('/#connections')
+  await expect(page.getByLabel('Example capture')).toBeInViewport()
 })
 
 test('capture drafts stay local and a repeated suggestion returns to the right mobile preview', async ({
@@ -101,7 +89,11 @@ test.describe('desktop module explorer', () => {
   test('a mouse preview is temporary until the module is chosen', async ({ page }) => {
     await page.goto('/')
     await page.locator('#modules').scrollIntoViewIfNeeded()
-    const finance = button(page, 'Finance')
+    const modules = page.getByRole('group', { name: 'Module examples' })
+    await expect(modules.getByRole('button')).toHaveCount(11)
+    await expect(button(modules, 'Inventory')).toHaveCount(0)
+    await expect(button(modules, 'Supermemory')).toBeVisible()
+    const finance = button(modules, 'Finance')
     const example = page.getByRole('heading', { name: 'Travel expenses' })
     await finance.hover()
     await expect(example).toBeVisible()
@@ -116,25 +108,59 @@ test.describe('desktop module explorer', () => {
   })
 })
 
-test.describe('desktop wordmark', () => {
+test.describe('desktop globe', () => {
   test.use({ hasTouch: false, viewport: { width: 1366, height: 768 } })
-  test('letters respond individually and clear their hover on pause and reduced motion', async ({
-    page,
-  }) => {
+
+  test('only dots near the cursor move and the wordmark stays in place', async ({ page }) => {
     await page.addInitScript(() => localStorage.setItem('vyra-motion', 'balanced'))
     await page.goto('/')
-    const heading = page.getByRole('heading', { name: 'Daylo', exact: true })
-    const letter = heading.locator('b').first()
-    await expect(heading).toHaveText('DAYLO')
-    await letter.hover()
-    await expect(letter).not.toHaveCSS('transform', 'none')
-    await expect(heading.locator('b').last()).toHaveCSS('transform', 'none')
-    await button(page, 'Pause motion').press('Enter')
-    await expect(letter).toHaveCSS('transform', 'none')
-    await button(page, 'Resume motion').press('Enter')
-    await page.emulateMedia({ reducedMotion: 'reduce' })
-    await letter.hover()
-    await expect(letter).toHaveCSS('transform', 'none')
+    const heading = page.getByRole('heading', { name: 'YourVerse', exact: true })
+    await expect(heading).toBeVisible()
+    await expect(heading).toHaveCSS('pointer-events', 'none')
+    const art = page.locator('.orb-art')
+    await art.evaluate(async (el) => {
+      await document.fonts.ready
+      await Promise.all(el.getAnimations().map((a) => a.finished))
+    })
+    await art.hover()
+    const canvas = page.locator('.orb-art[data-ready=true] canvas')
+    await expect(canvas).toBeVisible({ timeout: 15000 })
+    await expect(art.locator('img')).toHaveCSS('opacity', '0')
+    const clip = (await canvas.boundingBox())!
+    const frame = () => page.screenshot({ clip }).then((png) => png.toString('base64'))
+    const before = await frame()
+    const title = await heading.boundingBox()
+    await page.mouse.move(1, 1)
+    // Compare the pixels of the full rendered globe, including any CSS transforms.
+    const changedRadius = async () =>
+      page.evaluate(
+        async (frames) => {
+          const [a, b] = await Promise.all(
+            frames.map(async (encoded) => {
+              const bytes = Uint8Array.from(atob(encoded), (c) => c.charCodeAt(0))
+              const image = await createImageBitmap(new Blob([bytes], { type: 'image/png' }))
+              const { width, height } = image
+              const context = new OffscreenCanvas(width, height).getContext('2d')!
+              context.drawImage(image, 0, 0)
+              image.close()
+              return context.getImageData(0, 0, width, height)
+            }),
+          )
+          let radius = 0
+          for (let i = 0; i < a.data.length; i++) {
+            if (a.data[i] === b.data[i]) continue
+            const pixel = Math.floor(i / 4)
+            const x = (pixel % a.width) / a.width - 0.5
+            const y = Math.floor(pixel / a.width) / a.height - 0.5
+            radius = Math.max(radius, Math.hypot(x, y))
+          }
+          return radius
+        },
+        [before, await frame()],
+      )
+    await expect.poll(changedRadius).toBeGreaterThan(0.04)
+    expect(await changedRadius()).toBeLessThan(0.16)
+    expect(await heading.boundingBox()).toEqual(title)
     await expect(button(page, 'Get started')).toBeInViewport({ ratio: 1 })
   })
 })

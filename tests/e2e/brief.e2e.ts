@@ -8,6 +8,8 @@ test('locking a plan preserves the planned exercise when the actual workout chan
   await button(page, 'Plan workout').click()
   const editor = page.getByRole('dialog')
   await editor.getByLabel('Title', { exact: true }).fill('Pull day')
+  const muscle = editor.getByLabel('Muscle group')
+  await muscle.selectOption({ label: 'Back' })
   await editor.getByLabel('Exercise 1').fill('Lat pulldown')
   await save(editor)
   await button(page, 'Lock plan').click()
@@ -34,7 +36,42 @@ test('locking a plan preserves the planned exercise when the actual workout chan
   await button(page, 'Unlock plan').click()
   await expect(button(page, 'Lock plan')).toBeVisible()
   await button(page, 'Edit plan').click()
+  await expect(muscle).toHaveValue('Back')
   await expect(exercise).toHaveValue('Lat pulldown')
+})
+
+test('a timed workout keeps unsaved input on another set and can finish with a skipped set', async ({
+  workspace: page,
+}) => {
+  await openModule(page, 'Fitness')
+  await button(page, 'Plan workout').click()
+  const editor = page.getByRole('dialog')
+  await editor.getByLabel('Title', { exact: true }).fill('Push day')
+  await editor.getByLabel('Muscle group').selectOption('Chest')
+  await editor.getByLabel('Exercise 1').fill('Push up')
+  await button(page, 'Add set').click()
+  await editor.getByLabel('Exercise 2').fill('Bench press')
+  await save(editor)
+  await button(page, 'Start workout').click()
+  await page.getByLabel('Set 2 reps').fill('8')
+  await page.getByLabel('Set 1 reps').fill('15')
+  await button(page, 'Log set').first().click()
+  await expect(button(page, 'Update set')).toBeVisible()
+  await expect(page.getByLabel('Set 2 reps')).toHaveValue('8')
+  await page.reload()
+  await expect(button(page, 'Stop timer')).toBeVisible()
+  await button(page, 'Finish workout').click()
+  await save(editor)
+  const sessions = await records(page, 'workouts')
+  expect(sessions.filter((entry) => entry.status === 'Completed')).toMatchObject([
+    {
+      sets: [
+        { reps: 15, actual: true },
+        { exercise: 'Bench press', actual: false },
+      ],
+    },
+  ])
+  await expect(button(page, 'Stop timer')).toHaveCount(0)
 })
 
 test('a rest day persists without creating a performed workout', async ({ workspace: page }) => {

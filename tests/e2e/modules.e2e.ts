@@ -1,7 +1,7 @@
 import { expect } from '@playwright/test'
 import { add, button, openModule, fits, records, save, test } from './helpers'
 
-test('manual wish survives unavailable metadata and creates one linked expense and item', async ({
+test('manual wish survives unavailable metadata and creates only one linked expense', async ({
   workspace: page,
 }) => {
   const title = 'Green tote'
@@ -15,21 +15,51 @@ test('manual wish survives unavailable metadata and creates one linked expense a
   await button(page, 'Purchase').click()
   await dialog.getByLabel('Actual cost').fill('245.05')
   await expect(dialog.getByLabel('Create expense')).toBeChecked()
-  await expect(dialog.getByLabel('Add to inventory')).toBeChecked()
+  await expect(dialog.getByLabel('Add to inventory')).toHaveCount(0)
   await button(dialog, 'Confirm purchase').click()
   await expect(dialog).toBeHidden()
   await page.reload()
-  await expect(page.getByText('Purchased', { exact: true })).toBeVisible()
+  await expect(page.getByRole('article').getByText('Purchased', { exact: true })).toBeVisible()
   const wishes = await records(page, 'wishes')
   expect(wishes).toMatchObject([{ title, url, status: 'Purchased' }])
   expect(await records(page, 'transactions')).toMatchObject([
     { wish: wishes[0].id, amount: 24505, status: 'Expense' },
   ])
-  expect(await records(page, 'inventory')).toMatchObject([{ wish: wishes[0].id, quantity: 1 }])
+  expect(await records(page, 'inventory')).toEqual([])
   await openModule(page, 'Finance')
   await expect(page.getByText(title, { exact: true })).toBeVisible()
-  await openModule(page, 'Inventory')
-  await expect(page.getByText(title, { exact: true })).toBeVisible()
+})
+
+test('a shared product can move in and out of the cart without a purchase', async ({
+  workspace: page,
+}) => {
+  const url = 'https://shop.example.invalid/book?title=Sketchbook&price=125.75&currency=INR'
+  await openModule(page, 'Shopping')
+  await page.getByLabel('Product link').fill(url)
+  await button(page, 'Review for cart').click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.getByLabel('Title', { exact: true })).toHaveValue('Sketchbook')
+  await expect(dialog.getByLabel('Target price')).toHaveValue('125.75')
+  expect(await records(page, 'wishes')).toEqual([])
+  await save(dialog)
+  const wish = await records(page, 'wishes')
+  expect(wish).toMatchObject([{ title: 'Sketchbook', price: 12575, currency: 'INR' }])
+  await expect(button(page, 'Remove from cart')).toBeVisible()
+  await page.reload()
+  await button(page, 'Cart').click()
+  await expect(page.getByText('Sketchbook', { exact: true })).toBeVisible()
+  await button(page, 'Remove from cart').click()
+  await expect(button(page, 'Remove from cart')).toHaveCount(0)
+  await button(page, 'All').click()
+  await expect(button(page, 'Add to cart')).toBeVisible()
+  await page.reload()
+  await button(page, 'Add to cart').click()
+  await expect(button(page, 'Remove from cart')).toBeVisible()
+  expect(await records(page, 'wishes')).toMatchObject([
+    { id: wish[0].id, title: 'Sketchbook', price: 12575 },
+  ])
+  expect(await records(page, 'transactions')).toEqual([])
+  expect(await records(page, 'inventory')).toEqual([])
 })
 
 test('three independent sets persist and reload in the workout editor', async ({ workspace: page }) => {
@@ -46,14 +76,71 @@ test('three independent sets persist and reload in the workout editor', async ({
   await page.reload()
   await expect(page.getByText('Morning routine', { exact: true })).toBeVisible()
   expect(await records(page, 'workouts')).toMatchObject([{ sets }])
+  await button(page, 'Start timer').click()
+  await button(page, 'Stop timer').click()
+  await button(page, 'Resume timer').click()
+  await expect(button(page, 'Stop timer')).toBeVisible()
   await button(page, 'Finish workout').click()
   await save(dialog)
+  await expect(button(page, 'Stop timer')).toHaveCount(0)
   await expect(page.locator('article').getByText('Completed', { exact: true })).toBeVisible()
   const followup = await add(page, 'workout', 'Next session')
   await followup.getByLabel('Exercise').fill(sets[0].exercise)
   await expect(followup.getByText(/Previous · 10 × 10 kg/)).toBeVisible()
   await button(followup, 'Cancel').click()
   expect(await records(page, 'workouts')).toMatchObject([{ status: 'Completed', sets }])
+})
+
+test('food search previews a portion and charts use only saved meal records', async ({
+  workspace: page,
+}) => {
+  await openModule(page, 'Nutrition')
+  await page.getByLabel('Search foods and meals').fill('banana')
+  await page.getByRole('button', { name: /Bananas, raw/i }).click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.getByLabel('Quantity')).toHaveValue('100')
+  await dialog.getByLabel('Quantity').fill('150')
+  await expect(dialog.getByLabel('Portion totals')).toContainText('133.5 kcal · 1.7 g protein')
+  expect(await records(page, 'foods')).toEqual([])
+  await save(dialog)
+  await page.reload()
+  const meals = await records(page, 'foods')
+  expect(meals).toMatchObject([{ status: 'Consumed', basis: '100 g', quantity: 150 }])
+  const chart = page.getByRole('region', { name: 'Nutrition trends' })
+  expect(meals[0].calories).toBe(89)
+  await page.setViewportSize({ width: 390, height: 844 })
+  for (const range of ['Monthly', 'Weekly']) {
+    const toggle = button(chart, range)
+    await toggle.click()
+    await expect(toggle).toHaveAttribute('aria-pressed', 'true')
+    await expect(chart.locator('output')).toContainText('133.5 kcal')
+    const bars = chart.getByRole('group', { name: 'Daily calories' }).getByRole('button')
+    if (range === 'Monthly') expect(await bars.count()).toBeGreaterThanOrEqual(28)
+    else await expect(bars).toHaveCount(7)
+    await fits(page)
+  }
+  await chart.getByLabel('Chart metric').selectOption('protein')
+  await expect(chart.locator('output')).toContainText('1.7 g')
+  expect(await records(page, 'foods')).toEqual(meals)
+})
+
+test('an expense preset records once and updates the selected day in cash flow', async ({
+  workspace: page,
+}) => {
+  await openModule(page, 'Finance')
+  const input = page.getByLabel('Expense amount')
+  await button(page, 'Travel').click()
+  await input.fill('81.25')
+  await button(page, 'Save expense').click()
+  await expect(input).toHaveValue('')
+  await page.reload()
+  const chart = page.getByRole('region', { name: 'Finance trends' })
+  await expect(chart.locator('output')).toContainText('81.25')
+  await button(chart, 'Weekly').click()
+  await expect(chart.locator('output')).toContainText('81.25')
+  expect(await records(page, 'transactions')).toMatchObject([
+    { category: 'Travel', amount: 8125, status: 'Expense' },
+  ])
 })
 
 test('per-100 g serving scales protein and preserves unknown fibre', async ({ workspace: page }) => {
@@ -112,14 +199,49 @@ test('wardrobe photos and garment details share one owned item', async ({ worksp
   const title = 'Patterned cotton tee'
   const dialog = await add(page, 'garment', title)
   await dialog.getByLabel('Garment type').selectOption({ label: 'Top' })
-  await dialog.locator('input[type=file]').setInputFiles('public/design/living-orb.webp')
+  await expect(dialog.getByLabel('Take a photo')).toHaveAttribute('capture', 'environment')
+  const photo = await page.evaluate(() => {
+    const canvas = document.createElement('canvas')
+    canvas.width = canvas.height = 160
+    const c = canvas.getContext('2d')!
+    c.fillStyle = 'white'
+    c.fillRect(0, 0, 160, 160)
+    c.fillStyle = 'navy'
+    c.fillRect(15, 20, 130, 40)
+    c.fillRect(40, 20, 80, 120)
+    return canvas.toDataURL().split(',')[1]
+  })
+  await dialog.locator('input[type=file]:not([capture])').setInputFiles({
+    name: 'tee.png',
+    mimeType: 'image/png',
+    buffer: Buffer.from(photo, 'base64'),
+  })
+  await expect(dialog.getByText(/Review edges/)).toBeVisible()
   await button(dialog, 'Remove background').click()
   await expect(dialog.getByText(/Review edges/)).toBeVisible()
   await button(dialog, 'Erase').click()
   const canvas = dialog.locator('canvas:visible')
+  const alpha = (x: number) =>
+    canvas.evaluate(
+      (c, x) => (c as HTMLCanvasElement).getContext('2d')!.getImageData(x, 80, 1, 1).data[3],
+      x,
+    )
+  expect(await alpha(0)).toBe(0)
+  expect(await alpha(80)).toBe(255)
   await canvas.click()
+  expect(await alpha(80)).toBe(0)
   await button(dialog, 'Restore').click()
   await canvas.click()
+  expect(await alpha(80)).toBe(255)
+  const download = page.waitForEvent('download')
+  await button(dialog, 'Download PNG').click()
+  const png = await download
+  expect(png.suggestedFilename()).toBe('yourverse-garment.png')
+  const stream = await png.createReadStream()
+  const bytes: Buffer[] = []
+  for await (const chunk of stream) bytes.push(chunk)
+  expect(Buffer.concat(bytes).subarray(0, 8).toString('hex')).toBe('89504e470d0a1a0a')
+  await png.delete()
   await fits(page)
   await save(dialog)
   await page.reload()
@@ -142,6 +264,6 @@ test('wardrobe photos and garment details share one owned item', async ({ worksp
   await expect(button(page, 'Save outfit')).toHaveCount(0)
   await page.reload()
   await expect(page.getByRole('heading', { name: title + ' + Blue jeans' })).toBeVisible()
-  await openModule(page, 'Inventory')
-  await expect(page.getByText(title, { exact: true })).toHaveCount(1)
+  const items = await records(page, 'inventory')
+  expect(items.filter((item) => item.title === title)).toHaveLength(1)
 })

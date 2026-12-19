@@ -44,6 +44,13 @@ test('a due task projects to Home and Calendar from the same planner record', as
   await save(dialog)
   const task = page.getByText(title, { exact: true })
   await expect(task).toBeVisible()
+  const reminder = page.getByRole('status').filter({ hasText: title })
+  await button(reminder, 'Open reminder').click()
+  await expect(dialog.getByLabel('Title', { exact: true })).toHaveValue(title)
+  await button(dialog, 'Cancel').click()
+  await button(reminder, 'Dismiss reminder').click()
+  await expect(reminder).toBeHidden()
+  expect(await records(page, 'tasks')).toMatchObject([{ title }])
   const nav = page.getByRole('navigation', { name: 'Workspace' })
   await button(nav, 'Home').click()
   await expect(task.first()).toBeVisible()
@@ -90,22 +97,24 @@ test('a screenshot and its reason move from Inbox to Entertainment and stay sear
 
 test('a disabled module can be restored and its data exported', async ({ workspace: page }) => {
   const title = 'Botanical garden'
-  await openModule(page, 'Collections')
+  const nav = page.getByRole('navigation', { name: 'Workspace' })
+  await button(nav, 'Supermemory').click()
+  await expect(page).toHaveURL('/app/collections')
   const discovery = await add(page, 'discovery', title)
   await discovery.getByLabel('Why I saved this').fill('Spring walk')
   await save(discovery)
   await openModule(page, 'Settings')
-  const nav = page.getByRole('navigation', { name: 'Workspace' })
   const edit = button(page, 'Edit profile')
   const dialog = page.getByRole('dialog')
   await edit.click()
-  const moduleToggle = dialog.getByRole('checkbox', { name: 'Collections', exact: true })
+  await expect(dialog.getByRole('checkbox', { name: 'Inventory' })).toHaveCount(0)
+  const moduleToggle = dialog.getByRole('checkbox', { name: 'Supermemory', exact: true })
   await moduleToggle.uncheck()
   await save(dialog)
-  await expect(button(nav, 'Collections')).toHaveCount(0)
+  await expect(button(nav, 'Supermemory')).toHaveCount(0)
   await page.reload()
   await expect(edit).toBeVisible()
-  await expect(button(nav, 'Collections')).toHaveCount(0)
+  await expect(button(nav, 'Supermemory')).toHaveCount(0)
   const download = page.waitForEvent('download')
   await button(page, 'Export data').click()
   const file = await download
@@ -119,8 +128,46 @@ test('a disabled module can be restored and its data exported', async ({ workspa
   await edit.click()
   await moduleToggle.check()
   await save(dialog)
-  await button(nav, 'Collections').click()
+  await button(nav, 'Supermemory').click()
   await expect(page.getByText(title, { exact: true })).toBeVisible()
+})
+
+test('Supermemory shows existing notes and links without importing copies', async ({
+  workspace: page,
+}) => {
+  await openModule(page, 'Notes')
+  await save(await add(page, 'note', 'Ferry route'))
+  const notes = await records(page, 'notes')
+  const nav = page.getByRole('navigation', { name: 'Workspace' })
+  await button(nav, 'Supermemory').click()
+  const main = page.getByRole('main')
+  await expect(main.getByText('Ferry route', { exact: true })).toBeVisible()
+  await button(main, 'Link').click()
+  const editor = page.getByRole('dialog')
+  await editor.getByLabel('Title', { exact: true }).fill('Ferry timetable')
+  await editor.getByLabel('URL', { exact: true }).fill('https://trip.example.invalid/timetable')
+  await save(editor)
+  await page.reload()
+  await expect(main.getByText('Ferry timetable', { exact: true })).toBeVisible()
+  await button(main, 'Notes').click()
+  await expect(main.getByText('Ferry timetable', { exact: true })).toBeHidden()
+  await expect(main.getByText('Ferry route', { exact: true })).toBeVisible()
+  expect(await records(page, 'notes')).toEqual(notes)
+  expect(await records(page, 'discoveries')).toMatchObject([{ title: 'Ferry timetable' }])
+})
+
+test('Supermemory saves a pasted chat with its first line as the title', async ({ workspace: page }) => {
+  await button(page.getByRole('navigation', { name: 'Workspace' }), 'Supermemory').click()
+  await button(page.getByRole('main'), 'Chat').click()
+  const editor = page.getByRole('dialog')
+  const notes = 'Saturday plans\nMeet at the ferry terminal.'
+  await editor.getByLabel('Chat text').fill(notes)
+  await save(editor)
+  await page.reload()
+  await expect(page.getByRole('main').getByText('Saturday plans', { exact: true })).toBeVisible()
+  expect(await records(page, 'discoveries')).toMatchObject([
+    { title: 'Saturday plans', category: 'Chat', notes },
+  ])
 })
 
 test('successful sign-out clears the old workspace when the next read goes offline', async ({
