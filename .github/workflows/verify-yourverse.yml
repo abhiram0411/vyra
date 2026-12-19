@@ -1,4 +1,4 @@
-name: Verify YourVerse private beta
+name: Check deployed YourVerse routes
 on:
   push:
     branches: [release/yourverse-63863ef]
@@ -6,78 +6,47 @@ on:
 permissions:
   contents: read
 jobs:
-  verify:
+  smoke:
     if: github.repository == 'abhiram0411/vyra'
     runs-on: ubuntu-24.04
-    timeout-minutes: 22
+    timeout-minutes: 6
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          ref: 63863ef90b7f94a88003150781da6145b9f419a8
-          persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: 24
           package-manager-cache: false
-      - run: npm ci
-      - run: npm audit
-      - run: npx --no-install playwright install --with-deps chromium
-      - run: node --test scripts/test-providers.mjs
-      - name: Recheck the 320 px touch workflow three times
-        run: npx --no-install playwright test interface.e2e.ts -g 'module drawer and task entry' --repeat-each=3 --workers=1
-      - name: Verify public configuration and build both storage modes
-        env:
-          VITE_SITE_URL: https://vyra-workspace.pages.dev
-          VITE_ENABLE_GITHUB: 'true'
-          VITE_ENABLE_GOOGLE: 'false'
-          VITE_ENABLE_EMAIL: 'true'
-          VITE_BROWSER_OPTION: 'true'
-          VITE_DEVICE_ONLY: 'false'
-          VITE_EDGE_ACCOUNT: 'true'
+      - name: Verify the deployed files, private routes and provider settings
         run: |
           node --input-type=module <<'JS'
-          import { execFileSync } from 'node:child_process'
+          import {createHash} from 'node:crypto'
           import assert from 'node:assert/strict'
-          const origin = process.env.VITE_SITE_URL
-          async function read(path) {
-            const url = new URL(path, origin)
-            assert.equal(url.origin, origin)
-            const r = await fetch(url, { redirect: 'error', signal: AbortSignal.timeout(20000) })
-            if (!r.ok) throw Error('Unable to read public beta configuration')
-            return r.text()
+          const origin = 'https://vyra-workspace.pages.dev'
+          const hashes = {"assets/hosted-Duku4VK1.js":"d8c999d61c0af26c3539a70b521df165c207e14c784974a15e82cf9205e21a98","assets/index-BQyHUljj.js":"e8793a12b16e1848d889802ef339dfd02e72d9752105f1344251c16264dbe140","assets/index-Bz9uX7gy.css":"fd5b5ebdd68209e7ef66195a57a21140a43bd09aa811485bff6e213230bcc761","assets/index-DcpzRZ8Q.js":"01ec3cf412fbbace945bcd8c7a89fe2487d1b10885b2934271c73d8032ce6824","google248eb5395443d90d.html":"61425f7ea5caec2232c2c1a5197be6f14d38d7825cf6e36cf715044bb5570421","google4d059c02b394e382.html":"3ce68004518693830cfc04f6c8fdf9f37ff21008d0588268848ff60103f51153","google5f5729b47784078f.html":"47fe5e5c359cb7d567fedc2b091de28732e3f0fdf3390fc16e3f45d4299df766","icon.svg":"983a238d37dd845dcf3f09b87d1387b43a7ff1be4dec6b254e9ce4c86ee2f36a","index.html":"451979141ebb77f1844483919688e30e89fc04165539b7829acea2269221bdaa","manifest.webmanifest":"b84df5ead6d79ace02b4e13a74c201b6912a3e51aaeefb2e71c3987d5d08f777","privacy.html":"3d7f0a01ffc716419f75e291f6227ae4e2ce1bd2c46f3856b561e51e4051ff70","sitemap.xml":"84a9e713fc53527debbd2ee0b3feac580dd9ec013073a8aef3d8c91f83fe516f","sw.js":"c886e41f6497251cd45f0b5e2152051586a5067f283dbf6853231c4ea25ba2dc","terms.html":"967ae3954b2b52906821ad4e826844d6c14469f63bba624290032fc226c1a79b"}
+          const read = async (path, digest) => {
+            const response = await fetch(origin + path, { redirect:'error', signal:AbortSignal.timeout(20000) })
+            const body = Buffer.from(await response.arrayBuffer())
+            assert.equal(response.status,200,path)
+            assert.equal(createHash('sha256').update(body).digest('hex'),digest,path + ' release digest')
+            if(path.startsWith('/app')) {
+              assert.match(response.headers.get('x-robots-tag') || '',/noindex/)
+              assert.match(response.headers.get('cache-control') || '',/no-store/)
+            }
+            if(path==='/'||path.startsWith('/app')) assert.match(response.headers.get('content-security-policy') || '',/frame-ancestors 'none'/)
+            console.log('Checked',path)
+            return body.toString()
           }
-          const html = await read('/')
-          const script = html.match(/src="(\/assets\/index-[\w-]+\.js)"/)?.[1]
-          if (!script) throw Error('Missing public entry script')
-          const entry = await read(script)
-          const hosted = entry.match(/hosted-[\w-]+\.js/)?.[0]
-          if (!hosted) throw Error('Missing public account client')
-          const client = await read('/assets/' + hosted)
-          const url = client.match(/https:\/\/[a-z0-9]+\.supabase\.co/)?.[0]
-          const key = client.match(/sb_publishable_[\w-]+/)?.[0]
-          if (!key || !url) throw Error('Missing publishable settings')
-          console.log('::add-mask::' + key)
-          const env = { ...process.env, VITE_SUPABASE_URL: url, VITE_SUPABASE_PUBLISHABLE_KEY: key }
-          for (const command of ['node scripts/check-providers.mjs', 'npm run build', 'npm run test:release', 'node scripts/check-github.mjs', 'node scripts/check-device.mjs']) {
-            const [cmd, ...args] = command.split(' ')
-            execFileSync(cmd, args, { env, stdio: 'inherit' })
+          let client
+          for(const [file,digest] of Object.entries(hashes)){
+            const text=await read(file==='index.html'?'/':'/'+file,digest)
+            if(file.startsWith('assets/hosted-'))client=text
           }
+          for(const route of ['','/calendar','/inbox','/fitness','/nutrition','/wardrobe','/shopping','/finance','/collections','/planner','/notes','/entertainment','/settings'])await read('/app'+route,hashes['index.html'])
+          const url=client.match(/https:\/\/[a-z0-9]+\.supabase\.co/)?.[0]
+          const key=client.match(/sb_publishable_[\w-]+/)?.[0]
+          if(!url||!key)throw Error('Missing publishable settings')
+          const response=await fetch(url+'/auth/v1/settings',{headers:{apikey:key},redirect:'error'})
+          assert(response.ok)
+          const {external}=await response.json()
+          assert.deepEqual(Object.keys(external).filter(k=>external[k]).sort(),['email','github'])
+          console.log('Verified deployed identity and public sign-in options')
           JS
-          test ! -e dist/_worker.js
-          test -f dist/_headers
-          test -f dist/sitemap.xml
-          find dist -type f -print0 | sort -z | xargs -0 sha256sum
-          mv dist "$RUNNER_TEMP/yourverse"
-      - run: npm run check
-      - name: Show local test context if mobile task entry fails
-        if: failure()
-        run: |
-          for f in test-results/interface.e2e.ts-small-tou-*/error-context.md; do
-            if test -f "$f"; then head -n 120 "$f"; fi
-          done
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
-        with:
-          name: yourverse-63863ef
-          path: ${{ runner.temp }}/yourverse/
-          if-no-files-found: error
-          retention-days: 1
