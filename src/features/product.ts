@@ -38,14 +38,28 @@ export function product(json: string) {
   }
 }
 
-// Read only explicit fields supplied with a shared link. Sending arbitrary
+// Decode descriptive product slugs locally. Opaque IDs are not product names.
+function productName(path: string) {
+  const parts = path.split('/').filter(Boolean)
+  const marker = parts.findIndex((s) => /^(dp|p|product|products|item|buy)$/i.test(s))
+  const slug = marker > 0 ? parts[marker - 1] : parts[marker === 0 ? 1 : parts.length - 1]
+  if (!slug || !/[-_]/.test(slug)) return ''
+  const words = decodeURIComponent(slug)
+    .replace(/\.html?$/i, '')
+    .replace(/[-_]+/g, ' ')
+    .trim()
+  return words.split(' ').filter((w) => /^[\p{L}]{2,}$/u.test(w)).length >= 2 ? words.slice(0, 200) : ''
+}
+// Read only explicit prices supplied with a shared link. Sending arbitrary
 // product paths to a scraping service would leak private saved links.
 export function linkDetails(value: string) {
   try {
     const url = cleanUrl(value)
     if (!url) return
-    const { searchParams: q, hostname } = new URL(url)
-    const title = (q.get('title') || q.get('name') || '').trim().slice(0, 200)
+    const { searchParams: q, hostname, pathname } = new URL(url)
+    const title = (q.get('title') || q.get('name') || q.get('product_title') || productName(pathname))
+      .trim()
+      .slice(0, 200)
     const price = q.get('price') || ''
     const currency = q.get('currency')?.toUpperCase()
     const year = Number(q.get('year'))

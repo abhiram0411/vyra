@@ -2,8 +2,22 @@ import type { Entry } from './model'
 
 // Reserved, exportable tags keep optional organization in all three stores.
 // Ordinary text and tags from earlier versions remain independently editable.
-type Key = 'locked' | 'rest' | 'skipped' | 'plan' | 'folder' | 'link' | 'archive' | 'imported' | 'stock'
-const marker = /(?:^|\s)@vyra:(locked|rest|skipped|plan|folder|link|archive|imported|stock)=([^\s]+)/g
+type Key =
+  | 'locked'
+  | 'rest'
+  | 'skipped'
+  | 'plan'
+  | 'folder'
+  | 'link'
+  | 'archive'
+  | 'imported'
+  | 'stock'
+  | 'cart'
+  | 'muscle'
+  | 'started'
+  | 'elapsed'
+const marker =
+  /(?:^|\s)@vyra:(locked|rest|skipped|plan|folder|link|archive|imported|stock|cart|muscle|started|elapsed)=([^\s]+)/g
 export function mark(row: Entry, key: Key) {
   for (const [, name, value] of (row.tags || '').matchAll(marker)) {
     if (key === name) {
