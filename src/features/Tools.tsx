@@ -239,8 +239,8 @@ export function Tools({
                 Due reminders
               </label>
               <small>
-                While Daylo is open, in {profile.zone}. Clear a daily time to stop it. Scheduled items
-                use their own time unless you set a different reminder here.
+                While YourVerse is open, in {profile.zone}. Clear a daily time to stop it. Scheduled
+                items use their own time unless you set a different reminder here.
               </small>
               {schedules.map((name, i) => (
                 <div key={name} className="between">
@@ -270,7 +270,7 @@ export function Tools({
                   ? 'This browser supports in-app reminders only.'
                   : permission === 'denied'
                     ? 'Notifications are blocked. Reminders still appear here.'
-                    : 'Browser alerts use generic text to protect your privacy.'}
+                    : 'Browser alerts show generic reminders, updates and running timer duration. They work while the app is open.'}
               </p>
               {permission === 'granted' ? (
                 <label className="check">

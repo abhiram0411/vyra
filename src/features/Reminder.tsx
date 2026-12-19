@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useNotice } from './WorkoutClock'
 import { preferences, schedules } from '../preferences'
 import type { Context } from '../workspace'
 import type { Entry } from '../model'
@@ -9,63 +10,92 @@ export function Reminder({ ctx, due }: { ctx: Context; due: Entry[] }) {
   const meals = profile.hidden?.includes('Nutrition')
     ? []
     : schedules.slice(0, 4).filter((k) => options[k] === time)
-  const scheduled = due.filter(
-    (r) =>
-      r.day === today &&
-      ({
-        workouts: options.Workout,
-        tasks: options.Task,
-        events: options.Event,
-      }[r.kind as 'workouts' | 'tasks' | 'events'] || r.clock?.slice(0, 5)) === time,
-  )
-  const enabled = profile.reminders && options.alerts === 'yes'
-  const active = !!profile.reminders && (meals.length > 0 || scheduled.length > 0)
-  const minute = today + ' ' + time
-  const [dismissed, dismiss] = useState('')
-  const shown = active && minute !== dismissed
+  const [update, setUpdate] = useState(false)
   useEffect(() => {
-    if (!shown || !enabled || !('Notification' in window) || Notification.permission !== 'granted')
-      return
-    try {
-      const notice = new Notification('Daylo', {
-        body: 'You have a reminder in your workspace.',
-        tag: 'vyra-due',
-      })
-      return () => notice.close()
-    } catch {
-      /* In-app reminders still work on browsers without desktop notifications. */
+    if (!('serviceWorker' in navigator) || !navigator.serviceWorker.controller) return
+    let live = true
+    const registration = navigator.serviceWorker.getRegistration()
+    let worker: ServiceWorker | undefined
+    function check() {
+      if (live && worker?.state === 'installed') setUpdate(true)
     }
-  }, [shown, enabled, minute])
-  if (!shown) return null
+    function watch(reg: ServiceWorkerRegistration) {
+      worker?.removeEventListener('statechange', check)
+      worker = reg.installing || undefined
+      worker?.addEventListener('statechange', check)
+      if (reg.waiting) setUpdate(true)
+    }
+    const found = () =>
+      void registration.then((reg) => {
+        if (live && reg) watch(reg)
+      })
+    void registration
+      .then((reg) => {
+        if (live && reg) {
+          watch(reg)
+          reg.addEventListener('updatefound', found)
+        }
+      })
+      .catch(() => {})
+    return () => {
+      live = false
+      worker?.removeEventListener('statechange', check)
+      void registration.then((reg) => reg?.removeEventListener('updatefound', found)).catch(() => {})
+    }
+  }, [])
+  const enabled = !!profile.reminders && options.alerts === 'yes'
+  const scheduled = due.filter((r) => r.day === today || r.snooze)
+  const key =
+    scheduled
+      .map((r) => [r.id, r.day, r.clock, r.snooze].join('/'))
+      .sort()
+      .join(',') +
+    meals.join(',') +
+    (meals.length ? today + time : '')
+  const [dismissed, dismiss] = useState('')
+  const shown = !!profile.reminders && !!key && key !== dismissed
+  useNotice(enabled && shown, 'vyra-due', 'You have a reminder in your workspace.', false, key)
+  useNotice(enabled && update, 'vyra-update', 'An app update is ready.')
+  if (!shown && !update) return null
   const meal = meals[0]
   return (
-    <div className="between reminder-banner" role="status">
-      <span>
-        {meals.join(', ')}
-        {meals.length > 0 && scheduled.length > 0 ? ' / ' : ''}
-        {scheduled.length > 0 && scheduled.length + ' scheduled now'}
-      </span>
-      <div className="row">
-        {meal && (
-          <button
-            onClick={() =>
-              meal === 'Water'
-                ? ctx.add('drinks', { day: today })
-                : ctx.add('foods', {
-                    day: today,
-                    basis: 'Serving',
-                    quantity: 1,
-                    status: 'Consumed',
-                    category: meal,
-                  })
-            }
-          >
-            Log {meal.toLowerCase()}
-          </button>
-        )}
-        {!!scheduled.length && <button onClick={() => ctx.edit(scheduled[0])}>Open reminder</button>}
-        <button onClick={() => dismiss(minute)}>Dismiss reminder</button>
-      </div>
-    </div>
+    <>
+      {update && (
+        <div className="between reminder-banner" role="status">
+          YourVerse has an update. Save your work, then close all tabs and reopen the app.
+          <button onClick={() => setUpdate(false)}>Dismiss update</button>
+        </div>
+      )}
+      {shown && (
+        <div className="between reminder-banner" role="status">
+          <span>
+            {meals.join(', ')}
+            {meals.length > 0 && scheduled.length > 0 ? ' / ' : ''}
+            {scheduled.length > 0 && scheduled.length + ' due · ' + scheduled[0].title}
+          </span>
+          <div className="row">
+            {meal && (
+              <button
+                onClick={() =>
+                  meal === 'Water'
+                    ? ctx.add('drinks', { day: today })
+                    : ctx.add('foods', {
+                        day: today,
+                        basis: 'Serving',
+                        quantity: 1,
+                        status: 'Consumed',
+                        category: meal,
+                      })
+                }
+              >
+                Log {meal.toLowerCase()}
+              </button>
+            )}
+            {!!scheduled.length && <button onClick={() => ctx.edit(scheduled[0])}>Open reminder</button>}
+            <button onClick={() => dismiss(key)}>Dismiss reminder</button>
+          </div>
+        </div>
+      )}
+    </>
   )
 }

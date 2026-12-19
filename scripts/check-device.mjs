@@ -93,7 +93,7 @@ try {
   await dialog.waitFor({ state: 'hidden' })
   await click('Close workspace')
   await enter()
-  for (const name of ['Finance', 'Inventory']) {
+  for (const name of ['Finance', 'Shopping']) {
     await module(name)
     await page.getByText('Green tote', { exact: true }).waitFor()
   }

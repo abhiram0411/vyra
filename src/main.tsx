@@ -96,7 +96,7 @@ function App() {
   if (isPending)
     return (
       <main className="loading skeleton" role="status">
-        <span>Opening Daylo…</span>
+        <span>Opening YourVerse…</span>
         <i />
         <i />
         <i />
@@ -160,7 +160,7 @@ function App() {
           {api.device ? (
             <p>
               {legal === 'Privacy'
-                ? 'Your entries and photos stay in this browser profile. They are not sent to Daylo or AI providers. Cloudflare serves the app and processes web requests. Closing your workspace does not lock it. Settings lets you export or permanently clear the stored entries and photos.'
+                ? 'Your entries and photos stay in this browser profile. They are not sent to YourVerse or AI providers. Cloudflare serves the app and processes web requests. Closing your workspace does not lock it. Settings lets you export or permanently clear the stored entries and photos.'
                 : 'This is a single-browser preview. Use a personal browser and avoid sensitive records. Clearing browser data or using private browsing can erase entries. Export backups regularly. Reminders work while the app is open.'}
             </p>
           ) : legal === 'Privacy' ? (
@@ -190,8 +190,8 @@ function App() {
           ) : (
             <>
               <p>
-                Daylo is an invitation-only prototype. Use only material you have permission to store.
-                Keep independent backups and avoid sensitive documents or banking credentials.
+                YourVerse is an invitation-only prototype. Use only material you have permission to
+                store. Keep independent backups and avoid sensitive documents or banking credentials.
               </p>
               <p>
                 Wellness and budget calculations are for personal record keeping. Check your entries and

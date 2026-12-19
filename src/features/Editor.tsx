@@ -1,11 +1,14 @@
+import { muscles, stopTimer } from './activity'
 import { useQueryClient } from '@tanstack/react-query'
 import { useRef, useEffect, useState, lazy, Suspense } from 'react'
-import { pages } from '../contract'
+import { pageLabel, pages } from '../contract'
 import {
   blank,
   cleanUrl,
   labels,
   nutrients,
+  nutrition,
+  rounded,
   parseMoney,
   modules,
   type Entry,
@@ -166,8 +169,23 @@ export default function Editor({ ctx, panel }: { ctx: Context; panel: Panel }) {
       .join('\n') || '',
   )
   const [links, setLinks] = useState(row.items?.flatMap((i) => (i.item ? [i.item] : [])) || [])
-  const name = kind === 'inventory' && draft.garment ? 'garment' : labels[kind]
-  const title = onboarding ? 'Make Daylo yours' : (row.rev ? 'Edit ' : 'Add ') + name
+  const chat = kind === 'discoveries' && draft.category === 'Chat'
+  const showNotes = ['captures', 'discoveries', 'shows', 'wishes'].includes(kind)
+  const extraNotes = !showNotes && kind !== 'notes'
+  const photoFirst =
+    (kind === 'inventory' && !!draft.garment) ||
+    (kind === 'discoveries' && draft.category === 'Screenshot')
+  const name =
+    kind === 'inventory' && draft.garment
+      ? 'garment'
+      : kind === 'discoveries' && ['Chat', 'Screenshot', 'Link'].includes(row.category || '')
+        ? row.category!.toLowerCase()
+        : labels[kind]
+  const portion =
+    kind === 'foods' && draft.status !== 'Reusable' && draft.quantity && draft.day
+      ? nutrition([{ ...draft, status: 'Consumed' }], draft.day)
+      : null
+  const title = onboarding ? 'Make YourVerse yours' : (row.rev ? 'Edit ' : 'Add ') + name
   const field = (key: keyof Entry, label: string, type = 'text', required = false, wide = false) => (
     <label key={key} className={wide ? 'wide' : ''}>
       {label}
@@ -217,7 +235,7 @@ export default function Editor({ ctx, panel }: { ctx: Context; panel: Panel }) {
     <label className="wide">
       {label}
       <textarea
-        rows={key === 'notes' && kind === 'notes' ? 8 : 2}
+        rows={key === 'notes' && (kind === 'notes' || chat) ? 8 : 2}
         value={draft[key] || ''}
         maxLength={key === 'reason' ? 1000 : key === 'ocr' ? 5000 : 10000}
         onChange={(e) => patch({ [key]: e.target.value })}
@@ -275,6 +293,10 @@ export default function Editor({ ctx, panel }: { ctx: Context; panel: Panel }) {
             result.tags = changeTag(result, 'imported', 'Link title ' + today).tags
         }
       }
+      if (chat && !result.title && result.notes?.trim())
+        result.title = result.notes.trim().split(/\r?\n/)[0].slice(0, 100)
+      if (kind === 'discoveries' && !result.title && (photo || result.url))
+        result.title = result.url ? new URL(result.url).hostname : 'Screenshot ' + today + ' ' + ctx.time
       if (kind === 'captures' && !result.title && photo) result.title = 'Photo ' + today + ' ' + ctx.time
       if (kind === 'drinks' && result.category === 'Water') result.title = 'Water'
       if (kind === 'inventory' && result.garment && !result.title && (photo || draft.photo))
@@ -310,6 +332,8 @@ export default function Editor({ ctx, panel }: { ctx: Context; panel: Panel }) {
         if (!result.items.length) throw Error('Add at least one checklist item.')
       }
       if (kind === 'workouts') {
+        if (result.status !== 'Active' && mark(result, 'started'))
+          result.tags = stopTimer(result, Date.now()).tags
         if (result.day && rows.some((r) => r.id !== row.id && resting(r) && r.day === result.day))
           throw Error('Undo the rest day in Fitness before adding a workout.')
         if (sets.some((s) => !s.exercise.trim())) throw Error('Enter an exercise for each set.')
@@ -321,15 +345,19 @@ export default function Editor({ ctx, panel }: { ctx: Context; panel: Panel }) {
         }
         if (result.status === 'Completed' && !sets.some((s) => s.actual))
           throw Error('Mark at least one set as performed.')
-        if (['Template', 'Planned'].includes(result.status!))
-          result.sets = sets.map((s) => ({
-            ...s,
-            weight: Number.isFinite(s.weight) ? s.weight : 0,
-            actual: false,
-          }))
+        const planned = ['Template', 'Planned'].includes(result.status!)
+        result.sets = sets.map((s) => ({
+          ...s,
+          weight: Number.isFinite(s.weight) ? s.weight : 0,
+          actual: !planned && s.actual,
+        }))
       }
       if (kind === 'transactions' || kind === 'budgets') result.amount = parseMoney(amount)
-      if (kind === 'wishes') result.price = amount ? parseMoney(amount) : undefined
+      if (kind === 'wishes') {
+        result.price = amount ? parseMoney(amount) : undefined
+        if (['Purchased', 'Archived'].includes(result.status || ''))
+          result.tags = changeTag(result, 'cart', '').tags
+      }
       if (kind === 'foods' && result.status === 'Reusable') {
         result.day = undefined
         result.quantity = undefined
@@ -461,7 +489,7 @@ export default function Editor({ ctx, panel }: { ctx: Context; panel: Panel }) {
                         })
                       }
                     />
-                    {p}
+                    {pageLabel(p)}
                   </label>
                 ))}
             </>
@@ -505,6 +533,17 @@ export default function Editor({ ctx, panel }: { ctx: Context; panel: Panel }) {
                   )}
                 </>
               )}
+              {photoFirst && (
+                <Suspense fallback={<small>Preparing image editor…</small>}>
+                  <PhotoEditor
+                    price={cost}
+                    processing={processing}
+                    row={draft}
+                    setPhoto={setPhoto}
+                    patch={patch}
+                  />
+                </Suspense>
+              )}
               {kind !== 'budgets' &&
                 !(kind === 'drinks' && draft.category === 'Water') &&
                 field(
@@ -512,6 +551,7 @@ export default function Editor({ ctx, panel }: { ctx: Context; panel: Panel }) {
                   'Title',
                   'text',
                   kind !== 'captures' &&
+                    kind !== 'discoveries' &&
                     !linkFirst &&
                     kind !== 'outfits' &&
                     !(kind === 'inventory' && draft.garment),
@@ -574,7 +614,9 @@ export default function Editor({ ctx, panel }: { ctx: Context; panel: Panel }) {
               )}
               {kind === 'workouts' && (
                 <>
-                  {actual ? (
+                  {actual && draft.status === 'Active' ? (
+                    <p className="wide">Check each set you performed, then finish the session.</p>
+                  ) : actual ? (
                     <p className="wide">
                       Record only what you performed. Enter 0 for an unweighted exercise.
                     </p>
@@ -583,9 +625,22 @@ export default function Editor({ ctx, panel }: { ctx: Context; panel: Panel }) {
                   ) : (
                     pick('status', 'Status', ['Active', 'Template', 'Planned', 'Completed'])
                   )}
+                  <label>
+                    Muscle group
+                    <select
+                      value={mark(draft, 'muscle')}
+                      onChange={(e) => patch(changeTag(draft, 'muscle', e.target.value))}
+                    >
+                      <option value="">Choose a focus</option>
+                      {muscles.map((m) => (
+                        <option key={m}>{m}</option>
+                      ))}
+                    </select>
+                  </label>
                   {pick('units', 'Weight units', ['kg', 'lb'])}
                   {actual ? <p>{draft.day}</p> : draft.status !== 'Template' && dated()}
                   {sets.map((s, i) => {
+                    const needsValues = !plan && (s.actual || draft.status === 'Template')
                     const prev = rows
                       .filter(
                         (r) => r.kind === 'workouts' && r.status === 'Completed' && r.id !== row.id,
@@ -612,13 +667,13 @@ export default function Editor({ ctx, panel }: { ctx: Context; panel: Panel }) {
                         </label>
                         <label>
                           Reps {i + 1}
-                          {plan ? ' (optional)' : ''}
+                          {!needsValues && ' (optional)'}
                           <input
                             type="number"
                             min="1"
                             max="10000"
                             value={s.reps || ''}
-                            required={!plan}
+                            required={needsValues}
                             onChange={(e) => update(i, { reps: Number(e.target.value) })}
                           />
                         </label>
@@ -626,14 +681,14 @@ export default function Editor({ ctx, panel }: { ctx: Context; panel: Panel }) {
                           {actual
                             ? 'Weight ' + (i + 1) + ' (' + draft.units + ')'
                             : 'Weight (' + draft.units + ') ' + (i + 1)}
-                          {plan ? ' (optional)' : ''}
+                          {!needsValues && ' (optional)'}
                           <input
                             type="number"
                             min="0"
                             max="5000"
                             step="0.01"
                             value={Number.isFinite(s.weight) ? s.weight : ''}
-                            required={!plan}
+                            required={needsValues}
                             onChange={(e) =>
                               update(i, { weight: e.target.value === '' ? NaN : Number(e.target.value) })
                             }
@@ -697,20 +752,41 @@ export default function Editor({ ctx, panel }: { ctx: Context; panel: Panel }) {
                         true,
                       )}
                       {field('category', 'Meal')}
+                      {portion && (
+                        <output className="wide portion-summary" aria-label="Portion totals">
+                          {portion.unknown.has('calories')
+                            ? 'Calories unknown'
+                            : rounded(portion.calories) + ' kcal'}
+                          {' · '}
+                          {portion.unknown.has('protein')
+                            ? 'Protein unknown'
+                            : rounded(portion.protein) + ' g protein'}
+                        </output>
+                      )}
                       {dated()}
                     </>
                   )}
-                  <p className="muted wide">
-                    Enter label values per {draft.basis}. Leave unknowns blank. Include raw or cooked in
-                    the title.
-                  </p>
-                  {nutrients.map((k) =>
-                    field(
-                      k,
-                      k === 'calories' ? 'Calories (kcal)' : k[0].toUpperCase() + k.slice(1) + ' (g)',
-                      'number',
-                    ),
-                  )}
+                  <details
+                    className="wide"
+                    open={row.status !== 'Consumed' || (row.calories == null && row.protein == null)}
+                  >
+                    <summary>Nutrition per {draft.basis}</summary>
+                    <div className="fields">
+                      <p className="muted wide">
+                        Enter label values per {draft.basis}. Leave unknowns blank. Include raw or cooked
+                        in the title.
+                      </p>
+                      {nutrients.map((k) =>
+                        field(
+                          k,
+                          k === 'calories'
+                            ? 'Calories (kcal)'
+                            : k[0].toUpperCase() + k.slice(1) + ' (g)',
+                          'number',
+                        ),
+                      )}
+                    </div>
+                  </details>
                 </>
               )}
               {kind === 'drinks' && (
@@ -771,7 +847,7 @@ export default function Editor({ ctx, panel }: { ctx: Context; panel: Panel }) {
               )}
               {kind === 'inventory' && (
                 <>
-                  {pick('garment', 'Garment type', ['', ...garments])}
+                  {pick('garment', 'Garment type', row.garment ? garments : ['', ...garments])}
                   {!draft.garment && field('category', 'Category')}
                   {draft.garment && (
                     <>
@@ -781,11 +857,15 @@ export default function Editor({ ctx, panel }: { ctx: Context; panel: Panel }) {
                       {pick('season', 'Season', ['', 'Summer', 'Winter', 'Spring', 'Autumn', 'Monsoon'])}
                     </>
                   )}
-                  {field('quantity', 'Quantity', 'number', true)}
-                  {field('unit', 'Unit', 'text', true)}
-                  {field('location', 'Location')}
-                  {field('threshold', 'Low stock at', 'number')}
-                  {field('day', 'Expiry date', 'date')}
+                  {!draft.garment && (
+                    <>
+                      {field('quantity', 'Quantity', 'number', true)}
+                      {field('unit', 'Unit', 'text', true)}
+                      {field('location', 'Location')}
+                      {field('threshold', 'Low stock at', 'number')}
+                      {field('day', 'Expiry date', 'date')}
+                    </>
+                  )}
                 </>
               )}
               {kind === 'outfits' && (
@@ -830,13 +910,41 @@ export default function Editor({ ctx, panel }: { ctx: Context; panel: Panel }) {
               )}
               {kind === 'discoveries' && (
                 <>
-                  {field('category', 'Collection', 'text', true)}
-                  {field('location', 'Location')}
+                  <label>
+                    Collection
+                    <input
+                      list="memory-types"
+                      required
+                      value={draft.category || ''}
+                      maxLength={100}
+                      onChange={(e) => patch({ category: e.target.value })}
+                    />
+                  </label>
+                  <datalist id="memory-types">
+                    {['Screenshot', 'Chat', 'Link', 'Idea', 'Place', 'Reading', 'Useful Websites'].map(
+                      (t) => (
+                        <option key={t}>{t}</option>
+                      ),
+                    )}
+                  </datalist>
+                  {(draft.location || !['Chat', 'Screenshot', 'Link'].includes(draft.category || '')) &&
+                    field('location', 'Location')}
+                  {chat && text('notes', 'Chat text')}
                 </>
               )}
               {!linkFirst &&
                 (['captures', 'discoveries'].includes(kind) || draft.url) &&
                 field('url', 'URL', 'url', false, true)}
+              {kind === 'wishes' && !['Purchased', 'Archived'].includes(draft.status || '') && (
+                <label className="check wide">
+                  <input
+                    type="checkbox"
+                    checked={!!mark(draft, 'cart')}
+                    onChange={(e) => patch(changeTag(draft, 'cart', e.target.checked ? 'yes' : ''))}
+                  />
+                  Include in cart
+                </label>
+              )}
               {kind === 'wishes' && (
                 <small className="wide muted">
                   Prices and availability can change. Check the store before buying.
@@ -844,62 +952,75 @@ export default function Editor({ ctx, panel }: { ctx: Context; panel: Panel }) {
               )}
               {(['captures', 'wishes', 'shows', 'discoveries'].includes(kind) || draft.reason) &&
                 text('reason', 'Why I saved this')}
-              {kind !== 'notes' && kind !== 'budgets' && kind !== 'drinks' && text('notes', 'Notes')}
+              {showNotes && !chat && text('notes', 'Notes')}
               {!['drinks', 'budgets'].includes(kind) && (
-                <>
-                  <label className="wide">
-                    Tags
-                    <input
-                      maxLength={300}
-                      value={plainTags(draft)}
-                      onChange={(e) => patch({ tags: editTags(draft, e.target.value) })}
+                <details
+                  className="wide"
+                  open={!!plainTags(row) || !!mark(row, 'link') || (!!row.notes && extraNotes)}
+                >
+                  <summary>
+                    {extraNotes ? 'Notes, tags and related entries' : 'Tags and related entries'}
+                  </summary>
+                  <div className="stack">
+                    {extraNotes && text('notes', 'Notes')}
+                    <label className="wide">
+                      Tags
+                      <input
+                        maxLength={300}
+                        value={plainTags(draft)}
+                        onChange={(e) => patch({ tags: editTags(draft, e.target.value) })}
+                      />
+                    </label>
+                    {rows.some((r) => r.kind !== 'profiles' && r.id !== row.id) && (
+                      <details className="wide">
+                        <summary>Related entry</summary>
+                        <label>
+                          Link to
+                          <select
+                            value={mark(draft, 'link')}
+                            onChange={(e) => patch(changeTag(draft, 'link', e.target.value))}
+                          >
+                            <option value="">None</option>
+                            {rows
+                              .filter(
+                                (r) => r.kind !== 'profiles' && r.id !== row.id && r.id !== source?.id,
+                              )
+                              .map((r) => (
+                                <option key={r.id} value={r.id}>
+                                  {r.kind === 'inventory' && !r.garment
+                                    ? 'Saved item'
+                                    : pageLabel(modules[r.kind])}{' '}
+                                  / {r.title}
+                                </option>
+                              ))}
+                          </select>
+                        </label>
+                      </details>
+                    )}
+                  </div>
+                </details>
+              )}
+              {!photoFirst &&
+                (draft.photo ||
+                  [
+                    'inventory',
+                    'captures',
+                    'shows',
+                    'transactions',
+                    'wishes',
+                    'discoveries',
+                    'notes',
+                  ].includes(kind)) && (
+                  <Suspense fallback={<small>Preparing image editor…</small>}>
+                    <PhotoEditor
+                      price={cost}
+                      processing={processing}
+                      row={draft}
+                      setPhoto={setPhoto}
+                      patch={patch}
                     />
-                  </label>
-                  {rows.some((r) => r.kind !== 'profiles' && r.id !== row.id) && (
-                    <details className="wide">
-                      <summary>Related entry</summary>
-                      <label>
-                        Link to
-                        <select
-                          value={mark(draft, 'link')}
-                          onChange={(e) => patch(changeTag(draft, 'link', e.target.value))}
-                        >
-                          <option value="">None</option>
-                          {rows
-                            .filter(
-                              (r) => r.kind !== 'profiles' && r.id !== row.id && r.id !== source?.id,
-                            )
-                            .map((r) => (
-                              <option key={r.id} value={r.id}>
-                                {modules[r.kind]} / {r.title}
-                              </option>
-                            ))}
-                        </select>
-                      </label>
-                    </details>
-                  )}
-                </>
-              )}
-              {(draft.photo ||
-                [
-                  'inventory',
-                  'captures',
-                  'shows',
-                  'transactions',
-                  'wishes',
-                  'discoveries',
-                  'notes',
-                ].includes(kind)) && (
-                <Suspense fallback={<small>Preparing image editor…</small>}>
-                  <PhotoEditor
-                    price={cost}
-                    processing={processing}
-                    row={draft}
-                    setPhoto={setPhoto}
-                    patch={patch}
-                  />
-                </Suspense>
-              )}
+                  </Suspense>
+                )}
               {kind === 'captures' && draft.ocr && text('ocr', 'Recognized text')}
             </>
           )}
@@ -933,6 +1054,7 @@ export default function Editor({ ctx, panel }: { ctx: Context; panel: Panel }) {
 }
 export function fromCapture(entry: Entry, kind: Entry['kind']) {
   return blank(kind, {
+    ...(kind === 'inventory' ? { garment: 'Top' } : {}),
     title: entry.title,
     photo: entry.photo,
     url: entry.url,

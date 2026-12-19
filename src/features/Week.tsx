@@ -12,6 +12,10 @@ export function Week({ ctx, day, select }: { ctx: Context; day: string; select: 
       ? r.kind === 'workouts'
       : r.kind === 'tasks' || (r.kind === 'events' && !ctx.profile.hidden?.includes('Calendar')),
   )
+  const previous = fitness
+    ? rows.filter((r) => r.status === 'Planned' && r.day && dates.includes(shift(r.day, 7)))
+    : []
+  const repeat = previous.filter((r) => !rows.some((existing) => existing.day === shift(r.day!, 7)))
   const daily = rows.filter((r) => r.day === day)
   const tasks = daily.filter((r) => r.kind === 'tasks' && !r.done).length
   const events = daily
@@ -36,6 +40,34 @@ export function Week({ ctx, day, select }: { ctx: Context; day: string; select: 
           <button className="icon-btn" aria-label="Previous week" onClick={() => select(shift(day, -7))}>
             <ChevronLeft size={18} />
           </button>
+          {repeat.length > 8 && (
+            <small>Copy up to eight workouts at a time. Plan individual sessions for this week.</small>
+          )}
+          {repeat.length > 0 && repeat.length <= 8 && (
+            <button
+              disabled={ctx.busy}
+              onClick={() =>
+                ctx.write(
+                  repeat.map((r) =>
+                    changeTag(
+                      blank('workouts', {
+                        title: r.title,
+                        day: shift(r.day!, 7),
+                        clock: r.clock,
+                        units: r.units,
+                        status: 'Planned',
+                        sets: r.sets,
+                      }),
+                      resting(r) ? 'rest' : 'muscle',
+                      resting(r) ? 'yes' : mark(r, 'muscle'),
+                    ),
+                  ),
+                )
+              }
+            >
+              Copy last week to empty days
+            </button>
+          )}
           <button onClick={() => select(ctx.today)}>This week</button>
           <button className="icon-btn" aria-label="Next week" onClick={() => select(shift(day, 7))}>
             <ChevronRight size={18} />
@@ -56,6 +88,11 @@ export function Week({ ctx, day, select }: { ctx: Context; day: string; select: 
               <span>{['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][i]}</span>
               <b>{Number(date.slice(-2))}</b>
               <small>{subtitle}</small>
+              {fitness && (
+                <span className="muscle-day">
+                  {[...new Set(entries.map((r) => mark(r, 'muscle')).filter(Boolean))].join(' · ')}
+                </span>
+              )}
             </button>
           )
         })}
@@ -120,6 +157,9 @@ export function Week({ ctx, day, select }: { ctx: Context; day: string; select: 
           )}
         </div>
       </div>
+      {fitness && daily.some((r) => mark(r, 'muscle')) && (
+        <p>{[...new Set(daily.map((r) => mark(r, 'muscle')).filter(Boolean))].join(' · ')}</p>
+      )}
       {events.length > 0 && (
         <div className="week-events">
           {events.map((r) => (
@@ -155,16 +195,41 @@ export function PlanActions({ ctx, plan }: { ctx: Context; plan: Entry }) {
       ) : (
         <>
           <button
+            disabled={ctx.busy}
+            onClick={() => {
+              const session = blank('workouts', {
+                title: plan.title,
+                day: plan.day,
+                units: plan.units,
+                status: 'Active',
+                sets: plan.sets?.map((s) => ({ ...s, actual: false })),
+              })
+              void ctx.write([
+                changeTag(
+                  changeTag(changeTag(session, 'plan', plan.id), 'muscle', mark(plan, 'muscle')),
+                  'started',
+                  String(Date.now()),
+                ),
+              ])
+            }}
+          >
+            Start workout
+          </button>
+          <button
             className="primary"
             onClick={() =>
               ctx.edit(
                 changeTag(
-                  blank('workouts', {
-                    title: plan.title,
-                    day: plan.day,
-                    status: 'Completed',
-                    units: plan.units,
-                  }),
+                  changeTag(
+                    blank('workouts', {
+                      title: plan.title,
+                      day: plan.day,
+                      status: 'Completed',
+                      units: plan.units,
+                    }),
+                    'muscle',
+                    mark(plan, 'muscle'),
+                  ),
                   'plan',
                   plan.id,
                 ),

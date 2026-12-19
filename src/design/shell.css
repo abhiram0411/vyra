@@ -1,4 +1,4 @@
-/* Hallmark | Daylo daily planner | existing theme variables | signature: the day's next real commitment.
+/* Hallmark | YourVerse daily planner | existing theme variables | signature: the day's next real commitment.
    The day reads as one ordered list. Seven-day evidence stays in the margin. */
 .workspace .sidebar {
   gap: 12px;
@@ -15,6 +15,9 @@
   scrollbar-width: thin;
 }
 .workspace .sidebar nav button {
+  position: relative;
+  flex: 0 0 auto;
+  min-height: 44px;
   background: transparent;
   border-radius: 9px;
   padding-inline: 10px;
@@ -473,5 +476,36 @@
     &:nth-child(n + 6) {
       animation-delay: 90ms;
     }
+  }
+}
+
+.workspace .sidebar nav button.group-start::before {
+  pointer-events: none;
+}
+.workspace .sidebar > .between {
+  flex-wrap: nowrap;
+  gap: 4px;
+}
+.workspace .sidebar .brand {
+  font-size: clamp(1.02rem, 1.65vw, 1.22rem);
+  padding: 0;
+}
+.launcher .module-links button {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 390px) {
+  .workspace .phone-brand .brand {
+    font-size: 1rem;
+    gap: 4px;
+  }
+  .workspace .app-top {
+    gap: 3px;
+  }
+}
+@media (max-width: 360px) {
+  .workspace .phone-brand .brand {
+    font-size: 0;
+    gap: 0;
   }
 }

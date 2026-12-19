@@ -1,3 +1,4 @@
+import { pageLabel } from '../contract'
 import { useCallback, useRef, useState } from 'react'
 import * as Dialog from '@radix-ui/react-dialog'
 import { ArrowLeft, ZoomIn, ZoomOut } from 'lucide-react'
@@ -128,7 +129,7 @@ export function Inspector({
             <Dialog.Close className="ghost">
               <ArrowLeft size={18} /> Back
             </Dialog.Close>
-            <span>{entry.garment ? 'Wardrobe' : modules[entry.kind]}</span>
+            <span>{pageLabel(modules[entry.kind])}</span>
           </div>
           <div className="detail-body" role="region" aria-label="Entry details" tabIndex={0}>
             <Dialog.Title className={image ? undefined : 'detail-cover'}>{entry.title}</Dialog.Title>

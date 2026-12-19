@@ -29,7 +29,7 @@ export const modules: Record<Kind, Page> = {
   wishes: 'Shopping',
   transactions: 'Finance',
   budgets: 'Finance',
-  inventory: 'Inventory',
+  inventory: 'Wardrobe',
   outfits: 'Wardrobe',
   shows: 'Entertainment',
   discoveries: 'Collections',
@@ -291,6 +291,7 @@ export function matches(rows: Entry[], occasion: string, season: string, persona
     .slice(0, 6)
 }
 export const scheduled = (r: Entry) =>
+  !(r.kind === 'inventory' && !r.garment) &&
   !!r.day &&
   r.kind !== 'budgets' &&
   r.kind !== 'transactions' &&

@@ -1,7 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import {
   Apple,
-  Boxes,
   CalendarDays,
   CircleCheckBig,
   Clapperboard,
@@ -18,7 +17,6 @@ import {
 } from 'lucide-react'
 import { motion as m, useSpring, useReducedMotion } from 'motion/react'
 import type { Page } from '../contract'
-import { rays, reflections } from './sunrise'
 
 export const icons: Record<Page, LucideIcon> = {
   Home: House,
@@ -33,19 +31,18 @@ export const icons: Record<Page, LucideIcon> = {
   Finance: Wallet,
   Entertainment: Clapperboard,
   Collections: FolderHeart,
-  Inventory: Boxes,
   Settings,
 }
 
 export function Daymark({ size = 38, single = false }: { size?: number; single?: boolean }) {
   return (
     <svg viewBox="0 0 64 64" width={size} height={size} aria-hidden="true">
-      <path d="M16 38a16 16 0 0 1 32 0Z" fill={single ? 'currentColor' : 'var(--signal)'} />
-      <g stroke="currentColor" strokeWidth={6} strokeLinecap="round">
-        {[...rays, ...reflections].map(({ x, y, dx, dy, half }, i) => (
-          <line key={i} x1={x - dx * half} y1={y - dy * half} x2={x + dx * half} y2={y + dy * half} />
-        ))}
+      <g fill="none" stroke="currentColor" strokeWidth="5" transform="rotate(-18 32 32)">
+        <circle cx="32" cy="32" r="26" />
+        <ellipse cx="32" cy="32" rx="11" ry="26" />
+        <path d="M6 32h52" />
       </g>
+      <circle cx="56" cy="16" r="5" fill={single ? 'currentColor' : 'var(--signal)'} />
     </svg>
   )
 }
@@ -54,7 +51,7 @@ export function Brand() {
   return (
     <span className="brand">
       <Daymark />
-      Daylo
+      YourVerse
     </span>
   )
 }

@@ -1340,16 +1340,16 @@ html[data-ink]::view-transition-image-pair(root) {
   width: 100%;
   height: 100%;
   pointer-events: none;
-  view-transition-name: daylo-liquid;
+  view-transition-name: yourverse-liquid;
 }
-::view-transition-group(daylo-liquid) {
+::view-transition-group(yourverse-liquid) {
   pointer-events: none;
   z-index: 3;
 }
-::view-transition-old(daylo-liquid) {
+::view-transition-old(yourverse-liquid) {
   display: none;
 }
-::view-transition-new(daylo-liquid) {
+::view-transition-new(yourverse-liquid) {
   animation: none;
   mix-blend-mode: normal;
 }

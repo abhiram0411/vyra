@@ -7,7 +7,6 @@ import {
   EyeOff,
   SlidersHorizontal,
   Bell,
-  CalendarDays,
   Check,
   Circle,
   House,
@@ -26,7 +25,7 @@ import { Brand, icons } from './Primitives'
 import './shell.css'
 import { device } from '../api'
 import { ThemeSwitch } from './theme'
-import type { ShellProps, HomeProps, Page } from '../contract'
+import { pageLabel, type ShellProps, type HomeProps, type Page } from '../contract'
 
 export function Shell(props: ShellProps) {
   const { page, enabled, go, logout, search, capture, reminders, children, name, reduced } = props
@@ -53,15 +52,15 @@ export function Shell(props: ShellProps) {
         key={target}
         className={['Fitness', 'Wardrobe', 'Settings'].includes(target) ? 'group-start' : undefined}
         aria-current={page === target ? 'page' : undefined}
-        aria-label={target}
-        title={target}
+        aria-label={pageLabel(target)}
+        title={pageLabel(target)}
         onClick={() => {
           show(false)
           go(target)
         }}
       >
         <Icon />
-        <span>{target}</span>
+        <span>{pageLabel(target)}</span>
       </button>
     )
   })
@@ -111,7 +110,7 @@ export function Shell(props: ShellProps) {
         </aside>
         <div className="app-body">
           <header className="app-top">
-            <button className="ghost phone-brand" aria-label="Daylo home" onClick={() => go('Home')}>
+            <button className="ghost phone-brand" aria-label="YourVerse home" onClick={() => go('Home')}>
               <Brand />
             </button>
             <div className="search-action">
@@ -149,7 +148,7 @@ export function Shell(props: ShellProps) {
               title={name}
               onClick={() => go('Settings')}
             >
-              {name.slice(0, 1).toUpperCase() || 'D'}
+              {name.slice(0, 1).toUpperCase() || 'Y'}
             </button>
           </header>
           <main id="main" tabIndex={-1}>
@@ -162,11 +161,7 @@ export function Shell(props: ShellProps) {
             Home
           </button>
           <Dialog.Root open={open} onOpenChange={show}>
-            <Dialog.Trigger
-              aria-current={
-                !['Home', calendar ? 'Calendar' : 'Inbox'].includes(page) ? 'true' : undefined
-              }
-            >
+            <Dialog.Trigger aria-current={!['Home', 'Inbox'].includes(page) ? 'true' : undefined}>
               <LayoutGrid />
               Modules
             </Dialog.Trigger>
@@ -192,20 +187,10 @@ export function Shell(props: ShellProps) {
             <MessageCircle />
             Ask
           </button>
-          {calendar ? (
-            <button
-              aria-current={page === 'Calendar' ? 'page' : undefined}
-              onClick={() => go('Calendar')}
-            >
-              <CalendarDays />
-              Calendar
-            </button>
-          ) : (
-            <button aria-current={page === 'Inbox' ? 'page' : undefined} onClick={() => go('Inbox')}>
-              <icons.Inbox />
-              Inbox
-            </button>
-          )}
+          <button aria-current={page === 'Inbox' ? 'page' : undefined} onClick={() => go('Inbox')}>
+            <icons.Inbox />
+            Inbox
+          </button>
         </nav>
       </div>
     </MotionConfig>
@@ -399,7 +384,7 @@ export function Home(props: HomeProps) {
           </button>
           <button onClick={props.search}>
             <MessageCircle />
-            Ask Daylo
+            Ask YourVerse
           </button>
         </div>
       </div>

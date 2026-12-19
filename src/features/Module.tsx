@@ -1,3 +1,9 @@
+import { pageLabel } from '../contract'
+import { MealSearch, ExpenseBar, Trends } from './Insights'
+import { Cart, MemoryTools, memoryType } from './LibraryTools'
+import { SessionLog } from './WorkoutClock'
+import { duration, elapsed } from './activity'
+import './organizer.css'
 import { changeTag, mark, plainTags, resting, locked, performance } from '../organize'
 import { reminders } from '../preferences'
 import { ToolButton, Goals, Wishlist } from './Tools'
@@ -8,7 +14,7 @@ import { RestTimer, CategoryTotals } from './SessionTools'
 import { Inspector } from '../design/Inspector'
 import { MonthAgenda, ProgressRing } from '../design/Diary'
 import { icons } from '../design/Primitives'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, lazy, Suspense } from 'react'
 import { useQueries, useQuery } from '@tanstack/react-query'
 import { Check, ExternalLink, Pencil, Plus, Trash2 } from 'lucide-react'
 import type { Context } from '../workspace'
@@ -31,19 +37,19 @@ import {
   type Entry,
 } from '../model'
 import { searchText } from './search'
+const GarmentView = lazy(() => import('../design/GarmentView'))
 const descriptions = {
   Inbox: 'Keep the thought, link or screenshot until you decide where it belongs.',
   Planner: 'Plan your day and keep reusable Before You Leave checklists.',
   Calendar: 'Tasks, appointments, workouts and reminders in one schedule.',
   Notes: 'Write, pin and find your ideas.',
-  Fitness: 'Build templates and track the sets you perform.',
+  Fitness: 'Plan your training week and record each set.',
   Nutrition: 'Keep a daily diary and reuse foods or meals from your labels.',
-  Wardrobe: 'Match available pieces from your inventory.',
+  Wardrobe: 'Photograph a garment, mix pieces and save outfits.',
   Shopping: 'Save a link and remember why you wanted it.',
   Finance: 'Track income and spending against your monthly budget.',
   Entertainment: 'Keep the next thing you want to watch close by.',
-  Collections: 'Group places, websites and inspiration by interest.',
-  Inventory: 'Find what you own and see what needs restocking.',
+  Collections: 'Find movies, screenshots, chats, links and notes in one place.',
   Settings: 'Manage your profile, appearance and private data.',
   Home: '',
 }
@@ -84,7 +90,7 @@ function Settings({ ctx }: { ctx: Context }) {
         if (controller.signal.aborted) return
       }
       download(
-        'daylo-' + ctx.today + '.json',
+        'yourverse-' + ctx.today + '.json',
         JSON.stringify({ version: 1, records: rows, photos }, null, 2),
       )
       tell('Export ready. Keep this file private.')
@@ -349,11 +355,12 @@ function Card({ r, ctx, day }: { r: Entry; ctx: Context; day: string }) {
   const { rows, edit, write, open, today, toggle } = ctx
   const { kind } = r
   const [showDetail, inspect] = useState(false)
+  const [model, showModel] = useState(false)
   const canOpen =
     !!r.photo || ['shows', 'captures', 'inventory', 'discoveries', 'wishes', 'notes'].includes(kind)
   const { data: photo, isError: photoError } = useQuery({
     queryKey: ['photo', r.photo],
-    enabled: showDetail && !!r.photo,
+    enabled: (showDetail || model) && !!r.photo,
     queryFn: ({ signal }) => image(r.photo!, signal),
     staleTime: Infinity,
   })
@@ -378,7 +385,6 @@ function Card({ r, ctx, day }: { r: Entry; ctx: Context; day: string }) {
       return undefined
     }
   })()
-  const inventory = kind === 'inventory'
   const reuse = (changes: Partial<Entry>) => edit({ ...r, ...changes, id: crypto.randomUUID(), rev: 0 })
   const sets = r.sets || []
   const plan = kind === 'workouts' && r.status === 'Planned'
@@ -393,6 +399,7 @@ function Card({ r, ctx, day }: { r: Entry; ctx: Context; day: string }) {
       {showDetail && (
         <Inspector photoError={photoError} entry={r} photo={photo} close={() => inspect(false)} />
       )}
+      {ctx.page === 'Collections' && <small className="memory-type">{memoryType(r)}</small>}
       <div className="between">
         <div className="row">
           {kind === 'tasks' && (
@@ -443,7 +450,18 @@ function Card({ r, ctx, day }: { r: Entry; ctx: Context; day: string }) {
           )}
         </div>
       </div>
-      {(r.photo || pieces) && <Photos rows={pieces || [r]} />}
+      {r.garment && r.photo && (
+        <button aria-pressed={model} onClick={() => showModel(!model)}>
+          {model ? 'Show photo' : 'View in 3D'}
+        </button>
+      )}
+      {model && photo && r.garment ? (
+        <Suspense fallback={<small>Preparing 3D view…</small>}>
+          <GarmentView src={photo} name={r.title} reduced={ctx.look.reduced} />
+        </Suspense>
+      ) : (
+        (r.photo || pieces) && <Photos rows={pieces || [r]} />
+      )}
       {pieces && <p>{pieces.map((p) => p.title).join(' · ')}</p>}
       {r.reason && <p className="reason">{r.reason}</p>}
       {r.notes &&
@@ -504,12 +522,17 @@ function Card({ r, ctx, day }: { r: Entry; ctx: Context; day: string }) {
                     : 'servings')}
           </span>
         )}
-        {inventory && r.threshold != null && r.quantity! <= r.threshold && (
-          <span className="pill">Low stock</span>
+        {kind === 'workouts' && mark(r, 'muscle') && <span className="pill">{mark(r, 'muscle')}</span>}
+        {kind === 'workouts' && r.status === 'Completed' && mark(r, 'elapsed') && (
+          <span>Duration · {duration(elapsed(r, 0))}</span>
         )}
-        {inventory && r.day && r.day <= today && <span className="pill">Expired</span>}
       </div>
-      {kind === 'workouts' && r.status === 'Active' && <RestTimer />}
+      {kind === 'workouts' && r.status === 'Active' && (
+        <>
+          <SessionLog ctx={ctx} row={r} />
+          <RestTimer />
+        </>
+      )}
       {!!sets.length && (
         <div className="stack">
           {r.status !== 'Template' && !plan && (
@@ -519,18 +542,19 @@ function Card({ r, ctx, day }: { r: Entry; ctx: Context; day: string }) {
               max={sets.length}
             />
           )}
-          {sets.map((s, i) => (
-            <p key={i}>
-              {s.exercise}{' '}
-              {plan && !s.reps ? (
-                ''
-              ) : (
-                <>
-                  · {s.reps} × {s.weight} {r.units} · {s.actual ? 'Logged' : 'Planned'}
-                </>
-              )}
-            </p>
-          ))}
+          {r.status !== 'Active' &&
+            sets.map((s, i) => (
+              <p key={i}>
+                {s.exercise}{' '}
+                {plan && !s.reps ? (
+                  ''
+                ) : (
+                  <>
+                    · {s.reps} × {s.weight} {r.units} · {s.actual ? 'Logged' : 'Planned'}
+                  </>
+                )}
+              </p>
+            ))}
           {!plan && (
             <small>
               Logged volume · {rounded(sets.reduce((n, s) => n + (s.actual ? s.reps * s.weight : 0), 0))}{' '}
@@ -600,6 +624,14 @@ function Card({ r, ctx, day }: { r: Entry; ctx: Context; day: string }) {
             </button>
           </>
         )}
+        {kind === 'wishes' && !['Purchased', 'Archived'].includes(r.status || '') && (
+          <button
+            disabled={ctx.busy}
+            onClick={() => write([changeTag(r, 'cart', mark(r, 'cart') ? '' : 'yes')])}
+          >
+            {mark(r, 'cart') ? 'Remove from cart' : 'Add to cart'}
+          </button>
+        )}
         {kind === 'wishes' && r.status !== 'Purchased' && (
           <button onClick={() => open({ type: 'purchase', row: r })}>Purchase</button>
         )}
@@ -619,20 +651,6 @@ function Card({ r, ctx, day }: { r: Entry; ctx: Context; day: string }) {
         {plan && performance(r, rows) !== 'Rest' && <PlanActions ctx={ctx} plan={r} />}
         {kind === 'workouts' && r.status === 'Active' && (
           <button onClick={() => edit({ ...r, status: 'Completed' })}>Finish workout</button>
-        )}
-        {inventory && (
-          <>
-            <button
-              aria-label="Use one"
-              disabled={r.quantity! < 1}
-              onClick={() => write([{ ...r, quantity: r.quantity! - 1 }])}
-            >
-              − 1
-            </button>
-            <button aria-label="Add one" onClick={() => write([{ ...r, quantity: r.quantity! + 1 }])}>
-              + 1
-            </button>
-          </>
         )}
       </div>
     </article>
@@ -657,6 +675,15 @@ export default function Module({ ctx }: { ctx: Context }) {
   const [rail, setRail] = useState(true)
   const shelf = ['Wardrobe', 'Shopping', 'Entertainment', 'Inbox'].includes(page)
   const Symbol = icons[page]
+  const memories =
+    page === 'Collections'
+      ? rows.filter(
+          (r) =>
+            ['captures', 'discoveries', 'shows', 'notes'].includes(r.kind) &&
+            !ctx.profile.hidden?.includes(modules[r.kind]) &&
+            !mark(r, 'archive'),
+        )
+      : []
   const tabs =
     page === 'Notes'
       ? ['All', 'Pinned', 'Recent']
@@ -670,8 +697,8 @@ export default function Module({ ctx }: { ctx: Context }) {
             ]
           : page === 'Entertainment'
             ? ['All', 'Want to watch', 'Watching', 'Completed', 'Paused', 'Dropped']
-            : page === 'Inventory'
-              ? ['All', 'Low stock', 'Expiring']
+            : page === 'Shopping'
+              ? ['All', 'Cart', 'Purchased']
               : page === 'Planner'
                 ? ['All', 'Selected day', 'Today', 'Upcoming', 'Completed', 'Checklists']
                 : page === 'Fitness'
@@ -689,15 +716,11 @@ export default function Module({ ctx }: { ctx: Context }) {
                   : page === 'Nutrition'
                     ? ['All', 'Reusable', 'Planned', 'Consumed']
                     : page === 'Collections'
-                      ? [
-                          'All',
-                          ...new Set(
-                            rows.filter((r) => r.kind === 'discoveries').map((r) => r.category!),
-                          ),
-                        ]
+                      ? [...new Set(['All', ...memories.map(memoryType)])]
                       : []
-  const visible = rows
+  const visible = (page === 'Collections' ? memories : rows)
     .filter((r) => {
+      if (page === 'Collections') return true
       if (page === 'Calendar')
         return scheduled(r) && r.day === day && !ctx.profile.hidden?.includes(modules[r.kind])
       if (page === 'Fitness' && resting(r)) return tab === 'Rest'
@@ -716,7 +739,14 @@ export default function Module({ ctx }: { ctx: Context }) {
         return r.status === tab
       }
       if (page === 'Planner' && tab === 'Selected day') return r.day === day
-      if (page === 'Collections') return tab === 'All' || tab === r.category
+      if (page === 'Collections') return tab === 'All' || tab === memoryType(r)
+      if (page === 'Shopping')
+        return (
+          tab === 'All' ||
+          (tab === 'Cart'
+            ? !!mark(r, 'cart') && !['Purchased', 'Archived'].includes(r.status || '')
+            : r.status === 'Purchased')
+        )
       return (
         tab === 'All' ||
         tab === 'Recent' ||
@@ -724,24 +754,20 @@ export default function Module({ ctx }: { ctx: Context }) {
         (tab === 'Selected day' && r.day === day) ||
         (tab === 'Pinned' && r.pinned) ||
         (page === 'Wardrobe' && (tab === r.garment || (tab === 'Outfits' && r.kind === 'outfits'))) ||
-        (page === 'Inventory'
-          ? tab === 'Low stock'
-            ? r.threshold != null && r.quantity! <= r.threshold
-            : !!r.day && r.day <= shift(today, 7)
-          : tab === 'Checklists'
-            ? r.kind === 'checklists'
-            : tab === 'Today'
-              ? r.day === today
-              : tab === 'Upcoming'
-                ? !!r.day && r.day > today
-                : page === 'Planner'
-                  ? r.done
-                  : r.status === tab || r.category === tab)
+        (tab === 'Checklists'
+          ? r.kind === 'checklists'
+          : tab === 'Today'
+            ? r.day === today
+            : tab === 'Upcoming'
+              ? !!r.day && r.day > today
+              : page === 'Planner'
+                ? r.done
+                : r.status === tab || r.category === tab)
       )
     })
     .filter((r) => searchText(r).includes(query.toLowerCase()))
     .sort((a, b) =>
-      page === 'Notes'
+      page === 'Notes' || page === 'Collections'
         ? (tab === 'Recent' ? 0 : Number(!!b.pinned) - Number(!!a.pinned)) ||
           (b.updated || '').localeCompare(a.updated || '')
         : page === 'Fitness'
@@ -756,7 +782,7 @@ export default function Module({ ctx }: { ctx: Context }) {
     <div className="page" data-module={page}>
       <div className="page-head">
         <div>
-          <h1>{page}</h1>
+          <h1>{pageLabel(page)}</h1>
           <p>{descriptions[page]}</p>
         </div>
         <div className="row">
@@ -824,9 +850,25 @@ export default function Module({ ctx }: { ctx: Context }) {
             </div>
           )}
           {page === 'Calendar' && <Calendar ctx={ctx} day={day} select={select} />}
-          {page === 'Shopping' && <Wishlist ctx={ctx} />}
+          {page === 'Shopping' && (
+            <>
+              <Cart ctx={ctx} />
+              <Wishlist ctx={ctx} />
+            </>
+          )}
+          {page === 'Collections' && <MemoryTools ctx={ctx} />}
+          {page === 'Finance' && <ExpenseBar ctx={ctx} day={day} />}
+          {page === 'Nutrition' && <MealSearch ctx={ctx} day={day} />}
+          {page === 'Fitness' &&
+            tab === 'Planned' &&
+            rows.some((r) => r.kind === 'workouts' && r.status === 'Active') && (
+              <button onClick={() => pick('Active')}>View active workouts</button>
+            )}
           {page === 'Wardrobe' && <Wardrobe ctx={ctx} />}
           {['Nutrition', 'Finance'].includes(page) && <Summary ctx={ctx} day={day} select={select} />}
+          {['Nutrition', 'Finance', 'Fitness'].includes(page) && (
+            <Trends key={page} ctx={ctx} day={day} />
+          )}
           <div className="between">
             {shelf && (
               <div className="tabs">
@@ -850,8 +892,8 @@ export default function Module({ ctx }: { ctx: Context }) {
             <input
               className="filter"
               type="search"
-              aria-label={'Filter ' + page}
-              placeholder={'Filter ' + page.toLowerCase() + '…'}
+              aria-label={'Filter ' + pageLabel(page)}
+              placeholder={'Filter ' + pageLabel(page).toLowerCase() + '…'}
               value={query}
               onChange={(e) => filter(e.target.value)}
             />

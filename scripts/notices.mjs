@@ -24,7 +24,7 @@ for (const [path, item] of Object.entries(packages)) {
   }
 }
 const notices = [
-  'Daylo third-party software notices',
+  'YourVerse third-party software notices',
   'Fraunces Italic, Latin subset (SIL OFL 1.1), see /design/fraunces-ofl.txt',
   'React Bits BlurText adaptation: see /design/react-bits-license.txt',
   'React Three Fiber: see /design/fiber-license.txt',

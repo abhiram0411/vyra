@@ -52,17 +52,17 @@ button.tone-btn:hover:not(:disabled) {
   }
 }
 .tone-btn[data-switching] .tone-track {
-  view-transition-name: daylo-toggle;
+  view-transition-name: yourverse-toggle;
 }
-::view-transition-group(daylo-toggle) {
+::view-transition-group(yourverse-toggle) {
   z-index: 4;
   pointer-events: none;
   animation: none;
 }
-::view-transition-old(daylo-toggle) {
+::view-transition-old(yourverse-toggle) {
   display: none;
 }
-::view-transition-new(daylo-toggle) {
+::view-transition-new(yourverse-toggle) {
   animation: none;
   mix-blend-mode: normal;
 }

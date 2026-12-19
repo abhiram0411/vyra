@@ -31,8 +31,7 @@ export function useElasticEdges(motion: string) {
       const end = root.scrollHeight - root.clientHeight
       if (scrollY < 0 || scrollY > end + 1) return
       if (delta < 0 ? scrollY > 1 : scrollY < end - 1) return
-      if (document.querySelector('[role="dialog"], [data-motion-paused="true"]') || ownsScroll(target))
-        return
+      if (document.querySelector('[role="dialog"]') || ownsScroll(target)) return
       // Shift only the moving content, keeping the header, rail and mobile bar anchored.
       const content = document.querySelector('#intro, #main > .page')
       if (!content?.animate) return

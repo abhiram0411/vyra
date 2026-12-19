@@ -62,12 +62,13 @@ if (site) {
   const landing = site + '/'
   const shareImage = site + '/design/share-card.jpg'
   const metadata = [
+    `<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@type': 'WebSite', name: 'YourVerse', url: landing })}</script>`,
     `<link rel="canonical" href="${landing}" />`,
     `<meta property="og:url" content="${landing}" />`,
     `<meta property="og:image" content="${shareImage}" />`,
     '<meta property="og:image:width" content="1200" />',
     '<meta property="og:image:height" content="630" />',
-    '<meta property="og:image:alt" content="A knot of floating gold and raspberry dots in front of the Daylo wordmark" />',
+    '<meta property="og:image:alt" content="A dotted globe over the YourVerse wordmark" />',
     '<meta name="twitter:card" content="summary_large_image" />',
   ]
   writeFileSync('dist/index.html', html.replace('</head>', metadata.join('\n') + '\n</head>'))

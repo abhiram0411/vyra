@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { ArrowLeft, ArrowRight } from 'lucide-react'
 import { icons } from './Primitives'
-import type { Page } from '../contract'
+import { pageLabel, type Page } from '../contract'
 
 type Sample = {
   page: Page
@@ -114,16 +114,6 @@ const samples: Sample[] = [
     ],
   },
   {
-    page: 'Inventory',
-    summary: 'Find where you put things and track supplies.',
-    title: 'Camera bag',
-    entries: [
-      ['Spare battery', 'Front pocket'],
-      ['Lens cloth', 'Side pocket'],
-      ['Memory card', 'Zip pouch'],
-    ],
-  },
-  {
     page: 'Inbox',
     summary: 'Capture a thought or screenshot and sort it later.',
     title: 'On the way home',
@@ -205,7 +195,7 @@ export function ModuleExplorer() {
               onClick={() => choose(i)}
             >
               <Icon size={18} aria-hidden="true" />
-              {name}
+              {pageLabel(name)}
             </button>
           )
         })}
@@ -226,7 +216,7 @@ export function ModuleExplorer() {
           >
             <ArrowLeft size={19} />
           </button>
-          <span>Example · {page}</span>
+          <span>Example · {pageLabel(page)}</span>
           <select
             aria-label="Module example"
             value={choice}
@@ -234,7 +224,7 @@ export function ModuleExplorer() {
           >
             {samples.map(({ page }, i) => (
               <option key={page} value={i}>
-                {page}
+                {pageLabel(page)}
               </option>
             ))}
           </select>

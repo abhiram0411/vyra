@@ -1,0 +1,270 @@
+/* Align quick capture, chart and recent activity along the same content edge. */
+:is(.meal-search, .expense-bar, .cart, .trends) {
+  min-width: 0;
+  padding: clamp(15px, 2vw, 24px);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  gap: 14px;
+}
+:is(.expense-bar, .cart) .row input {
+  flex: 1 1 160px;
+  min-width: 0;
+  width: auto;
+}
+.expense-bar .row input {
+  font-size: 1.35rem;
+  font-variant-numeric: tabular-nums;
+}
+.meal-search .food-hit {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border: 0;
+  border-top: 1px solid var(--border);
+  background: transparent;
+  text-align: left;
+  padding: 10px 6px;
+  gap: 14px;
+  border-radius: 0;
+}
+.portion-summary {
+  padding: 12px 14px;
+  color: var(--accent);
+  background: var(--tint);
+  border-radius: var(--radius);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.fields details > summary {
+  cursor: pointer;
+  padding: 10px 0;
+}
+.food-hit span:last-child {
+  text-align: right;
+  flex-shrink: 0;
+}
+.food-hit small {
+  display: block;
+  font-size: 0.8rem;
+  color: var(--muted);
+  font-weight: 450;
+}
+.food-hit:hover,
+.food-hit:focus-visible {
+  color: var(--accent);
+}
+.trends strong {
+  font-size: clamp(1.28rem, 3vw, 1.9rem);
+  font-weight: 600;
+  letter-spacing: -0.045em;
+}
+.trends select {
+  width: auto;
+  max-width: 100%;
+}
+.trends output,
+.trends strong,
+.session-clock strong {
+  font-variant-numeric: tabular-nums;
+}
+.trend-scroll {
+  overflow-x: auto;
+  scrollbar-width: thin;
+  min-width: 0;
+  padding: 4px;
+}
+.trend-bars {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(36px, 1fr);
+  align-items: end;
+  min-height: 155px;
+  background: repeating-linear-gradient(to top, transparent 0 42px, var(--border) 42px 43px);
+  background-position: 0 -23px;
+}
+.trend-bars[data-month='true'] {
+  grid-auto-columns: minmax(26px, 1fr);
+}
+.trends button.trend-column {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 6px;
+  padding: 4px 0;
+  height: 156px;
+  background: transparent;
+  border: 0;
+  min-width: 0;
+  font-size: 0.73rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.trend-column span {
+  white-space: nowrap;
+  max-width: 100%;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.trend-column i {
+  display: block;
+  width: min(62%, 30px);
+  background: color-mix(in srgb, var(--accent) 46%, var(--tint));
+  border-radius: 7px 7px 3px 3px;
+  flex-shrink: 0;
+}
+.trend-column[aria-pressed='true'] i,
+.trend-column:hover i {
+  background: var(--accent);
+}
+.trend-column[data-refund='true'] i {
+  background: var(--success);
+}
+.trends .trend-column[aria-pressed='true'] {
+  color: var(--text);
+  font-weight: 700;
+  background: color-mix(in srgb, var(--tint) 45%, transparent);
+}
+.trends .trend-column:focus-visible {
+  outline-offset: -3px;
+}
+.trends .trend-column small {
+  font-size: inherit;
+  color: inherit;
+}
+.session-clock {
+  background: var(--tint);
+  padding: 10px 16px;
+  border-radius: var(--radius);
+  margin-bottom: 18px;
+}
+.session-clock strong {
+  font-size: 1.45rem;
+  letter-spacing: -0.04em;
+}
+.session-clock button {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.set-log {
+  display: grid;
+  align-items: end;
+  grid-template-columns: minmax(0, 1fr) repeat(2, minmax(62px, 102px)) auto;
+  gap: 9px;
+}
+.set-log strong {
+  align-self: center;
+}
+.set-log input {
+  width: 100%;
+  min-width: 0;
+}
+.week-days .muscle-day {
+  font-size: 0.8rem;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: block;
+}
+.week-days button {
+  grid-template-columns: minmax(0, 1fr);
+}
+.memory-type {
+  color: var(--accent);
+  font-weight: 640;
+}
+.page[data-module='Collections'] .entry {
+  align-content: start;
+  min-width: 0;
+}
+.page[data-module='Collections'] .photo-stack {
+  justify-content: center;
+}
+.page[data-module='Collections'] .photo-stack img {
+  object-fit: contain;
+}
+@media (max-width: 650px) {
+  .set-log {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
+  }
+  .set-log strong {
+    grid-column: 1/-1;
+  }
+  .week-days .muscle-day {
+    display: none;
+  }
+  .trends button.trend-column {
+    font-size: 0.65rem;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root:is([data-motion='balanced'], [data-motion='cinematic']) .trend-column i {
+    transform-origin: bottom;
+    animation: bar-enter 0.32s ease-out;
+  }
+  :root:is([data-motion='balanced'], [data-motion='cinematic']) .page[data-module='Collections'] .entry {
+    animation: memory-enter 0.34s ease-out both;
+  }
+}
+@keyframes bar-enter {
+  from {
+    transform: scaleY(0.04);
+  }
+}
+@keyframes memory-enter {
+  from {
+    transform: translateY(9px);
+    opacity: 0.2;
+  }
+}
+
+.cutout-frame {
+  position: relative;
+  overflow: hidden;
+  border-radius: 12px;
+  width: fit-content;
+  max-width: 100%;
+  justify-self: center;
+}
+.cutout-frame[data-scanning='true']::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(transparent 42%, var(--tint) 49%, var(--accent) 50%, transparent 51%);
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion='reduced']) .cutout-frame[data-scanning='true']::after {
+    animation: garment-scan 1s linear infinite;
+  }
+}
+@keyframes garment-scan {
+  from {
+    transform: translateY(-50%);
+  }
+  to {
+    transform: translateY(50%);
+  }
+}
+.garment-view canvas,
+.garment-view img {
+  width: 100%;
+  height: 286px;
+  object-fit: contain;
+  background: var(--bg);
+  border-radius: 12px;
+}
+.garment-view canvas {
+  cursor: grab;
+  touch-action: none;
+}
+.garment-view canvas:active {
+  cursor: grabbing;
+}
+.garment-view .row button {
+  font-size: 0.8rem;
+  min-height: 44px;
+  flex: 1;
+  padding-inline: 6px;
+}

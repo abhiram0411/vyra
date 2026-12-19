@@ -1,3 +1,5 @@
+import { changeTag } from '../organize'
+import { pageLabel } from '../contract'
 import { useRef, useState } from 'react'
 import {
   blank,
@@ -23,11 +25,11 @@ export default function Actions({ panel, ctx }: { panel: Panel; ctx: Context }) 
   const guess = suggest(searchText(row))
   const [dest, pick] = useState(guess)
   const [problem, fail] = useState('')
-  const [owned, own] = useState(true)
+  const [owned, own] = useState(row.category?.toLowerCase() === 'clothing')
   const [expense, spend] = useState(true)
   const [qty, quantity] = useState(1)
   const [date, day] = useState(today)
-  const [garment, wear] = useState(row.category?.toLowerCase() === 'clothing' ? 'Top' : '')
+  const [garment, wear] = useState('Top')
   const [password, secret] = useState('')
   const [submitting, submit] = useState(false)
   // The server independently checks the OAuth event in the verified token.
@@ -39,7 +41,7 @@ export default function Actions({ panel, ctx }: { panel: Panel; ctx: Context }) 
     erase: device ? 'Clear browser data' : 'Delete account',
     delete: 'Delete ' + labels[row.kind],
     organize: 'Organize capture',
-    search: 'Search & ask Daylo',
+    search: 'Search & ask YourVerse',
     edit: '',
     tools: '',
   }
@@ -50,7 +52,7 @@ export default function Actions({ panel, ctx }: { panel: Panel; ctx: Context }) 
         category = row.category,
         title = row.title,
         currency = row.currency
-      const changes: Entry[] = [{ ...row, status: 'Purchased' }]
+      const changes: Entry[] = [{ ...changeTag(row, 'cart', ''), status: 'Purchased' }]
       if (expense)
         changes.push(
           blank('transactions', {
@@ -164,7 +166,7 @@ export default function Actions({ panel, ctx }: { panel: Panel; ctx: Context }) 
               <span>{r.title}</span>
               <small>
                 {[
-                  modules[r.kind],
+                  r.kind === 'inventory' && !r.garment ? 'Saved item' : pageLabel(modules[r.kind]),
                   r.day,
                   r.location,
                   r.reason,
@@ -184,7 +186,7 @@ export default function Actions({ panel, ctx }: { panel: Panel; ctx: Context }) 
       {type === 'organize' && (
         <>
           <p>{row.title}</p>
-          <span className="muted">Suggested from your text · {modules[guess]}</span>
+          <span className="muted">Suggested from your text · {pageLabel(modules[guess])}</span>
           <label>
             Destination
             <select value={dest} onChange={(e) => pick(e.target.value as Kind)}>
@@ -202,7 +204,7 @@ export default function Actions({ panel, ctx }: { panel: Panel; ctx: Context }) 
                 ] as Kind[]
               ).map((k) => (
                 <option key={k} value={k}>
-                  {modules[k]}
+                  {pageLabel(modules[k])}
                 </option>
               ))}
             </select>
@@ -248,7 +250,7 @@ export default function Actions({ panel, ctx }: { panel: Panel; ctx: Context }) 
           )}
           <label className="check">
             <input type="checkbox" checked={owned} onChange={(e) => own(e.target.checked)} />
-            Add to inventory
+            Add to Wardrobe
           </label>
           {owned && (
             <div className="fields">
@@ -266,7 +268,6 @@ export default function Actions({ panel, ctx }: { panel: Panel; ctx: Context }) 
               <label>
                 Garment type
                 <select value={garment} onChange={(e) => wear(e.target.value)}>
-                  <option value="">Not clothing</option>
                   {['Top', 'Bottom', 'One-piece', 'Layer', 'Footwear', 'Accessory'].map((g) => (
                     <option key={g}>{g}</option>
                   ))}
@@ -278,7 +279,7 @@ export default function Actions({ panel, ctx }: { panel: Panel; ctx: Context }) 
             <h3>Purchase summary</h3>
             <p>{row.title}</p>
             <p>{expense ? 'Expense · ' + row.currency + ' ' + (query || '—') : 'No expense'}</p>
-            <p>{owned ? 'Inventory · ' + qty + ' pcs' : 'No inventory item'}</p>
+            <p>{owned ? 'Wardrobe · ' + qty + ' pcs' : 'No garment'}</p>
             <small>Records an existing purchase. No order or payment will be made.</small>
           </div>
           {ctx.error && <small>Confirm again to check the saved purchase before retrying.</small>}
@@ -342,7 +343,7 @@ export default function Actions({ panel, ctx }: { panel: Panel; ctx: Context }) 
         >
           <p>
             {device
-              ? 'This permanently removes all Daylo records and photos from this browser.'
+              ? 'This permanently removes all YourVerse records and photos from this browser.'
               : 'This permanently removes your account, records and photos.'}{' '}
             Export a copy first if needed.
           </p>

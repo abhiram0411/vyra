@@ -1,0 +1,131 @@
+import { useEffect, useState } from 'react'
+import type { Context } from '../workspace'
+import type { Entry } from '../model'
+import { changeTag, mark } from '../organize'
+import { duration, elapsed, stopTimer } from './activity'
+import { preferences } from '../preferences'
+
+// Mobile browsers normally require a service-worker notification. The visible
+// workspace timer and deadline banner remain available if alerts are blocked.
+export function useNotice(enabled: boolean, tag: string, body: string, silent = false, trigger = '') {
+  useEffect(() => {
+    if (!enabled || !body || !('Notification' in window) || Notification.permission !== 'granted') return
+    let closed = false
+    let notice: Notification | undefined
+    const options = { body, tag, silent, icon: '/icon-192.png' }
+    async function present() {
+      try {
+        const registration = await navigator.serviceWorker?.getRegistration()
+        if (closed) return
+        if (registration?.active) {
+          await registration.showNotification('YourVerse', options)
+          const notices = await registration.getNotifications({ tag })
+          notice = notices.find((n) => n.body === body)
+          if (closed) notice?.close()
+        } else notice = new Notification('YourVerse', options)
+      } catch {
+        /* In-app feedback remains available. */
+      }
+    }
+    void present()
+    return () => {
+      closed = true
+      notice?.close()
+    }
+  }, [enabled, tag, body, silent, trigger])
+}
+
+type Props = { row: Entry; ctx: Context }
+export function ActiveClock({ row, ctx }: Props) {
+  const [now, tick] = useState(Date.now)
+  useEffect(() => {
+    const refresh = () => tick(Date.now())
+    const id = window.setInterval(refresh, 1000)
+    document.addEventListener('visibilitychange', refresh)
+    return () => {
+      window.clearInterval(id)
+      document.removeEventListener('visibilitychange', refresh)
+    }
+  }, [])
+  const ms = elapsed(row, now)
+  const minutes = Math.floor(ms / 60000)
+  const enabled = !!ctx.profile.reminders && preferences(ctx.profile).alerts === 'yes'
+  useNotice(enabled, 'vyra-session-' + row.id, 'Timer running · ' + minutes + ' min', true)
+  return (
+    <aside className="session-clock between" aria-label="Workout in progress">
+      <button className="ghost" onClick={() => ctx.edit(row)}>
+        {row.title}
+      </button>
+      <strong role="timer">{duration(ms)}</strong>
+      <button disabled={ctx.busy} onClick={() => ctx.write([stopTimer(row, Date.now())])}>
+        Stop timer
+      </button>
+    </aside>
+  )
+}
+
+export function SessionLog({ row, ctx }: Props) {
+  const sets = row.sets || []
+  return (
+    <div className="stack">
+      {!mark(row, 'started') && (
+        <div className="row">
+          <strong>{duration(elapsed(row, 0))}</strong>
+          <button
+            disabled={ctx.busy}
+            onClick={() => ctx.write([changeTag(row, 'started', String(Date.now()))])}
+          >
+            {mark(row, 'elapsed') ? 'Resume timer' : 'Start timer'}
+          </button>
+        </div>
+      )}
+      {sets.map((set, i) => (
+        <form
+          className="set-log"
+          key={[row.id, i, set.exercise, set.reps, set.weight, set.actual].join('/')}
+          onSubmit={(e) => {
+            e.preventDefault()
+            const data = new FormData(e.currentTarget)
+            const updated = {
+              ...set,
+              reps: Number(data.get('reps')),
+              weight: Number(data.get('weight')),
+              actual: true,
+            }
+            void ctx.write([{ ...row, sets: sets.map((s, j) => (i === j ? updated : s)) }])
+          }}
+        >
+          <strong>
+            {i + 1}. {set.exercise}
+          </strong>
+          <label>
+            Reps
+            <input
+              name="reps"
+              aria-label={'Set ' + (i + 1) + ' reps'}
+              type="number"
+              min="1"
+              max="10000"
+              required
+              defaultValue={set.reps || ''}
+            />
+          </label>
+          <label>
+            {row.units}
+            <input
+              name="weight"
+              aria-label={'Set ' + (i + 1) + ' weight'}
+              type="number"
+              min="0"
+              step="0.01"
+              max="5000"
+              required
+              defaultValue={set.weight}
+            />
+          </label>
+          <button disabled={ctx.busy}>{set.actual ? 'Update set' : 'Log set'}</button>
+        </form>
+      ))}
+    </div>
+  )
+}

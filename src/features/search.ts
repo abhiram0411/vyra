@@ -1,3 +1,4 @@
+import { pageLabel } from '../contract'
 import { plainTags, mark } from '../organize'
 import { modules, money, nutrition, rounded, spending, type Entry } from '../model'
 export function searchText(r: Entry) {
@@ -106,7 +107,7 @@ export function search(rows: Entry[], input: string, today: string, profile: Ent
         ].includes(w),
     )
   const found = all.filter((r) => {
-    const text = searchText(r) + ' ' + modules[r.kind].toLowerCase() + ' ' + r.kind
+    const text = searchText(r) + ' ' + pageLabel(modules[r.kind]).toLowerCase() + ' ' + r.kind
     return words.every((w) => text.includes(w))
   })
   if (last) {

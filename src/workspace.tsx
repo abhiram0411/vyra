@@ -1,8 +1,9 @@
 import { useState, useEffect, lazy, Suspense } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { pages, type Page, type Appearance } from './contract'
+import { pageLabel, pages, type Page, type Appearance } from './contract'
 import { reminders } from './preferences'
+import { ActiveClock } from './features/WorkoutClock'
 import { Reminder } from './features/Reminder'
 import type { Tool } from './features/Tools'
 import { mark } from './organize'
@@ -52,7 +53,7 @@ export interface Context extends Props {
   open: (panel: Panel) => void
   edit: (row: Entry, source?: Entry) => void
   add: (kind: Kind, params?: Partial<Entry>) => void
-  write: (changes: Entry[], purchase?: { op: string; retry: boolean }) => Promise<void>
+  write: (changes: Entry[], purchase?: { op: string; retry: boolean }) => Promise<boolean>
   close: () => void
   busy: boolean
   error: string
@@ -122,13 +123,13 @@ export default function Workspace(props: Props) {
     }
   }, [])
   useEffect(() => {
-    document.title = page + ' · Daylo'
+    document.title = pageLabel(page) + ' · YourVerse'
     return () => {
-      document.title = 'Daylo — Personal Planner and Life Organizer'
+      document.title = 'YourVerse — Personal Planner and Life Organizer'
     }
   }, [page])
   async function write(changes: Entry[], purchase?: { op: string; retry: boolean }) {
-    if (busy) return
+    if (busy) return false
     wait(true)
     report('')
     try {
@@ -153,7 +154,7 @@ export default function Workspace(props: Props) {
               'This purchase was already recorded with different details. Close and review the linked records.',
             )
           show(undefined)
-          return
+          return true
         }
         if (!wish || wish.rev !== changes[0].rev)
           throw Error('This wish changed. Refresh before recording a purchase.')
@@ -161,8 +162,10 @@ export default function Workspace(props: Props) {
       await api.save(changes, discard, purchase?.op)
       await cache.invalidateQueries({ queryKey: ['workspace'] })
       show(undefined)
+      return true
     } catch (e) {
       report((e as Error).message)
+      return false
     } finally {
       wait(false)
     }
@@ -235,6 +238,10 @@ export default function Workspace(props: Props) {
       reminders={dueRows.length}
     >
       <Reminder ctx={ctx} due={dueRows} />
+      {!profile.hidden?.includes('Fitness') &&
+        rows
+          .filter((r) => r.kind === 'workouts' && r.status === 'Active' && mark(r, 'started'))
+          .map((row) => <ActiveClock key={row.id} row={row} ctx={ctx} />)}
       {offline && !api.device && (
         <p role="status" className="error">
           Offline. Reconnect before saving.
@@ -266,7 +273,8 @@ export default function Workspace(props: Props) {
             next={
               next && {
                 title: next.title,
-                action: next.status === 'Active' ? 'Resume workout' : 'Open ' + modules[next.kind],
+                action:
+                  next.status === 'Active' ? 'Resume workout' : 'Open ' + pageLabel(modules[next.kind]),
                 detail:
                   next.status === 'Active'
                     ? 'In progress'

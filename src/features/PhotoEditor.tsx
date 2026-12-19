@@ -71,6 +71,7 @@ export default function PhotoEditor({
     processing(true)
     tell('')
     const id = ++generation.current
+    let scanning = false
     try {
       if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type) || file.size > 5242880)
         throw Error('Choose a PNG, JPEG or WebP image up to 5 MiB.')
@@ -88,13 +89,17 @@ export default function PhotoEditor({
           .current!.getContext('2d')!
           .drawImage(bitmap, 0, 0, original.current!.width, original.current!.height)
         reset()
+        if (row.garment) {
+          cut()
+          scanning = true
+        }
       } finally {
         bitmap.close()
       }
     } catch (e) {
       tell(e instanceof Error ? e.message : 'Invalid image.')
     } finally {
-      if (id === generation.current) processing(false)
+      if (id === generation.current && !scanning) processing(false)
     }
   }
   async function importProduct(file: File) {
@@ -136,9 +141,17 @@ export default function PhotoEditor({
     tell('Removing the background…')
     stop.current = () => worker.terminate()
     worker.onmessage = (e) => {
-      c.putImageData(e.data, 0, 0)
-      tell('Review edges and correct them with the brush.')
-      update()
+      const mask: ImageData = e.data
+      let count = 0
+      for (let i = 3; i < mask.data.length; i += 4) if (mask.data[i]) count++
+      if (count < mask.width * mask.height * 0.01 || count === mask.width * mask.height) {
+        reset()
+        tell('Could not separate the garment. Try a contrasting backdrop or use the eraser.')
+      } else {
+        c.putImageData(mask, 0, 0)
+        tell('Review edges and correct them with the brush.')
+        update()
+      }
       wait(false)
       processing(false)
       worker.terminate()
@@ -241,9 +254,26 @@ export default function PhotoEditor({
           </label>
         </details>
       )}
+      {garment && (
+        <label className="camera-action">
+          Take a photo
+          <input
+            type="file"
+            accept="image/jpeg,image/webp,image/png"
+            capture="environment"
+            disabled={working}
+            onChange={(e) => {
+              const file = e.target.files?.[0]
+              if (file) void load(file)
+              e.target.value = ''
+            }}
+          />
+        </label>
+      )}
       <label>
-        Photo
+        {garment ? 'Photo from gallery' : 'Photo'}
         <input
+          aria-label="Photo"
           type="file"
           accept="image/jpeg,image/webp,image/png"
           disabled={working}
@@ -261,25 +291,27 @@ export default function PhotoEditor({
           : 'Only the optimized image uploads when you save.'}
       </small>
       <canvas hidden ref={original} />
-      <canvas
-        className="mask-editor"
-        hidden={!preview || !garment}
-        ref={canvas}
-        onPointerDown={(e) => {
-          e.currentTarget.setPointerCapture(e.pointerId)
-          drawing.current = true
-          paint(e)
-        }}
-        onPointerMove={paint}
-        onPointerUp={() => {
-          drawing.current = false
-          update()
-        }}
-        onPointerCancel={() => {
-          drawing.current = false
-          update()
-        }}
-      />
+      <div className="cutout-frame" data-scanning={!!preview && garment && working}>
+        <canvas
+          className="mask-editor"
+          hidden={!preview || !garment}
+          ref={canvas}
+          onPointerDown={(e) => {
+            e.currentTarget.setPointerCapture(e.pointerId)
+            drawing.current = true
+            paint(e)
+          }}
+          onPointerMove={paint}
+          onPointerUp={() => {
+            drawing.current = false
+            update()
+          }}
+          onPointerCancel={() => {
+            drawing.current = false
+            update()
+          }}
+        />
+      </div>
       {preview && garment ? (
         <>
           <div className="row">
@@ -292,7 +324,7 @@ export default function PhotoEditor({
               onClick={() => {
                 const download = document.createElement('a')
                 download.href = canvas.current!.toDataURL('image/png')
-                download.download = 'daylo-garment.png'
+                download.download = 'yourverse-garment.png'
                 download.click()
               }}
             >

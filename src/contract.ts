@@ -13,10 +13,10 @@ export const pages = [
   'Finance',
   'Entertainment',
   'Collections',
-  'Inventory',
   'Settings',
 ] as const
 export type Page = (typeof pages)[number]
+export const pageLabel = (page: Page) => (page === 'Collections' ? 'Supermemory' : page)
 export interface Appearance {
   dark: boolean
   reduced: boolean

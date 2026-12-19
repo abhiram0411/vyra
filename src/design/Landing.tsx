@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { ArrowLeft, ArrowRight, X } from 'lucide-react'
 import * as Dialog from '@radix-ui/react-dialog'
 import { MotionConfig } from 'motion/react'
-import type { LandingProps, Page } from '../contract'
+import { pageLabel, type LandingProps, type Page } from '../contract'
 import { Brand } from './Primitives'
 import { modules, suggest } from '../model'
 import { ThemeSwitch } from './theme'
@@ -30,7 +30,7 @@ const stories: { title: string; example: string; steps: [Page, string][] }[] = [
     steps: [
       ['Shopping', 'Save a wish'],
       ['Finance', 'Record the cost'],
-      ['Inventory', 'Track the item'],
+      ['Wardrobe', 'Plan an outfit'],
     ],
   },
   {
@@ -60,7 +60,7 @@ function Connections() {
         <h2>
           What would <em>you save?</em>
         </h2>
-        <p>Type a thought. Daylo will suggest a place for it. You decide where it goes.</p>
+        <p>Type a thought. YourVerse will suggest a place for it. You decide where it goes.</p>
         <p>This preview stays in your browser and clears on reload.</p>
       </div>
       <div className="story-stack" data-story={index}>
@@ -98,7 +98,7 @@ function Connections() {
           <p aria-live="polite" aria-atomic="true">
             {target ? (
               <>
-                Suggested module <Link to={'#tool-' + target}>{target}</Link>
+                Suggested module <Link to={'#tool-' + target}>{pageLabel(target)}</Link>
               </>
             ) : (
               'Enter a thought to see a suggestion.'
@@ -166,7 +166,7 @@ function EmailSignIn({ busy, pending }: { busy: boolean; pending: (value: boolea
         Account email
         <input name="email" type="email" autoComplete="email" required maxLength={254} disabled={busy} />
       </label>
-      <small className="muted">Use the email on your existing Daylo account.</small>
+      <small className="muted">Use the email on your existing YourVerse account.</small>
       {step === 'failed' && (
         <p role="alert" className="error">
           Couldn’t request a link. Try again later or use GitHub.
@@ -207,7 +207,7 @@ export function Landing(props: LandingProps) {
           Skip to content
         </a>
         <header className="landing-nav">
-          <a href="#overview" aria-label="Daylo home">
+          <a href="#overview" aria-label="YourVerse home">
             <Brand />
           </a>
           <nav aria-label="Main">
@@ -284,7 +284,7 @@ export function Landing(props: LandingProps) {
                   : local
                     ? 'Development server. Use a test email and a unique password.'
                     : google || github
-                      ? 'Daylo is in limited beta. Continue with your cloud account.'
+                      ? 'YourVerse is in limited beta. Continue with your cloud account.'
                       : 'Hosted registration is closed.'}
               </Dialog.Description>
               {browser ? (
