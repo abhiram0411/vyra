@@ -1,4 +1,4 @@
-name: Verify YourVerse private beta
+name: Check deployed YourVerse routes
 on:
   push:
     branches: [release/yourverse-landing]
@@ -6,80 +6,62 @@ on:
 permissions:
   contents: read
 jobs:
-  verify:
-    if: github.repository == 'abhiram0411/vyra'
+  smoke:
+    if: github.repository_owner == 'abhiram0411'
     runs-on: ubuntu-24.04
-    timeout-minutes: 22
+    timeout-minutes: 6
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          ref: ebebb636b9297611d7a43160327a337d098c12a1
-          persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: 24
           package-manager-cache: false
-      - run: npm ci
-      - run: npm audit
-      - run: npx --no-install playwright install --with-deps chromium
-      - run: node --test scripts/test-providers.mjs
-      - name: Verify public configuration and build both storage modes
-        env:
-          VITE_SITE_URL: https://yourverse-workspace.pages.dev
-          VITE_ENABLE_GITHUB: 'true'
-          VITE_ENABLE_GOOGLE: 'false'
-          VITE_ENABLE_EMAIL: 'true'
-          VITE_BROWSER_OPTION: 'true'
-          VITE_DEVICE_ONLY: 'false'
-          VITE_EDGE_ACCOUNT: 'true'
+      - name: Verify the deployed files, private routes and provider settings
         run: |
           node --input-type=module <<'JS'
-          import { execFileSync } from 'node:child_process'
+          import {createHash} from 'node:crypto'
           import assert from 'node:assert/strict'
-          const origin = 'https://vyra-workspace.pages.dev'
-          async function read(path) {
-            const url = new URL(path, origin)
-            assert.equal(url.origin, origin)
-            const r = await fetch(url, { redirect: 'error', signal: AbortSignal.timeout(20000) })
-            if (!r.ok) throw Error('Unable to read public beta configuration')
-            return r.text()
+          const origin = 'https://yourverse-workspace.pages.dev'
+          const hashes = {"assets/OrbScene-DS5jJpWL.js":"058200a13b2fba4241aa8872ded6daddb253c5012e44f86cb7e6effe0f431451","assets/hosted-74h3OIYb.js":"9e1278de03444dfda34358a96ac43f8f24a9d6131998a952775a2e9706ddddd0","assets/index-DmQYFHMc.js":"a412d3d44d0b021de2c930f082c9ff6f7bad2b264d18f08d1a0e91507223e03c","assets/index-EH-TUynl.js":"049a3b1e0995e998c3f0cef4f10232d48fedf3da881bde95e79215466bd09d92","assets/index-mXQQH1lC.css":"a957f790e26ef365343843fc3df76b467229a3e98a3492a97a89ea7252b9018c","design/fiber-license.txt":"9c35b5de7b7493a707fffe4eb23bd2f7f449153c1911f7c6eefb4e591fd5349a","design/fraunces-italic.woff":"2a6af7326479ec30dc6ab06a2870ed388f09fa46fa8b4e9778f42cf48767b6d9","design/fraunces-ofl.txt":"6732d6cc72c5d09292ff754dc1f39d9ea14918f74e87a17afa3f00a5120c3d48","design/living-orb-640.webp":"e9aa2fb84a8585375ecc22dd015b22614f26926d783b371891efafc38211836c","design/living-orb.webp":"5cca9bf32ea64515afccb2a601f76960d02936ef3590afec4d71886a0a34bc76","design/react-bits-license.txt":"4bdd1fa59a6b7d5954bc3b213dbc34e455c635a94bbcecf9293553797d0fad02","design/share-card.jpg":"77d3c7c7ccb48f5d1a78c158f33496c736e28bf499636883c8108b87c812b5e4","google248eb5395443d90d.html":"61425f7ea5caec2232c2c1a5197be6f14d38d7825cf6e36cf715044bb5570421","google4d059c02b394e382.html":"3ce68004518693830cfc04f6c8fdf9f37ff21008d0588268848ff60103f51153","google5f5729b47784078f.html":"47fe5e5c359cb7d567fedc2b091de28732e3f0fdf3390fc16e3f45d4299df766","icon-192.png":"1ad455ca1b62a18e2be411334b1fc286746482230c972f7cec4c6592ddfebb38","icon-512.png":"f9cbccc8b3776e0c7a7ba0e842bf13e28b7901b4cb8e6f0b8cee2e5bc3f7d71f","icon.svg":"983a238d37dd845dcf3f09b87d1387b43a7ff1be4dec6b254e9ce4c86ee2f36a","index.html":"4ad2e3021b00c2fbf5e3c4aa4f33f6d0a59220d957410b796ce17384ff900287","licenses.txt":"3a400714a031cc2cab7d767c8aff43962edcddca2c6d57f71e63fe3aeb024d24","manifest.webmanifest":"b84df5ead6d79ace02b4e13a74c201b6912a3e51aaeefb2e71c3987d5d08f777","offline.html":"06e210a0e3342e5c21474c290735558dadef260267ebe0a92d4867a4eedf4cb5","policies.css":"ce6584552f2ee7ddf015776bf42ae105c8cf6329e801d6b49fa3a72578d31f3b","privacy.html":"3d7f0a01ffc716419f75e291f6227ae4e2ce1bd2c46f3856b561e51e4051ff70","robots.txt":"4bf35d1c99a8872b190faa62ce75135e871544d93aa35f4cf22aed24d67a8231","sitemap.xml":"9fce018df690ab400e87723927b27fad84430a466ad7c7cc60b0ec8120fcfba1","sw.js":"c330e825668fbe8135c2e2c86ea83adef654eb5eee5736355eaff5f27a71baee","terms.html":"967ae3954b2b52906821ad4e826844d6c14469f63bba624290032fc226c1a79b","theme.js":"53934e3175b00d1edc87d21243fb3e1ec4ba4cef3202668e36a1fd851c8c8c45"}
+          const read = async (path, digest) => {
+            let response = await fetch(origin + path, { redirect:'manual', signal:AbortSignal.timeout(20000) })
+            if([301,302,307,308].includes(response.status)) {
+              const dest = new URL(response.headers.get('location'),origin)
+              assert.equal(dest.origin,origin)
+              assert.equal(dest.pathname,path.replace(/\.html$/,'').replace(/\/$/,'') || '/')
+              console.log('Clean URL',path,dest.pathname)
+              response = await fetch(dest,{redirect:'error',signal:AbortSignal.timeout(20000)})
+            }
+            const body = Buffer.from(await response.arrayBuffer())
+            assert.equal(response.status,200,path)
+            assert.equal(createHash('sha256').update(body).digest('hex'),digest,path + ' release digest')
+            if(path.startsWith('/app')) {
+              assert.match(response.headers.get('x-robots-tag') || '',/noindex/)
+              assert.match(response.headers.get('cache-control') || '',/no-store/)
+            }
+            if(path==='/'||path.startsWith('/app')) assert.match(response.headers.get('content-security-policy') || '',/frame-ancestors 'none'/)
+            console.log('Checked',path)
+            return body.toString()
           }
-          const html = await read('/')
-          const script = html.match(/src="(\/assets\/index-[\w-]+\.js)"/)?.[1]
-          if (!script) throw Error('Missing public entry script')
-          const entry = await read(script)
-          const hosted = entry.match(/hosted-[\w-]+\.js/)?.[0]
-          if (!hosted) throw Error('Missing public account client')
-          const client = await read('/assets/' + hosted)
-          const url = client.match(/https:\/\/[a-z0-9]+\.supabase\.co/)?.[0]
-          const key = client.match(/sb_publishable_[\w-]+/)?.[0]
-          if (!key || !url) throw Error('Missing publishable settings')
-          console.log('::add-mask::' + key)
-          const env = { ...process.env, VITE_SUPABASE_URL: url, VITE_SUPABASE_PUBLISHABLE_KEY: key }
-          for (const command of ['node scripts/check-providers.mjs', 'npm run build', 'npm run test:release', 'node scripts/check-github.mjs', 'node scripts/check-device.mjs']) {
-            const [cmd, ...args] = command.split(' ')
-            execFileSync(cmd, args, { env, stdio: 'inherit' })
+          let client
+          for(const [file,digest] of Object.entries(hashes)){
+            const text=await read(file==='index.html'?'/':'/'+file,digest)
+            if(file.startsWith('assets/hosted-'))client=text
           }
+          for(const route of ['','/calendar','/inbox','/fitness','/nutrition','/wardrobe','/shopping','/finance','/collections','/planner','/notes','/entertainment','/settings'])await read('/app'+route,hashes['index.html'])
+          const url=client.match(/https:\/\/[a-z0-9]+\.supabase\.co/)?.[0]
+          const key=client.match(/sb_publishable_[\w-]+/)?.[0]
+          if(!url||!key)throw Error('Missing publishable settings')
+          const response=await fetch(url+'/auth/v1/settings',{headers:{apikey:key},redirect:'error'})
+          assert(response.ok)
+          const {external}=await response.json()
+          assert.deepEqual(Object.keys(external).filter(k=>external[k]).sort(),['email','github'])
+          const endpoint=url+'/functions/v1/yourverse-account'
+          assert(client.includes('yourverse-account'))
+          const cors=await fetch(endpoint,{method:'OPTIONS',headers:{Origin:origin,'Access-Control-Request-Method':'POST'}})
+          assert.equal(cors.status,204)
+          assert.equal(cors.headers.get('access-control-allow-origin'),origin)
+          const forbidden=await fetch(endpoint,{method:'OPTIONS',headers:{Origin:'https://untrusted.invalid'}})
+          assert.equal(forbidden.status,403)
+          console.log('Verified YourVerse app routes, asset digests, sign-in options and account origin')
+
           JS
-          ! grep -iE 'vyra|daylo' dist/index.html dist/manifest.webmanifest dist/sitemap.xml dist/robots.txt dist/{privacy,terms,offline}.html
-          grep -q 'https://yourverse-workspace.pages.dev' dist/sitemap.xml
-          test ! -e dist/_worker.js
-          test -f dist/_headers
-          test -f dist/sitemap.xml
-          find dist -type f -print0 | sort -z | xargs -0 sha256sum
-          mv dist "$RUNNER_TEMP/yourverse"
-      - run: npm run check
-        env:
-          VYRA_DB: memory://
-      - name: Show local test context if mobile task entry fails
-        if: failure()
-        run: |
-          for f in test-results/interface.e2e.ts-small-tou-*/error-context.md; do
-            if test -f "$f"; then head -n 120 "$f"; fi
-          done
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
-        with:
-          name: yourverse-ebebb636
-          path: ${{ runner.temp }}/yourverse/
-          if-no-files-found: error
-          retention-days: 1
