@@ -120,7 +120,7 @@ try {
         headers,
       })
     }
-    if (u.pathname === '/functions/v1/vyra-account') {
+    if (u.pathname === '/functions/v1/yourverse-account') {
       deletions.push(req.postDataJSON())
       return route.fulfill({ status: accountStatus, headers })
     }

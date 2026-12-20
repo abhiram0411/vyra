@@ -1,6 +1,6 @@
 import { onRequest } from './account.ts'
 
-const origin = 'https://vyra-workspace.pages.dev'
+const origin = 'https://yourverse-workspace.pages.dev'
 const cors = {
   'Access-Control-Allow-Origin': origin,
   'Access-Control-Allow-Headers': 'authorization, apikey, content-type, x-client-info',

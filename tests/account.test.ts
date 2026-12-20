@@ -34,7 +34,7 @@ it('rejects cross-origin deletion, client-selected owners and missing secrets', 
 it('bounds requests without content-length and rejects invalid tokens before any account access', async () => {
   const origin = 'https://example.test'
   const submit = async (body: string, auth?: string) => {
-    const request = new Request('https://project.example.invalid/functions/v1/vyra-account', {
+    const request = new Request('https://project.example.invalid/functions/v1/yourverse-account', {
       method: 'POST',
       headers: {
         Origin: origin,

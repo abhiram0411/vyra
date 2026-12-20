@@ -9,7 +9,7 @@ self.addEventListener('activate', (event) => {
       .then((keys) =>
         Promise.all(
           keys
-            .filter((key) => key.startsWith('vyra-shell-') && key !== version)
+            .filter((key) => /^(?:yourverse|vyra)-shell-/.test(key) && key !== version)
             .map((key) => caches.delete(key)),
         ),
       )

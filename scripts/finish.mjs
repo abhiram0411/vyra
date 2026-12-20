@@ -30,7 +30,7 @@ const hash = createHash('sha256')
 for (const file of files) hash.update(file).update(read(file))
 writeFileSync(
   'dist/sw.js',
-  'const version="vyra-shell-' +
+  'const version="yourverse-shell-' +
     hash.digest('hex').slice(0, 16) +
     '",files=' +
     JSON.stringify(files) +

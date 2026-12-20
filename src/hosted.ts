@@ -58,7 +58,7 @@ async function account(
   const body = input.action === 'delete' ? { action: 'delete' } : input
   let response: Response | undefined
   if (import.meta.env.VITE_EDGE_ACCOUNT === 'true') {
-    const result = await db().functions.invoke('vyra-account', { body, headers })
+    const result = await db().functions.invoke('yourverse-account', { body, headers })
     response = result.response
   } else {
     response = await fetch('/api/account', {
