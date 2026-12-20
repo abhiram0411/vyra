@@ -1,44 +1,76 @@
 import { coastlines } from './land'
 
-const rad = Math.PI / 180
-const pitch = 16 * rad
-const tilt = -12 * rad
+const radians = Math.PI / 180
+const pitch = 16 * radians
+const tilt = -12 * radians
+const { sin, cos, sqrt } = Math
 
-// Keep near-constant spacing by shortening each ring toward the poles.
-// Project the front hemisphere once. The cursor deforms only its local patch.
+// A fixed seed keeps the poster and the live point cloud registered.
 export function particles() {
+  let seed = 2426
+  const random = () => {
+    seed = (Math.imul(1664525, seed) + 1013904223) >>> 0
+    return seed / 4294967296
+  }
   const xyz: number[] = []
   const rgb: number[] = []
   const diameter: number[] = []
-  const { sin, cos } = Math
-  const spacing = Math.PI / coastlines.length
-  coastlines.forEach((edges, row) => {
-    const latitude = (row + 0.5) * spacing - Math.PI / 2
-    const radius = cos(latitude)
-    const count = Math.round(2 * coastlines.length * radius)
-    let crossing = 0
+  const landPoints: number[] = []
+  const rows = coastlines.length * 6
+  for (let row = 0; row < rows; row++) {
+    const count = Math.round(2 * rows * sin(((row + 0.5) * Math.PI) / rows))
     for (let i = 0; i < count; i++) {
-      const longitude = ((i + 0.5 * (row % 2)) / count) * 360 - 180
-      while (crossing < edges.length && edges[crossing] < longitude * 10) crossing++
-      const land = crossing % 2 === 1
-      const angle = (longitude - 49) * rad
-      const east = radius * sin(angle)
-      const depth = radius * cos(angle)
-      const north = sin(latitude) * cos(pitch) - depth * sin(pitch)
+      const t = (row + random()) / rows
+      const latitude = (t - 0.5) * Math.PI
+      const longitude = ((i + random()) / count) * 360 - 180
+      const angle = (longitude - 49) * radians
+      const depth = cos(latitude) * cos(angle)
       const z = depth * cos(pitch) + sin(latitude) * sin(pitch)
       if (z < 0) continue
+      const east = cos(latitude) * sin(angle)
+      const north = sin(latitude) * cos(pitch) - depth * sin(pitch)
       const x = east * cos(tilt) - north * sin(tilt)
       const y = east * sin(tilt) + north * cos(tilt)
-      xyz.push(x, y, z)
-      diameter.push(spacing * (land ? 0.79 : 0.41) * (0.53 + 0.47 * Math.sqrt(z)))
 
-      const warmth = Math.max(0, Math.min(1, 0.48 + 0.41 * x + 0.45 * y))
-      const light = Math.max(0, 0.52 * x + 0.63 * y + 0.57 * z) ** 5
-      if (land) rgb.push(1, 0.18 + 0.54 * warmth + 0.23 * light, 0.55 - 0.34 * warmth + 0.48 * light)
-      else rgb.push(0.52 + 0.45 * warmth, 0.1 + 0.22 * warmth, 0.49 - 0.2 * warmth)
+      // Blend neighboring parallels where they have the same coastline crossings.
+      const parallel = t * coastlines.length - 0.5
+      const at = Math.floor(parallel)
+      const lower = coastlines[Math.max(0, at)]
+      const upper = coastlines[Math.min(coastlines.length - 1, at + 1)]
+      const mix = parallel - at
+      const edges = mix < 0.5 ? lower : upper
+      let crossing = 0
+      while (crossing < edges.length) {
+        const edge =
+          lower.length === upper.length && Math.abs(upper[crossing] - lower[crossing]) < 110
+            ? lower[crossing] * (1 - mix) + upper[crossing] * mix
+            : edges[crossing]
+        if (edge > longitude * 10) break
+        crossing++
+      }
+      const land = crossing % 2 === 1
+      const dust = random() < 0.095
+      const scatter = dust ? 0.148 * random() ** 2 : 0.003
+      const px = x * 0.916 + (random() - 0.5) * scatter
+      const py = y * 0.916 + (random() - 0.5) * scatter
+      if (land && !dust && i % 4 === 0) landPoints.push(px, py)
+      xyz.push(px, py, z)
+      const rim = (1 - z) ** 3
+      const light = Math.max(0, -0.6 * x + 0.64 * y + 0.47 * z)
+      const current = 0.5 + 0.5 * sin(18 * y + 6 * sin(5 * x + 2 * z) + 2 * cos(12 * x - 4 * y))
+      const shine = random() ** 6
+      const tone = 0.14 * current + 0.28 * light + 0.33 * shine + 0.22 * rim
+      const frost = dust || random() < 0.027
+      if (land || frost) {
+        rgb.push(0.26 + tone * 0.78 + 0.31 * light, 0.63 + tone * 0.79, 0.9 + tone * 0.47)
+      } else {
+        rgb.push(0.012 + tone * light * 0.52, 0.046 + 0.51 * tone, 0.16 + 0.81 * tone)
+      }
+      const width = land ? 0.0051 : 0.0039
+      diameter.push(width * (0.48 + random() * 0.96) * (0.54 + 0.46 * sqrt(z)) * (dust ? 0.8 : 1))
     }
-  })
-  return { xyz, rgb, diameter }
+  }
+  return { xyz, rgb, diameter, landPoints }
 }
 
 export const vertexShader = `
@@ -54,9 +86,9 @@ export const vertexShader = `
     float force = strength * (1.0 - smoothstep(0., .246, dist));
     float wave = sin(47. * dist - 4. * time);
     vec2 tangent = vec2(-delta.y, delta.x);
-    p.xy += force * (.085 * delta / (dist + .025) + .37 * wave * tangent);
+    p.xy += force * (.051 * delta / (dist + .025) + .37 * wave * tangent);
     p.z += force * (.16 + wave * .05);
-    tint = mix(pigment, vec3(1., .94, .78), force * .72);
+    tint = mix(pigment, vec3(.8, .98, 1.), force * .282);
     gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.);
     gl_PointSize = max(1., diameter * pixels * (1. + force * .7));
   }

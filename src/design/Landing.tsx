@@ -10,6 +10,7 @@ import { ThemeSwitch } from './theme'
 import { device, browserOption, emailEnabled, requestEmailLink } from '../api'
 import { ModuleExplorer } from './ModuleExplorer'
 import { Orb } from './Orb'
+import { useJourney } from './journey'
 import './landing.css'
 
 const google = import.meta.env.VITE_ENABLE_GOOGLE === 'true'
@@ -55,71 +56,147 @@ function Connections() {
     select((index + delta + stories.length) % stories.length)
   }
   return (
-    <section id="connections" className="connections" aria-label="Connected workflows">
-      <div className="story-copy">
-        <h2>
-          What would <em>you save?</em>
-        </h2>
-        <p>Type a thought. YourVerse will suggest a place for it. You decide where it goes.</p>
-        <p>This preview stays in your browser and clears on reload.</p>
-      </div>
-      <div className="story-stack" data-story={index}>
-        <div className="story-preview">
-          <div className="story-controls">
-            <button className="icon-btn" aria-label="Previous workflow" onClick={() => step(-1)}>
-              <ArrowLeft size={18} />
-            </button>
-            <h3 aria-live="polite">
-              <span key={index}>{custom ? 'Your own idea' : title}</span>
-            </h3>
-            <button className="icon-btn" aria-label="Next workflow" onClick={() => step(1)}>
-              <ArrowRight size={18} />
-            </button>
-          </div>
-          <div className="between">
-            <label htmlFor="capture-example">Example capture</label>
-            <button
-              className="restore-example"
-              disabled={!custom}
-              onClick={() => change({ ...drafts, [index]: example })}
-            >
-              Reset
-            </button>
-          </div>
-          <textarea
-            id="capture-example"
-            value={input}
-            maxLength={240}
-            rows={3}
-            autoComplete="off"
-            spellCheck={false}
-            onChange={(event) => change({ ...drafts, [index]: event.target.value })}
-          />
-          <p aria-live="polite" aria-atomic="true">
-            {target ? (
-              <>
-                Suggested module <Link to={'#tool-' + target}>{pageLabel(target)}</Link>
-              </>
-            ) : (
-              'Enter a thought to see a suggestion.'
-            )}
+    <div id="connections">
+      <section
+        className="connections"
+        aria-label="Connected workflows"
+        onFocusCapture={(event) => {
+          const anchor = event.currentTarget.parentElement
+          if (anchor && anchor.getBoundingClientRect().top > 25) anchor.scrollIntoView()
+        }}
+      >
+        <div className="story-copy">
+          <span className="proof">Private workspace · 11 connected modules</span>
+          <h2>
+            Where did I <em>save that?</em>
+          </h2>
+          <p>
+            That film recommendation is buried in a chat. Your packing list is in a different app. Put
+            both in YourVerse and find them when you need them.
           </p>
-          {custom ? (
-            <div className="story-steps">
-              <a href="#modules">Explore all modules</a>
-            </div>
-          ) : (
-            <ol aria-label="Steps for this example" className="story-steps">
-              {steps.map(([page, action]) => (
-                <li key={action}>
-                  <Link to={'#tool-' + page}>{action}</Link>
-                </li>
-              ))}
-            </ol>
-          )}
+          <p>Try typing a thought. YourVerse suggests where to put it.</p>
+          <p>This preview stays in your browser and clears on reload.</p>
         </div>
-      </div>
-    </section>
+        <div className="story-stack" data-story={index}>
+          <div className="story-preview">
+            <div className="story-controls">
+              <button className="icon-btn" aria-label="Previous workflow" onClick={() => step(-1)}>
+                <ArrowLeft size={18} />
+              </button>
+              <h3 aria-live="polite">
+                <span key={index}>{custom ? 'Your own idea' : title}</span>
+              </h3>
+              <button className="icon-btn" aria-label="Next workflow" onClick={() => step(1)}>
+                <ArrowRight size={18} />
+              </button>
+            </div>
+            <div className="between">
+              <label htmlFor="capture-example">Example capture</label>
+              <button
+                className="restore-example"
+                disabled={!custom}
+                onClick={() => change({ ...drafts, [index]: example })}
+              >
+                Reset
+              </button>
+            </div>
+            <textarea
+              id="capture-example"
+              value={input}
+              maxLength={240}
+              rows={3}
+              autoComplete="off"
+              spellCheck={false}
+              onChange={(event) => change({ ...drafts, [index]: event.target.value })}
+            />
+            <p aria-live="polite" aria-atomic="true">
+              {target ? (
+                <>
+                  Suggested module <Link to={'#tool-' + target}>{pageLabel(target)}</Link>
+                </>
+              ) : (
+                'Enter a thought to see a suggestion.'
+              )}
+            </p>
+            {custom ? (
+              <div className="story-steps">
+                <a href="#modules">Explore all modules</a>
+              </div>
+            ) : (
+              <ol aria-label="Steps for this example" className="story-steps">
+                {steps.map(([page, action]) => (
+                  <li key={action}>
+                    <Link to={'#tool-' + page}>{action}</Link>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </div>
+        </div>
+      </section>
+    </div>
+  )
+}
+
+function Guide({ start }: { start: () => void }) {
+  return (
+    <>
+      <section className="guide" aria-labelledby="guide-title">
+        <h2 id="guide-title">From a thought to a plan.</h2>
+        <ol>
+          <li>
+            <h3>Save it</h3>
+            <p>Drop a link or a quick note in your inbox while it’s still on your mind.</p>
+          </li>
+          <li>
+            <h3>Give it a home</h3>
+            <p>Pick a module for it. Keep the café in Collections and the dinner date in Calendar.</p>
+          </li>
+          <li>
+            <h3>Come back to it</h3>
+            <p>Search your workspace for the café when it’s time to book a table.</p>
+          </li>
+        </ol>
+      </section>
+      <section id="faq" className="faq" aria-labelledby="questions">
+        <h2 id="questions">Questions</h2>
+        <div>
+          <details>
+            <summary>Can I try it without signing in?</summary>
+            <p>
+              Yes. Edit the capture example on this page and explore the sample modules. Reloading the
+              page clears the example.
+            </p>
+          </details>
+          <details>
+            <summary>Where are my entries stored?</summary>
+            <p>
+              Browser entries stay in this browser profile at this web address. Clearing site data can
+              erase them. Cloud accounts use separate private storage.
+            </p>
+          </details>
+          <details>
+            <summary>Do I need every module?</summary>
+            <p>
+              No. Hide the optional modules you don’t use in Settings. You can bring them back later.
+            </p>
+          </details>
+          <details>
+            <summary>Can I take my data with me?</summary>
+            <p>
+              Yes. Open Settings to export your records. Save a copy before clearing browser data or
+              switching devices.
+            </p>
+          </details>
+        </div>
+      </section>
+      <section className="closing">
+        <h2>What will you save first?</h2>
+        <button className="primary" onClick={start}>
+          Open YourVerse <ArrowRight size={18} aria-hidden="true" />
+        </button>
+      </section>
+    </>
   )
 }
 
@@ -186,6 +263,7 @@ export function Landing(props: LandingProps) {
   const [mode, setMode] = useState<'login' | 'signup' | 'browser' | null>(props.error ? 'login' : null)
   const browser = device || mode === 'browser'
   const quiet = reduced || document.documentElement.dataset.motion === 'subtle'
+  useJourney(quiet, mode !== null)
   const opener = useRef<HTMLElement | null>(null)
   const login = mode === 'login'
   const open = (next: 'login' | 'signup' | 'browser') => {
@@ -213,6 +291,7 @@ export function Landing(props: LandingProps) {
           <nav aria-label="Main">
             <a href="#connections">How it works</a>
             <a href="#modules">Modules</a>
+            <a href="#faq">FAQ</a>
             {policyLink('Privacy')}
           </nav>
           <div className="entry-actions">
@@ -223,29 +302,30 @@ export function Landing(props: LandingProps) {
           </div>
         </header>
         <main id="intro">
-          <div className="hero">
-            <Orb reduced={reduced} />
-            <div className="hero-copy">
-              <h2>
-                From <em>someday</em> to Sunday.
-              </h2>
-              <p>Turn saved places and scattered notes into a weekend plan.</p>
-              <div className="callouts">
-                <button className="primary" onClick={() => open('signup')}>
-                  Get started <ArrowRight size={18} aria-hidden="true" />
-                </button>
-                {browserOption && !local && !device ? (
-                  <button className="browser-entry" onClick={() => open('browser')}>
-                    Use this browser
+          <div className="journey">
+            <div className="hero">
+              <Orb reduced={quiet} />
+              <div className="hero-copy">
+                <h2>Your day, in one place.</h2>
+                <p>Save ideas, plan your week and track daily habits.</p>
+                <div className="callouts">
+                  <button className="primary" onClick={() => open('signup')}>
+                    Get started <ArrowRight size={18} aria-hidden="true" />
                   </button>
-                ) : (
-                  <a href="#modules">Explore modules</a>
-                )}
+                  {browserOption && !local && !device ? (
+                    <button className="browser-entry" onClick={() => open('browser')}>
+                      Use this browser
+                    </button>
+                  ) : (
+                    <a href="#modules">Explore modules</a>
+                  )}
+                </div>
               </div>
             </div>
+            <Connections />
           </div>
-          <Connections />
           <ModuleExplorer />
+          <Guide start={() => open('signup')} />
         </main>
         <footer className="between">
           <Brand />

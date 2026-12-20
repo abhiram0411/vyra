@@ -56,7 +56,15 @@ test('a single touch at the top stays native and respects motion preferences', a
     page.locator(selector).evaluate(async (target) => {
       const send = (type: string, clientY: number) => {
         const touches = [new Touch({ identifier: 1, target, clientX: 140, clientY })]
-        return target.dispatchEvent(new TouchEvent(type, { bubbles: true, cancelable: true, touches }))
+        return target.dispatchEvent(
+          new TouchEvent(type, {
+            bubbles: true,
+            cancelable: true,
+            touches,
+            targetTouches: touches,
+            changedTouches: touches,
+          }),
+        )
       }
       scrollTo(0, 0)
       const native = send('touchstart', 120) && send('touchmove', 180)

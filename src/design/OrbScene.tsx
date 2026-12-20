@@ -3,7 +3,15 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { Vector2, ShaderMaterial, BufferGeometry, Float32BufferAttribute } from 'three'
 import { particles, vertexShader, fragmentShader } from './particles'
 
-export type Gesture = { x: number; y: number; hover: boolean; pulse: number; redraw?: () => void }
+export type Gesture = {
+  x: number
+  y: number
+  hover: boolean
+  pulse: number
+  redraw?: () => void
+  land?: number[]
+  aimed?: boolean
+}
 type Props = {
   gesture: RefObject<Gesture>
   onReady: () => void
@@ -11,12 +19,13 @@ type Props = {
 }
 
 function Globe({ gesture, onReady, onLost }: Props) {
-  const [geometry] = useState(() => {
-    const { xyz, rgb, diameter } = particles()
-    return new BufferGeometry()
+  const [{ geometry, landPoints }] = useState(() => {
+    const { xyz, rgb, diameter, landPoints } = particles()
+    const geometry = new BufferGeometry()
       .setAttribute('position', new Float32BufferAttribute(xyz, 3))
       .setAttribute('pigment', new Float32BufferAttribute(rgb, 3))
       .setAttribute('diameter', new Float32BufferAttribute(diameter, 1))
+    return { geometry, landPoints }
   })
   const [material] = useState(
     () =>
@@ -37,15 +46,17 @@ function Globe({ gesture, onReady, onLost }: Props) {
   useEffect(() => {
     const el = gl.domElement
     const input = gesture.current
+    input.land = landPoints
     input.redraw = invalidate
     el.addEventListener('webglcontextlost', onLost)
     return () => {
+      input.land = undefined
       input.redraw = undefined
       el.removeEventListener('webglcontextlost', onLost)
       geometry.dispose()
       material.dispose()
     }
-  }, [gl, gesture, invalidate, geometry, material, onLost])
+  }, [gl, gesture, invalidate, geometry, material, onLost, landPoints])
   useEffect(() => {
     camera.zoom = size.width / 2
     camera.updateProjectionMatrix()
@@ -78,6 +89,7 @@ export default function OrbScene(props: Props) {
   return (
     <Canvas
       orthographic
+      resize={{ offsetSize: true, scroll: false }}
       camera={{ position: [0, 0, 5] }}
       frameloop="demand"
       dpr={[1.5, 2]}

@@ -10,6 +10,7 @@ import {
   type PointerEvent,
 } from 'react'
 import { ArrowDown } from 'lucide-react'
+import { useCamera } from './journey'
 import type { Gesture } from './OrbScene'
 
 const OrbScene = lazy(() => import('./OrbScene'))
@@ -76,38 +77,18 @@ export function Orb({ reduced }: { reduced: boolean }) {
       document.removeEventListener('visibilitychange', check)
     }
   }, [reduced])
-  useEffect(() => {
-    const stage = ref.current
-    if (!stage || reduced || !active || document.documentElement.dataset.motion === 'subtle') return
-    let frame = 0
-    const update = () => {
-      frame = 0
-      stage.style.setProperty('--travel', String(Math.max(0, Math.min(1, scrollY / stage.offsetHeight))))
-    }
-    const scroll = () => {
-      release()
-      if (!frame) frame = requestAnimationFrame(update)
-    }
-    update()
-    window.addEventListener('scroll', scroll, { passive: true })
-    window.addEventListener('resize', scroll)
-    return () => {
-      window.removeEventListener('scroll', scroll)
-      window.removeEventListener('resize', scroll)
-      cancelAnimationFrame(frame)
-      stage.style.removeProperty('--travel')
-    }
-  }, [active, reduced])
+  useCamera(ref, gesture, reduced)
 
   const enabled = active && requested && !reduced && !lost
   function point(e: PointerEvent<HTMLDivElement>) {
-    if (reduced || lost || !e.isPrimary) return
+    if (reduced || lost || !e.isPrimary || window.scrollY > 12) return
     if (!requested) {
       if (supportsScene()) requestScene(true)
       else setLost(true)
     }
     const rect = e.currentTarget.getBoundingClientRect()
     const g = gesture.current
+    g.aimed = true
     g.x = ((e.clientX - rect.left) / rect.width) * 2 - 1
     g.y = 1 - ((e.clientY - rect.top) / rect.height) * 2
     g.hover = e.pointerType === 'mouse'
@@ -123,8 +104,15 @@ export function Orb({ reduced }: { reduced: boolean }) {
   return (
     <div className="orb-stage" ref={ref}>
       <h1 aria-label="YourVerse">
-        <span aria-hidden="true">Your</span>
-        <span aria-hidden="true">Verse</span>
+        {['Your', 'Verse'].map((word) => (
+          <span key={word} aria-hidden="true">
+            <svg viewBox="0 0 360 190" preserveAspectRatio="none" focusable="false">
+              <text x="0" y="179" textLength="360" lengthAdjust="spacingAndGlyphs">
+                {word.toUpperCase()}
+              </text>
+            </svg>
+          </span>
+        ))}
       </h1>
       <div
         className="orb-art"
@@ -143,7 +131,7 @@ export function Orb({ reduced }: { reduced: boolean }) {
           fetchPriority="high"
           src="/design/living-orb.webp"
           srcSet="/design/living-orb-640.webp 640w, /design/living-orb.webp 1100w"
-          sizes="(max-width: 900px) min(99vw, 60svh), min(72svh, 830px)"
+          sizes="(max-width: 760px) min(87vw, 45svh), min(47vw, 75svh, 800px)"
           alt=""
         />
         {enabled && (
@@ -155,8 +143,8 @@ export function Orb({ reduced }: { reduced: boolean }) {
         )}
       </div>
       <a className="demo-link" href="#connections">
-        <ArrowDown size={18} />
-        Try a capture
+        <ArrowDown size={20} />
+        <span>Try a capture</span>
       </a>
     </div>
   )
