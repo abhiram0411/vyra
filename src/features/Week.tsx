@@ -1,5 +1,5 @@
 import { ChevronLeft, ChevronRight, LockKeyhole, LockKeyholeOpen } from 'lucide-react'
-import { blank, shift, type Entry } from '../model'
+import { blank, displayDate, shift, type Entry } from '../model'
 import { changeTag, locked, mark, performance, resting } from '../organize'
 import type { Context } from '../workspace'
 
@@ -24,17 +24,11 @@ export function Week({ ctx, day, select }: { ctx: Context; day: string; select: 
   const rest = daily.find(resting)
   const completed = rows.filter((r) => r.status === 'Completed' && dates.includes(r.day!))
   const sets = completed.flatMap((r) => r.sets || []).filter((s) => s.actual).length
-  const display = (date: string) =>
-    new Date(date + 'T12:00Z').toLocaleDateString('en-GB', {
-      day: 'numeric',
-      month: 'short',
-      timeZone: 'UTC',
-    })
   return (
     <section className="week-plan stack" aria-label="Weekly plan">
       <div className="between">
         <h2>
-          {display(monday)} – {display(dates[6])}
+          {displayDate(monday)} – {displayDate(dates[6])}
         </h2>
         <div className="row">
           <button className="icon-btn" aria-label="Previous week" onClick={() => select(shift(day, -7))}>
@@ -100,7 +94,7 @@ export function Week({ ctx, day, select }: { ctx: Context; day: string; select: 
       <div className="between">
         <div>
           <h3>
-            {display(day)}
+            {displayDate(day)}
             {day === ctx.today ? ' (today)' : ''}
           </h3>
           {fitness ? (

@@ -18,13 +18,10 @@
   --success: #056354;
   --warning: #994100;
   --danger: #b21b2a;
-  --ink: #c3ddff;
   --shadow: 0 3px 10px rgba(18, 16, 40, 0.025), 0 1px 2px rgba(18, 16, 40, 0.022);
   --radius: 14px;
-  --signal: #19a6ff;
   --poster: #154ab2;
   --poster-text: #ffffff;
-  --motion-step: 6px;
   --motion-fast: 155ms;
   --motion-travel: 320ms;
   --motion-exit: cubic-bezier(0.2, 0, 0, 1);
@@ -45,7 +42,6 @@
   --text: #e6f1ff;
   --muted: #bbcee9;
   --accent: #84c9ff;
-  --signal: #6dc8ff;
   --poster: #143d7b;
   --on-accent: #071932;
   --tint: #132e57;
@@ -55,7 +51,6 @@
   --success: #7deacb;
   --warning: #ffb983;
   --danger: #ff96a6;
-  --ink: #061127;
   --shadow: 0 3px 14px rgba(0, 0, 0, 0.09);
 }
 html,
@@ -129,8 +124,7 @@ a {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
-button,
-.btn {
+button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -175,8 +169,7 @@ button:disabled {
   opacity: 0.58;
   cursor: not-allowed;
 }
-button.primary,
-.btn.primary {
+button.primary {
   background: var(--accent);
   color: var(--on-accent);
   border-color: transparent;
@@ -506,20 +499,6 @@ progress::-moz-progress-bar {
 .auth-panel small {
   margin-top: -10px;
 }
-.toast {
-  position: fixed;
-  bottom: 24px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 99;
-  max-width: 90vw;
-  width: max-content;
-  padding: 12px 20px;
-  border-radius: 14px;
-  background: var(--text);
-  color: var(--surface);
-  box-shadow: var(--shadow);
-}
 @keyframes appear {
   from {
     opacity: 0;
@@ -634,23 +613,6 @@ html[data-ink]::view-transition-image-pair(root) {
 .entry-actions .sign-in:hover:not(:disabled) {
   background: color-mix(in srgb, var(--text), var(--surface) 15%);
 }
-.eyebrow,
-.date-line {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  text-transform: uppercase;
-  font-size: 0.74rem;
-  font-weight: 635;
-  line-height: 1.5;
-  letter-spacing: 0.139em;
-  color: var(--accent);
-}
-.spark {
-  font-size: 1.48rem;
-  line-height: 0.8;
-  font-family: Georgia, serif;
-}
 .callouts {
   display: flex;
   align-items: center;
@@ -690,11 +652,8 @@ html[data-ink]::view-transition-image-pair(root) {
   pointer-events: none;
   user-select: none;
 }
-.orb-float > div {
+.orb-art[data-ready='false'] .orb-float > div {
   opacity: 0;
-}
-.orb-art[data-ready='true'] .orb-float > div {
-  opacity: 1;
 }
 .orb-art[data-ready='true'] .orb-float > img {
   opacity: 0;
@@ -735,11 +694,8 @@ html[data-ink]::view-transition-image-pair(root) {
   .landing-nav nav {
     display: none;
   }
-  .eyebrow,
   .callouts {
     justify-content: center;
-  }
-  .callouts {
     margin-top: 24px;
   }
 }
@@ -761,9 +717,6 @@ html[data-ink]::view-transition-image-pair(root) {
   }
   .brand img {
     width: 30px;
-  }
-  .eyebrow {
-    font-size: 0.68rem;
   }
   .callouts {
     gap: 16px;
@@ -934,12 +887,6 @@ html[data-ink]::view-transition-image-pair(root) {
 .tab-bar {
   display: none;
 }
-.page-head .date-line {
-  color: var(--accent);
-  font-size: 0.74rem;
-  letter-spacing: 0.118em;
-  margin: 0 0 8px;
-}
 .bento {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
@@ -1031,36 +978,6 @@ html[data-ink]::view-transition-image-pair(root) {
 }
 .dashboard-empty button {
   border-radius: 40px;
-}
-.fit-today {
-  background: linear-gradient(
-    125deg,
-    var(--surface) 24%,
-    color-mix(in srgb, var(--accent) 10%, var(--surface))
-  );
-}
-.food-today {
-  background: linear-gradient(
-    125deg,
-    var(--surface) 24%,
-    color-mix(in srgb, var(--success) 10%, var(--surface))
-  );
-}
-.food-today .card-link svg:first-child {
-  color: var(--success);
-}
-.money-today {
-  background: linear-gradient(
-    125deg,
-    var(--surface) 24%,
-    color-mix(in srgb, var(--warning) 10%, var(--surface))
-  );
-}
-.money-today .card-link svg:first-child {
-  color: var(--warning);
-}
-.money-today progress {
-  margin-top: auto;
 }
 .photo-stack {
   display: flex;
@@ -1214,9 +1131,6 @@ html[data-ink]::view-transition-image-pair(root) {
     padding: 8px;
     box-shadow: 0 0 0 4px var(--surface);
   }
-  .toast {
-    bottom: calc(84px + env(safe-area-inset-bottom));
-  }
   html {
     scroll-padding-bottom: 95px;
   }
@@ -1269,9 +1183,6 @@ html[data-ink]::view-transition-image-pair(root) {
   .dashboard .page-head button {
     font-size: 0.8rem;
     padding: 10px;
-  }
-  .date-line {
-    letter-spacing: 0.08em;
   }
 }
 @media (max-width: 420px) {

@@ -136,6 +136,12 @@ export function localTime(zone: string, now = new Date()) {
     time: get('hour') + ':' + get('minute'),
   }
 }
+export const displayDate = (date: string) =>
+  new Date(date + 'T12:00Z').toLocaleDateString('en-GB', {
+    day: 'numeric',
+    month: 'short',
+    timeZone: 'UTC',
+  })
 export function shift(day: string, days: number, months = 0) {
   const date = new Date(day + 'T12:00Z')
   if (months) {

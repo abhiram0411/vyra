@@ -153,14 +153,6 @@ canvas[hidden] {
 .sidebar nav button {
   position: relative;
 }
-.rail-active {
-  position: absolute;
-  left: 0;
-  height: 20px;
-  width: 3px;
-  border-radius: 4px;
-  background: var(--accent);
-}
 .app-top {
   background: var(--bg);
   min-height: 64px;

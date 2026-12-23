@@ -17,7 +17,7 @@ import {
 import { PanelFrame, type Context, type Panel } from '../workspace'
 import { linkDetails } from './product'
 import { Writing } from './Writing'
-import { changeTag, mark, locked, resting, plainTags, editTags } from '../organize'
+import { changeTag, mark, noteFolders, locked, resting, plainTags, editTags } from '../organize'
 import { upload, save } from '../api'
 const PhotoEditor = lazy(() => import('./PhotoEditor'))
 import { currencies } from '../preferences'
@@ -251,14 +251,7 @@ export default function Editor({ ctx, panel }: { ctx: Context; panel: Panel }) {
   const sets = draft.sets || []
   const plan = kind === 'workouts' && draft.status === 'Planned'
   const actual = kind === 'workouts' && !!mark(row, 'plan')
-  const folders = [
-    ...new Set(
-      rows
-        .filter((r) => r.kind === 'notes')
-        .map((r) => mark(r, 'folder'))
-        .filter(Boolean),
-    ),
-  ]
+  const folders = noteFolders(rows)
   function update(i: number, value: Partial<SetLog>) {
     patch({ sets: sets.map((s, j) => (i === j ? { ...s, ...value } : s)) })
   }
@@ -409,6 +402,11 @@ export default function Editor({ ctx, panel }: { ctx: Context; panel: Panel }) {
         )}
       </PanelFrame>
     )
+  const photoEditor = (
+    <Suspense fallback={<small>Preparing image editor…</small>}>
+      <PhotoEditor price={cost} processing={processing} row={draft} setPhoto={setPhoto} patch={patch} />
+    </Suspense>
+  )
   return (
     <PanelFrame title={title} ctx={{ ...ctx, close }}>
       <form
@@ -533,17 +531,7 @@ export default function Editor({ ctx, panel }: { ctx: Context; panel: Panel }) {
                   )}
                 </>
               )}
-              {photoFirst && (
-                <Suspense fallback={<small>Preparing image editor…</small>}>
-                  <PhotoEditor
-                    price={cost}
-                    processing={processing}
-                    row={draft}
-                    setPhoto={setPhoto}
-                    patch={patch}
-                  />
-                </Suspense>
-              )}
+              {photoFirst && photoEditor}
               {kind !== 'budgets' &&
                 !(kind === 'drinks' && draft.category === 'Water') &&
                 field(
@@ -1010,17 +998,8 @@ export default function Editor({ ctx, panel }: { ctx: Context; panel: Panel }) {
                     'wishes',
                     'discoveries',
                     'notes',
-                  ].includes(kind)) && (
-                  <Suspense fallback={<small>Preparing image editor…</small>}>
-                    <PhotoEditor
-                      price={cost}
-                      processing={processing}
-                      row={draft}
-                      setPhoto={setPhoto}
-                      patch={patch}
-                    />
-                  </Suspense>
-                )}
+                  ].includes(kind)) &&
+                photoEditor}
               {kind === 'captures' && draft.ocr && text('ocr', 'Recognized text')}
             </>
           )}

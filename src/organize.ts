@@ -30,6 +30,15 @@ export function mark(row: Entry, key: Key) {
   }
   return ''
 }
+export function noteFolders(rows: Entry[]) {
+  const folders = new Set<string>()
+  for (const row of rows) {
+    if (row.kind !== 'notes') continue
+    const folder = mark(row, 'folder')
+    if (folder) folders.add(folder)
+  }
+  return [...folders]
+}
 export const plainTags = (row: Entry) => (row.tags || '').replace(marker, '')
 export function changeTag(row: Entry, key: Key, value: string) {
   const tags = (row.tags || '').replace(marker, (part, name) => (name === key ? '' : part)).trim()

@@ -48,6 +48,11 @@ export function useJourney(quiet: boolean, dialog: boolean) {
   }, [quiet, dialog])
 }
 
+export function resetFollow(stage: HTMLElement | null) {
+  stage?.style.removeProperty('--follow-x')
+  stage?.style.removeProperty('--follow-y')
+}
+
 export function useCamera(
   stageRef: RefObject<HTMLDivElement | null>,
   gesture: RefObject<Gesture>,
@@ -72,10 +77,7 @@ export function useCamera(
       else if (!aim) aim = destination(gesture.current)
       const focus = aim ?? { x: 0, y: 0 }
       const input = gesture.current
-      if (p > 0 && stage.style.getPropertyValue('--follow-y')) {
-        stage.style.removeProperty('--follow-x')
-        stage.style.removeProperty('--follow-y')
-      }
+      if (p > 0 && stage.style.getPropertyValue('--follow-y')) resetFollow(stage)
       if (p > 0 && (input.hover || input.pulse)) {
         input.hover = false
         input.pulse = 0

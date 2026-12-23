@@ -10,7 +10,7 @@ import {
   type PointerEvent,
 } from 'react'
 import { ArrowDown } from 'lucide-react'
-import { useCamera } from './journey'
+import { resetFollow, useCamera } from './journey'
 import type { Gesture } from './OrbScene'
 
 const OrbScene = lazy(() => import('./OrbScene'))
@@ -59,8 +59,7 @@ export function Orb({ reduced }: { reduced: boolean }) {
     const stage = ref.current
     return () => {
       window.clearTimeout(releaseTimer.current)
-      stage?.style.removeProperty('--follow-x')
-      stage?.style.removeProperty('--follow-y')
+      resetFollow(stage)
     }
   }, [reduced])
   useEffect(() => {
@@ -90,10 +89,7 @@ export function Orb({ reduced }: { reduced: boolean }) {
   useCamera(ref, gesture, reduced)
 
   const enabled = active && requested && !reduced && !lost
-  function settle() {
-    ref.current?.style.removeProperty('--follow-x')
-    ref.current?.style.removeProperty('--follow-y')
-  }
+  const settle = () => resetFollow(ref.current)
   function follow(e: PointerEvent<HTMLDivElement>) {
     if (reduced || !e.isPrimary || window.scrollY > 12) return
     const stage = e.currentTarget

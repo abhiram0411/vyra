@@ -1,15 +1,9 @@
 import { useState } from 'react'
-import { blank, parseMoney, money, rounded, type Entry } from '../model'
+import { blank, displayDate, parseMoney, money, rounded, type Entry } from '../model'
 import type { Context } from '../workspace'
 import { dailyValues, workoutMetrics, healthMetrics, type Metric } from './activity'
 import { foods } from './foods'
 
-const displayDate = (date: string) =>
-  new Date(date + 'T12:00Z').toLocaleDateString('en-GB', {
-    day: 'numeric',
-    month: 'short',
-    timeZone: 'UTC',
-  })
 export function Trends({ ctx, day }: { ctx: Context; day: string }) {
   const { page, rows, profile } = ctx
   const finance = page === 'Finance'

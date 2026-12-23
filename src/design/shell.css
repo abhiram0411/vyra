@@ -446,9 +446,6 @@
   letter-spacing: -0.055em;
   font-weight: 800;
 }
-.workspace .sidebar .rail-active {
-  display: none;
-}
 .workspace .sidebar nav button[aria-current='page'] svg {
   stroke-width: 2.25;
 }

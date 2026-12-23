@@ -4,7 +4,7 @@ import { Cart, MemoryTools, memoryType } from './LibraryTools'
 import { SessionLog } from './WorkoutClock'
 import { duration, elapsed } from './activity'
 import './organizer.css'
-import { changeTag, mark, plainTags, resting, locked, performance } from '../organize'
+import { changeTag, mark, noteFolders, plainTags, resting, locked, performance } from '../organize'
 import { reminders } from '../preferences'
 import { ToolButton, Goals, Wishlist } from './Tools'
 import { Week, PlanActions } from './Week'
@@ -664,14 +664,7 @@ export default function Module({ ctx }: { ctx: Context }) {
   const [limit, more] = useState(24)
   const [tab, pick] = useState('All')
   const [folder, chooseFolder] = useState('')
-  const folders = [
-    ...new Set(
-      rows
-        .filter((r) => r.kind === 'notes')
-        .map((r) => mark(r, 'folder'))
-        .filter(Boolean),
-    ),
-  ].sort()
+  const folders = noteFolders(rows).sort()
   const [rail, setRail] = useState(true)
   const shelf = ['Wardrobe', 'Shopping', 'Entertainment', 'Inbox'].includes(page)
   const Symbol = icons[page]
