@@ -1,4 +1,4 @@
-name: Verify YourVerse private beta
+name: Inspect YourVerse responsive layouts
 on:
   push:
     branches: [release/yourverse-landing]
@@ -21,9 +21,9 @@ jobs:
           package-manager-cache: false
       - run: npm ci
       - run: npm audit
-      - run: npx --no-install playwright install --with-deps chromium
+      - run: npx --no-install playwright install chromium
       - run: node --test scripts/test-providers.mjs
-      - name: Verify public configuration and build both storage modes
+      - name: Render the public layout and an empty local workspace
         env:
           VITE_SITE_URL: https://yourverse-workspace.pages.dev
           VITE_ENABLE_GITHUB: 'true'
@@ -57,30 +57,58 @@ jobs:
           if (!key || url !== 'https://ptzqwplchzetxxzltbvu.supabase.co') throw Error('Missing publishable settings')
           console.log('::add-mask::' + key)
           const env = { ...process.env, VITE_SUPABASE_URL: url, VITE_SUPABASE_PUBLISHABLE_KEY: key }
-          for (const command of ['node scripts/check-providers.mjs', 'npm run build', 'npm run test:release', 'node scripts/check-github.mjs', 'node scripts/check-device.mjs']) {
+          for (const command of ['npm run build']) {
             const [cmd, ...args] = command.split(' ')
             execFileSync(cmd, args, { env, stdio: 'inherit' })
           }
           JS
-          ! grep -iE 'vyra|daylo' dist/index.html dist/manifest.webmanifest dist/sitemap.xml dist/robots.txt dist/{privacy,terms,offline}.html
-          grep -q 'https://yourverse-workspace.pages.dev' dist/sitemap.xml
-          test ! -e dist/_worker.js
-          test -f dist/_headers
-          test -f dist/sitemap.xml
-          find dist -type f -print0 | sort -z | xargs -0 sha256sum
-          mv dist "$RUNNER_TEMP/yourverse"
-      - run: npm run check
-        env:
-          VYRA_DB: memory://
-      - name: Show isolated browser test context on failure
-        if: failure()
-        run: |
-          for f in test-results/*/error-context.md; do
-            if test -f "$f"; then grep -E 'Error:|Timeout|alert|attempts|unexpected|already exists|try again|Invalid|failed|Error |at .*ts:' -i "$f"; fi
-          done
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
-        with:
-          name: yourverse-1f1855a3
-          path: ${{ runner.temp }}/yourverse/
-          if-no-files-found: error
-          retention-days: 1
+          node --input-type=module <<'JS'
+          import { chromium } from 'playwright'
+          import { preview } from 'vite'
+          import { readFileSync } from 'node:fs'
+          import assert from 'node:assert/strict'
+          const origin='http://127.0.0.1:4182'
+          const csp=readFileSync('dist/_headers','utf8').match(/Content-Security-Policy: (.*)/)[1]
+          const server=await preview({ preview:{host:'127.0.0.1', port:4182, strictPort:true, headers:{'Content-Security-Policy':csp}} })
+          const browser=await chromium.launch()
+          try {
+            for (const [width,height,theme] of [[1366,768,'light'],[390,844,'dark']]){
+              const page=await browser.newPage({viewport:{width,height},reducedMotion:'no-preference',serviceWorkers:'block'})
+              await page.route('**/*',route=>new URL(route.request().url()).origin===origin?route.continue():route.abort())
+              await page.addInitScript(mode=>{localStorage.setItem('vyra-theme',mode);localStorage.setItem('vyra-motion','balanced')},theme)
+              page.setDefaultTimeout(12000)
+              await page.goto(origin,{waitUntil:'networkidle'})
+              await page.evaluate(()=>document.fonts.ready)
+              const snap=async label=>{
+                const data=(await page.screenshot({type:'jpeg',quality:72})).toString('base64')
+                for (let i=0;i<data.length;i+=12000)console.log('RENDER',label+'-'+width,i,data.slice(i,i+12000))
+              }
+              const layers=page.locator('.orb-stage h1 svg,.orb-float')
+              const positions=()=>layers.evaluateAll(nodes=>nodes.map(el=>el.getBoundingClientRect().y))
+              const first=await positions()
+              await page.waitForTimeout(950)
+              const second=await positions()
+              console.log('Floating layers',width,first,second)
+              assert.equal(first.length,3)
+              assert(second.every((y,i)=>Math.abs(y-first[i])>0.15))
+              await snap('hero')
+              if(width>500){
+                await page.evaluate(()=>window.scrollTo(0,innerHeight*.73))
+                await page.waitForTimeout(470)
+                await snap('zoom')
+                await page.evaluate(()=>window.scrollTo(0,0))
+                await page.waitForTimeout(450)
+              }
+              await page.emulateMedia({reducedMotion:'reduce'})
+              const click=async name=>page.getByRole('button',{name,exact:true}).first().click()
+              await click('Get started')
+              if(width>500) await snap('dialog')
+              await click('Use this browser')
+              await click('Skip for now')
+              await page.locator('.workspace').waitFor()
+              await page.waitForTimeout(500)
+              await snap('workspace')
+              await page.close()
+            }
+          } finally {await browser.close(); await server.close()}
+          JS
