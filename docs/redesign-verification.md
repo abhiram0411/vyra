@@ -23,7 +23,7 @@ The interactive landing page and workspace motion are a branch candidate based o
 
 ## RELEASE-16 · 16 December 2026
 
-The owner subsequently authorized deployment of UI-06. Cloudflare Pages confirmed `7a4b289` on the [production site](https://vyra-workspace.pages.dev/). See [the release record](agent-progress.md) for production-specific measurements, live route checks and remaining limits. The earlier branch-only scope below describes the development review.
+The owner subsequently authorized deployment of UI-06. Cloudflare Pages confirmed `7a4b289` on the the former production site. See [the release record](agent-progress.md) for production-specific measurements, live route checks and remaining limits. The earlier branch-only scope below describes the development review.
 
 ## UI-06 · 16 December 2026 · feature/ui-redesign
 

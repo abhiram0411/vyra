@@ -2,27 +2,19 @@
 
 ## Current deployment · YourVerse
 
-**YourVerse is live · 19 December 2026.** The owner approved the private beta release. Cloudflare Pages serves commit `63863ef90b7f94a88003150781da6145b9f419a8` at [the existing origin](https://vyra-workspace.pages.dev/) in deployment `02567f94-c1a5-4c00-9dd9-317efff9664e`. The [Node 24 release checks](https://github.com/abhiram0411/vyra/actions/runs/50448933870) and [live route checks](https://github.com/abhiram0411/vyra/actions/runs/50449843852) passed. Public registration remained closed. The rollback deployment is `d3d02945-dbd2-4c88-be99-4beeb0efda34` (Daylo).
+**[YourVerse](https://yourverse-workspace.pages.dev/) · 23 December 2026.** Cloudflare Pages project `yourverse-workspace` serves [application commit `1f1855a3`](https://github.com/abhiram0411/yourverse/commit/1f1855a3d64abb8c7c79a03187eeea3d828c09fb) from `feature/ui-redesign` in deployment `d15f46a9-a454-4980-ba89-3df8375242d9`. The Pages production branch label is `main`. [Node 24 release checks](https://github.com/abhiram0411/yourverse/actions/runs/51394661197) and [live checks](https://github.com/abhiram0411/yourverse/actions/runs/51396246512) passed. Public registration is closed. The active sign-in callback is `https://yourverse-workspace.pages.dev/app`.
 
-The production label in Pages remains main. The GitHub source branch is feature/ui-redesign. The deployment contains only static assets and generated headers. See [the release log](agent-progress.md) for test scope and limitations.
-
-## Previous deployment · Daylo
-
-**Daylo is live · 17 December 2026.** Cloudflare Pages deployed source commit `4198e09` to [the private beta](https://vyra-workspace.pages.dev/) as deployment `d3d02945-dbd2-4c88-be99-4beeb0efda34`. GitHub and existing-member email options rendered. Live browser-only mode opened the workspace and passed Calendar Month, Week and Day checks, narrow layout and the theme toggle. Hosted sign-in was simulated during release testing. The registration check reported closed before deployment. Rollback target is deployment `b52689b9-2086-43dc-8ab9-698045d8d12d`.
-
-## Previous deployment · RELEASE-16
-
-The production source for RELEASE-16 was `7a4b289` from `feature/ui-redesign` on Pages project `vyra-workspace`. For rollback of this release, use the previous verified production deployment `214625ed-62b3-433f-95e7-e5affab6f590` from `6026595`. It includes browser mode, GitHub, existing-member email and all three Google verification files. Recheck the live shell, private-route headers and provider settings after any approved rollback. The RELEASE-11 rollback reference later in this runbook is historical.
+The previous deployment on this same site was `68192970-7ecb-4cf7-8818-51002d9dfbec`. Keep the retired site at HTTP 404. Its retirement files in `ops/retired-origin/` belong only on the retired project. Browser-only data stays with its original browser and origin. The active site uses the existing Supabase database and private storage.
 
 ## Boundaries
 
 The development server uses the PostgreSQL engine in PGlite, a local authentication adapter and local image bytes. It has no connection to hosted users. Its isolated Playwright instance uses an in-memory database. Use a fresh database for a new schema or explicitly migrate an existing test database after a backup. Do not point multiple processes at one data directory.
 
-The production build uses Supabase OAuth PKCE, PostgreSQL, a private Storage bucket and the Supabase Edge Function `vyra-account`. The Vite development password endpoint is excluded. The service worker caches an explicit list of public assets and an offline notice. It does not queue writes, store API responses or replay payments. User data in memory is discarded on sign-out. Device-level theme and motion settings persist.
+The production build uses Supabase OAuth PKCE, PostgreSQL, a private Storage bucket and the Supabase Edge Function `yourverse-account`. The Vite development password endpoint is excluded. The service worker caches an explicit list of public assets and an offline notice. It does not queue writes, store API responses or replay payments. User data in memory is discarded on sign-out. Device-level theme and motion settings persist.
 
 ## Current hosted project
 
-The dedicated VYRA project was empty on enrollment. Supabase recorded 001 and 002 together in `20261214060237_vyra_core_and_invite_only_storage` and 003 in `20261214061055_isolate_privileged_mutations`. Do not replay them on the provisioned project. On a new empty Supabase project, use a transaction for the first two scripts so admission cannot briefly open. Apply 003 and verify function grants before any test accounts. The `vyra` schema must stay outside exposed API schemas. Read access uses invoker views and owner RLS. Writes require version checks with authenticated roles and explicit ownership in the privileged implementation. The three internal tables intentionally have no end-user policies.
+The dedicated YourVerse project was empty on enrollment. Supabase recorded 001 and 002 together in `20261214060237_vyra_core_and_invite_only_storage` and 003 in `20261214061055_isolate_privileged_mutations`. Do not replay them on the provisioned project. On a new empty Supabase project, use a transaction for the first two scripts so admission cannot briefly open. Apply 003 and verify function grants before any test accounts. The `vyra` schema must stay outside exposed API schemas. Read access uses invoker views and owner RLS. Writes require version checks with authenticated roles and explicit ownership in the privileged implementation. The three internal tables intentionally have no end-user policies.
 
 The `vyra.admission` table is empty by default. With migration 005 and public_open false, only an approved GitHub email and provider ID pair can enroll. The trigger serializes the 50-member maximum. Allow only consenting test identities and remove their admission entries when testing ends. Email remains enabled at the provider level. Do not expose public email registration or password flows. The app also enforces 500 entries, 100 media reservations and 10 MiB per account, 1 MiB per image and up to 100 mutation batches per minute. These are ceilings, not a capacity guarantee. Inspect usage and halt invitations well before provider limits.
 
@@ -57,17 +49,17 @@ No email signup is requested. Migration 005 rejects new non-GitHub identities. I
 
 ## Browser edition on Cloudflare Pages
 
-The public browser edition restores the original interface from 1cc2add. This target is separate from the invitation-only hosted account release above. It serves only static content. Use the "Use this browser" action on a personal device. All entries and images stay in IndexedDB in the browser profile for this exact origin. Closing the workspace returns to the public page. Anyone who can use the same browser profile can reopen the data without a password. Do not use shared computers or save sensitive data. Private windows, storage eviction and clearing site data can remove it. Export a copy from Settings regularly. Exports are plaintext. Clearing the workspace deletes its stored entries and photos. Appearance preferences remain separate.
+The active production build offers both storage modes. The standalone browser build below is for isolated testing. Browser entries and images stay in IndexedDB at the address where the user created them.
 
 From the repository root with the locked packages installed, run
 
 ```sh
-VITE_DEVICE_ONLY=true VITE_SUPABASE_URL= VITE_SUPABASE_PUBLISHABLE_KEY= VITE_SITE_URL=https://vyra-workspace.pages.dev npm run build
+VITE_DEVICE_ONLY=true VITE_SUPABASE_URL= VITE_SUPABASE_PUBLISHABLE_KEY= VITE_SITE_URL= npm run build
 npm run test:release
 node scripts/check-device.mjs
 ```
 
-Supply only the generated static dist files and the generated _headers configuration to Pages Direct Upload on project vyra-workspace, production branch main. Record the SHA of the source checkpoint on feature/mvp. Exclude Functions and external bindings. No credentials are required in the deployed files. Confirm the deployment reports success, verify the canonical URL and deep links, and retain the last verified deployment for rollback. Do not replace this origin with an account-only version that makes local records inaccessible. Keep a way to access and export browser data before enabling a cloud migration. No automatic upload or migration is authorized.
+Use a disposable local profile for browser edition tests. Publish the dual-mode pilot build on the approved production origin only.
 
 The normal development and hosted builds use their existing adapters. Leave VITE_DEVICE_ONLY unset for those targets. The independent local account suite continues to exercise PostgreSQL ownership and linked writes. The browser edition has no public registration or cloud account data. Verify OAuth, storage, deletion and remaining launch gates separately before allowing hosted enrollment.
 
@@ -77,16 +69,16 @@ The current pilot keeps the browser edition at the same origin. A tab that alrea
 
 The hosted project has migrations 001 through 006. Only the specifically approved GitHub account may register. The admission row binds the lowercase invited email and immutable numeric GitHub provider ID. Provider metadata comes from Supabase Auth. An identity trigger checks auth.identities during signup. No invitation details belong in Git or the public site. Removing an invitation blocks new enrollments and does not remove an existing user. Keep providers other than GitHub and Email disabled and public enrollment closed. Do not grant a second invitation without explicit permission.
 
-The pilot uses a Supabase Edge Function named vyra-account. Deploy the three files in supabase/functions/vyra-account together using the Deno import map. It uses the built-in Supabase server environment, with no administrative key in Pages or the browser. JWT verification is in the handler via Auth getUser before admin operations. The legacy gateway JWT check is disabled to support asymmetric signing. Do not remove the handler check. CORS accepts only https://vyra-workspace.pages.dev. Destructive requests require recent OAuth. The fallback Cloudflare Pages Function imports the same handler and is unused by the pilot.
+The pilot uses a Supabase Edge Function named yourverse-account. Deploy the three files in supabase/functions/yourverse-account together using the Deno import map. It uses the built-in Supabase server environment, with no administrative key in Pages or the browser. JWT verification is in the handler via Auth getUser before admin operations. The legacy gateway JWT check is disabled to support asymmetric signing. Do not remove the handler check. CORS accepts only https://yourverse-workspace.pages.dev. Destructive requests require recent OAuth. The fallback Cloudflare Pages Function imports the same handler and is unused by the pilot.
 
 With the project's public Supabase URL and publishable key in the ignored production env file, build and test in a subshell.
 
 ```sh
 (
- export VITE_SITE_URL=https://vyra-workspace.pages.dev VITE_ENABLE_GITHUB=true VITE_ENABLE_GOOGLE=false VITE_ENABLE_EMAIL=true
+ export VITE_SITE_URL=https://yourverse-workspace.pages.dev VITE_ENABLE_GITHUB=true VITE_ENABLE_GOOGLE=false VITE_ENABLE_EMAIL=true
  export VITE_BROWSER_OPTION=true VITE_DEVICE_ONLY=false VITE_EDGE_ACCOUNT=true
  npm run build && npm run test:release && node scripts/check-github.mjs && node scripts/check-device.mjs
 )
 ```
 
-Upload the public dist assets and _headers through Cloudflare Pages Direct Upload. Never include environment files or server code. The local callback check intercepts provider requests and tests PKCE, cancellation, retry and logout. Live provider authorization requires the invited account holder. Use only the official origin for sign-in. Use verified dual-mode deployment fb0e5b2c-b367-47b0-b3e8-ece1efcdf42f as the RELEASE-11 rollback target. A rollback does not delete browser or hosted data.
+Upload the public dist assets and _headers through Cloudflare Pages Direct Upload. Never include environment files or server code. The local callback check intercepts provider requests and tests PKCE, cancellation, retry and logout. Live provider authorization requires the invited account holder. Use only the official origin for sign-in. Release rollback references are listed above. A rollback leaves browser and hosted records intact.

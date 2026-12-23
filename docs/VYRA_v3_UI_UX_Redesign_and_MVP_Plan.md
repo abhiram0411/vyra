@@ -16,7 +16,7 @@
 | What stays | Real records, the two independent storage modes for users, working auth, the knot, the wordmark, accessibility, private enrollment and the ₹0 cost ceiling. |
 | First proof | Six paired phone and desktop designs, both themes and one complete capture journey. The first proposed code slice adds no runtime library. |
 
-**Working baseline** — [Handoff branch at 149d942](https://github.com/abhiram0411/vyra/tree/149d942) · [Deployed source at 6026595](https://github.com/abhiram0411/vyra/tree/6026595) · [V2 requirements](https://github.com/abhiram0411/vyra/blob/149d942/VYRA.md) · [Handoff](https://github.com/abhiram0411/vyra/blob/149d942/PROJECT_HANDOFF.md) · [Development rules](https://github.com/abhiram0411/vyra/blob/149d942/AGENTS.md)
+**Working baseline** — [Handoff branch at 149d942](https://github.com/abhiram0411/yourverse/tree/149d942) · [Deployed source at 6026595](https://github.com/abhiram0411/yourverse/tree/6026595) · [V2 requirements](https://github.com/abhiram0411/yourverse/blob/149d942/VYRA.md) · [Handoff](https://github.com/abhiram0411/yourverse/blob/149d942/PROJECT_HANDOFF.md) · [Development rules](https://github.com/abhiram0411/yourverse/blob/149d942/AGENTS.md)
 
 The name **3.0** identifies the proposed experience. The v2 specification still governs data, privacy, accessibility, performance and engineering. The supplied `VYRA_v2_MVP.md` matched the repository brief byte for byte at review. Recheck the current branch before implementation.
 
@@ -348,7 +348,7 @@ Preserve these in the backlog. Do not put disabled promotional tiles or mock int
 
 ### 10.1 Where to change the existing project
 
-Paths are relative to the [reviewed repository root](https://github.com/abhiram0411/vyra/tree/149d942). Keep the current boundaries. Split a file only when a distinct component or repeated behaviour needs its own tests.
+Paths are relative to the [reviewed repository root](https://github.com/abhiram0411/yourverse/tree/149d942). Keep the current boundaries. Split a file only when a distinct component or repeated behaviour needs its own tests.
 
 | Existing location | Change in place | Preserve |
 | --- | --- | --- |
