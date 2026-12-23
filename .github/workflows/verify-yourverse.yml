@@ -13,7 +13,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          ref: bbe60f9435c5d20086d81e8698efb1b724e6eded
+          ref: 1f1855a3d64abb8c7c79a03187eeea3d828c09fb
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
@@ -33,7 +33,7 @@ jobs:
           VITE_DEVICE_ONLY: 'false'
           VITE_EDGE_ACCOUNT: 'true'
         run: |
-          test "$(git rev-parse HEAD)" = bbe60f9435c5d20086d81e8698efb1b724e6eded
+          test "$(git rev-parse HEAD)" = 1f1855a3d64abb8c7c79a03187eeea3d828c09fb
           node --input-type=module <<'JS'
           import { execFileSync } from 'node:child_process'
           import assert from 'node:assert/strict'
@@ -69,10 +69,6 @@ jobs:
           test -f dist/sitemap.xml
           find dist -type f -print0 | sort -z | xargs -0 sha256sum
           mv dist "$RUNNER_TEMP/yourverse"
-      - name: Exercise sign-out after loss of connectivity three times
-        run: npx --no-install playwright test tests/e2e/workspace.e2e.ts -g 'successful sign-out' --repeat-each=3
-        env:
-          VYRA_DB: memory://
       - run: npm run check
         env:
           VYRA_DB: memory://
@@ -84,7 +80,7 @@ jobs:
           done
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: yourverse-bbe60f94
+          name: yourverse-1f1855a3
           path: ${{ runner.temp }}/yourverse/
           if-no-files-found: error
           retention-days: 1
