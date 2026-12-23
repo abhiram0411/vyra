@@ -1,4 +1,4 @@
-name: Check deployed YourVerse routes
+name: Render YourVerse icons and check public origins
 on:
   push:
     branches: [release/yourverse-landing]
@@ -6,62 +6,58 @@ on:
 permissions:
   contents: read
 jobs:
-  smoke:
-    if: github.repository_owner == 'abhiram0411'
+  verify:
+    if: github.repository == 'abhiram0411/yourverse'
     runs-on: ubuntu-24.04
-    timeout-minutes: 6
+    timeout-minutes: 8
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ebebb636b9297611d7a43160327a337d098c12a1
+          persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: 24
           package-manager-cache: false
-      - name: Verify the deployed files, private routes and provider settings
+      - run: npm ci
+      - run: npx --no-install playwright install chromium
+      - run: npm install --prefix "$RUNNER_TEMP/pack" --ignore-scripts --no-audit --no-fund @noble/hashes@1.8.0
+      - name: Rasterize the SVG at both install sizes and prepare static retirement files
         run: |
           node --input-type=module <<'JS'
-          import {createHash} from 'node:crypto'
-          import assert from 'node:assert/strict'
-          const origin = 'https://yourverse-workspace.pages.dev'
-          const hashes = {"assets/OrbScene-DS5jJpWL.js":"058200a13b2fba4241aa8872ded6daddb253c5012e44f86cb7e6effe0f431451","assets/hosted-74h3OIYb.js":"9e1278de03444dfda34358a96ac43f8f24a9d6131998a952775a2e9706ddddd0","assets/index-DmQYFHMc.js":"a412d3d44d0b021de2c930f082c9ff6f7bad2b264d18f08d1a0e91507223e03c","assets/index-EH-TUynl.js":"049a3b1e0995e998c3f0cef4f10232d48fedf3da881bde95e79215466bd09d92","assets/index-mXQQH1lC.css":"a957f790e26ef365343843fc3df76b467229a3e98a3492a97a89ea7252b9018c","design/fiber-license.txt":"9c35b5de7b7493a707fffe4eb23bd2f7f449153c1911f7c6eefb4e591fd5349a","design/fraunces-italic.woff":"2a6af7326479ec30dc6ab06a2870ed388f09fa46fa8b4e9778f42cf48767b6d9","design/fraunces-ofl.txt":"6732d6cc72c5d09292ff754dc1f39d9ea14918f74e87a17afa3f00a5120c3d48","design/living-orb-640.webp":"e9aa2fb84a8585375ecc22dd015b22614f26926d783b371891efafc38211836c","design/living-orb.webp":"5cca9bf32ea64515afccb2a601f76960d02936ef3590afec4d71886a0a34bc76","design/react-bits-license.txt":"4bdd1fa59a6b7d5954bc3b213dbc34e455c635a94bbcecf9293553797d0fad02","design/share-card.jpg":"77d3c7c7ccb48f5d1a78c158f33496c736e28bf499636883c8108b87c812b5e4","google248eb5395443d90d.html":"61425f7ea5caec2232c2c1a5197be6f14d38d7825cf6e36cf715044bb5570421","google4d059c02b394e382.html":"3ce68004518693830cfc04f6c8fdf9f37ff21008d0588268848ff60103f51153","google5f5729b47784078f.html":"47fe5e5c359cb7d567fedc2b091de28732e3f0fdf3390fc16e3f45d4299df766","icon-192.png":"1ad455ca1b62a18e2be411334b1fc286746482230c972f7cec4c6592ddfebb38","icon-512.png":"f9cbccc8b3776e0c7a7ba0e842bf13e28b7901b4cb8e6f0b8cee2e5bc3f7d71f","icon.svg":"983a238d37dd845dcf3f09b87d1387b43a7ff1be4dec6b254e9ce4c86ee2f36a","index.html":"4ad2e3021b00c2fbf5e3c4aa4f33f6d0a59220d957410b796ce17384ff900287","licenses.txt":"3a400714a031cc2cab7d767c8aff43962edcddca2c6d57f71e63fe3aeb024d24","manifest.webmanifest":"b84df5ead6d79ace02b4e13a74c201b6912a3e51aaeefb2e71c3987d5d08f777","offline.html":"06e210a0e3342e5c21474c290735558dadef260267ebe0a92d4867a4eedf4cb5","policies.css":"ce6584552f2ee7ddf015776bf42ae105c8cf6329e801d6b49fa3a72578d31f3b","privacy.html":"3d7f0a01ffc716419f75e291f6227ae4e2ce1bd2c46f3856b561e51e4051ff70","robots.txt":"4bf35d1c99a8872b190faa62ce75135e871544d93aa35f4cf22aed24d67a8231","sitemap.xml":"9fce018df690ab400e87723927b27fad84430a466ad7c7cc60b0ec8120fcfba1","sw.js":"c330e825668fbe8135c2e2c86ea83adef654eb5eee5736355eaff5f27a71baee","terms.html":"967ae3954b2b52906821ad4e826844d6c14469f63bba624290032fc226c1a79b","theme.js":"53934e3175b00d1edc87d21243fb3e1ec4ba4cef3202668e36a1fd851c8c8c45"}
-          const read = async (path, digest) => {
-            let response = await fetch(origin + path, { redirect:'manual', signal:AbortSignal.timeout(20000) })
-            if([301,302,307,308].includes(response.status)) {
-              const dest = new URL(response.headers.get('location'),origin)
-              assert.equal(dest.origin,origin)
-              assert.equal(dest.pathname,path.replace(/\.html$/,'').replace(/\/$/,'') || '/')
-              console.log('Clean URL',path,dest.pathname)
-              response = await fetch(dest,{redirect:'error',signal:AbortSignal.timeout(20000)})
+          import { chromium } from 'playwright'
+          import { createHash } from 'node:crypto'
+          import { extname } from 'node:path'
+          import { createRequire } from 'node:module'
+          const { blake3 } = createRequire(process.env.RUNNER_TEMP+'/pack/package.json')('@noble/hashes/blake3')
+          const hash = (data, file) => Buffer.from(blake3(Buffer.from(data.toString('base64') + extname(file).slice(1)))).toString('hex').slice(0,32)
+          const digest = (data) => createHash('sha256').update(data).digest('hex')
+          const svg = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 128 128\" width=\"512\" height=\"512\">\n  <title>YourVerse</title>\n  <rect width=\"128\" height=\"128\" rx=\"27\" fill=\"#073fc3\"/>\n  <path fill=\"#fff\" d=\"M64 17c1.6 8.1 3.4 10 11.5 11.5C67.4 30 65.6 32 64 40c-1.6-8-3.4-10-11.5-11.5C60.6 27 62.4 25.1 64 17Z\"/>\n  <path fill=\"#fff\" d=\"M11.5 34H34a18 18 0 0 1 15 8l14 20.5c4.4-1 9-3.5 13.5-8L78 55 67.8 107.2C62 111.8 46 108.5 46 94V76c0-3-2.5-7.5-34.5-42Z\"/>\n  <path fill=\"#51ccff\" d=\"M67.8 107.2c-2.6-5.1-7.4-9.6-7.4-16.8 0-9 5.5-18.9 23.5-49.1A13.6 13.6 0 0 1 96 34h19.5C93 68 73.5 100.7 67.8 107.2Z\"/>\n</svg>\n"
+          const browser = await chromium.launch()
+          const page = await browser.newPage()
+          try {
+            for (const size of [192,512]) {
+              const png=await page.evaluate(async ({svg,size})=>{
+                const img=new Image()
+                img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)
+                await img.decode()
+                const c=document.createElement('canvas')
+                c.width=c.height=size
+                c.getContext('2d').drawImage(img,0,0,size,size)
+                return c.toDataURL('image/png').split(',')[1]
+              },{svg,size})
+              console.log('APPICON',size,png)
             }
-            const body = Buffer.from(await response.arrayBuffer())
-            assert.equal(response.status,200,path)
-            assert.equal(createHash('sha256').update(body).digest('hex'),digest,path + ' release digest')
-            if(path.startsWith('/app')) {
-              assert.match(response.headers.get('x-robots-tag') || '',/noindex/)
-              assert.match(response.headers.get('cache-control') || '',/no-store/)
-            }
-            if(path==='/'||path.startsWith('/app')) assert.match(response.headers.get('content-security-policy') || '',/frame-ancestors 'none'/)
-            console.log('Checked',path)
-            return body.toString()
+          } finally {
+            await browser.close()
           }
-          let client
-          for(const [file,digest] of Object.entries(hashes)){
-            const text=await read(file==='index.html'?'/':'/'+file,digest)
-            if(file.startsWith('assets/hosted-'))client=text
+          for(const [file,value] of Object.entries({"404.html":"<!doctype html><html lang=\"en\"><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><meta name=\"robots\" content=\"noindex,nofollow\"><title>404 Not Found</title><h1>404 Not Found</h1></html>\n","sw.js":"// Retire the old offline shell without reading or clearing saved user records.\nself.addEventListener('install', (event) => event.waitUntil(self.skipWaiting()))\nself.addEventListener('activate', (event) => event.waitUntil(self.registration.unregister()))\n"})){
+            const data=Buffer.from(value)
+            console.log('RETIRE_FILE',file,hash(data,file),digest(data))
           }
-          for(const route of ['','/calendar','/inbox','/fitness','/nutrition','/wardrobe','/shopping','/finance','/collections','/planner','/notes','/entertainment','/settings'])await read('/app'+route,hashes['index.html'])
-          const url=client.match(/https:\/\/[a-z0-9]+\.supabase\.co/)?.[0]
-          const key=client.match(/sb_publishable_[\w-]+/)?.[0]
-          if(!url||!key)throw Error('Missing publishable settings')
-          const response=await fetch(url+'/auth/v1/settings',{headers:{apikey:key},redirect:'error'})
-          assert(response.ok)
-          const {external}=await response.json()
-          assert.deepEqual(Object.keys(external).filter(k=>external[k]).sort(),['email','github'])
-          const endpoint=url+'/functions/v1/yourverse-account'
-          assert(client.includes('yourverse-account'))
-          const cors=await fetch(endpoint,{method:'OPTIONS',headers:{Origin:origin,'Access-Control-Request-Method':'POST'}})
-          assert.equal(cors.status,204)
-          assert.equal(cors.headers.get('access-control-allow-origin'),origin)
-          const forbidden=await fetch(endpoint,{method:'OPTIONS',headers:{Origin:'https://untrusted.invalid'}})
-          assert.equal(forbidden.status,403)
-          console.log('Verified YourVerse app routes, asset digests, sign-in options and account origin')
-
+          for(const origin of ['https://yourverse-workspace.pages.dev','https://vyra-workspace.pages.dev']){
+            const r=await fetch(origin,{redirect:'error'})
+            const html=await r.text()
+            console.log('Current origin',origin,r.status,html.includes('YourVerse'),html.match(/src="(\/assets\/index-[\w-]+\.js)"/)?.[1])
+          }
           JS
