@@ -61,7 +61,7 @@ function App() {
     root.dataset.motion = effective
     document
       .querySelector('meta[name="theme-color"]')
-      ?.setAttribute('content', dark ? '#140b18' : '#fff5ef')
+      ?.setAttribute('content', dark ? '#070f20' : '#f5f9ff')
   }, [effective, dark])
   const look = {
     dark,

@@ -461,18 +461,18 @@ html[data-motion='reduced'] *::after {
 }
 .shelf .entry[data-kind='shows'] .open-detail {
   background:
-    radial-gradient(ellipse at 88% 110%, #ce2469 0%, transparent 45%),
-    linear-gradient(145deg, #571333, #260e25);
+    radial-gradient(ellipse at 88% 110%, #1b69cd 0%, transparent 45%),
+    linear-gradient(145deg, #163d80, #0b1e3c);
   min-height: 154px;
   padding: 18px;
   border-radius: 14px;
   align-items: end;
   color: #fff;
   font-size: 1.6rem;
-  text-shadow: 0 2px 5px #310c22;
+  text-shadow: 0 2px 5px #061127;
 }
 .shelf .entry[data-kind='shows'] .open-detail span {
-  color: #ff84ae;
+  color: #84c9ff;
 }
 .shelf .entry .photo-stack {
   padding: 6px;

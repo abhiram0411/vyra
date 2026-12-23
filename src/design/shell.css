@@ -415,7 +415,7 @@
   isolation: isolate;
   overflow: hidden;
   color: var(--poster-text);
-  background: linear-gradient(115deg, var(--poster), color-mix(in srgb, var(--poster), #270a33 63%));
+  background: linear-gradient(115deg, var(--poster), color-mix(in srgb, var(--poster), #06132c 63%));
   min-height: 162px;
 }
 .dashboard .next-item::after {

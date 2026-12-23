@@ -1,6 +1,6 @@
 # YourVerse
 
-[Open the deployed beta on Cloudflare Pages](https://vyra-workspace.pages.dev) · The invited owner can choose **Sign in → Continue with GitHub**. **Use this browser** keeps a separate workspace in the current browser profile. Export a backup before clearing site data. Public enrollment is closed.
+[Open YourVerse](https://yourverse-workspace.pages.dev) · The invited owner can choose **Sign in → Continue with GitHub**. **Use this browser** keeps a separate workspace in the current browser profile. Export a backup before clearing site data. Public enrollment is closed.
 
 YourVerse is an invitation-only personal organizer built with React 19, Vite, PostgreSQL and Supabase. The development app works without cloud credentials. The account build uses Supabase OAuth and never enables development passwords. The [browser edition](docs/release.md#browser-edition-on-cloudflare-pages) keeps records on a personal device without an account.
 

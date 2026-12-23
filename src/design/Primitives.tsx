@@ -34,23 +34,10 @@ export const icons: Record<Page, LucideIcon> = {
   Settings,
 }
 
-export function Daymark({ size = 38, single = false }: { size?: number; single?: boolean }) {
-  return (
-    <svg viewBox="0 0 64 64" width={size} height={size} aria-hidden="true">
-      <g fill="none" stroke="currentColor" strokeWidth="5" transform="rotate(-18 32 32)">
-        <circle cx="32" cy="32" r="26" />
-        <ellipse cx="32" cy="32" rx="11" ry="26" />
-        <path d="M6 32h52" />
-      </g>
-      <circle cx="56" cy="16" r="5" fill={single ? 'currentColor' : 'var(--signal)'} />
-    </svg>
-  )
-}
-
 export function Brand() {
   return (
     <span className="brand">
-      <Daymark />
+      <img src="/icon.svg" width="38" height="38" alt="" />
       YourVerse
     </span>
   )

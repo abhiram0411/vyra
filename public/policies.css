@@ -16,22 +16,31 @@ h2 {
   margin-top: 2rem;
   font-size: 1.2rem;
 }
+nav a:first-child {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 750;
+  letter-spacing: -0.04em;
+  text-decoration: none;
+  vertical-align: middle;
+}
 a {
   text-underline-offset: 0.18em;
 }
 :root {
-  color: #260e25;
-  background: #fff5ef;
+  color: #0b1e3c;
+  background: #f5f9ff;
 }
 a {
-  color: #b80f50;
+  color: #134fc3;
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    color: #fff1e4;
-    background: #140b18;
+    color: #e6f1ff;
+    background: #070f20;
   }
   a {
-    color: #ff84ae;
+    color: #84c9ff;
   }
 }

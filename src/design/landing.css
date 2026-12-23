@@ -6,39 +6,14 @@
   src: url('/design/fraunces-italic.woff') format('woff');
 }
 .landing {
-  --bg: #f5f9ff;
-  --surface: #fff;
-  --elevated: #e1ebf9;
-  --text: #0b1e3c;
-  --muted: #394f6d;
-  --accent: #134fc3;
-  --signal: #19a6ff;
-  --tint: #daeaff;
-  --on-accent: white;
-  --focus: #1249a5;
-  --border: #c7d6e8;
-  --control: #7486a2;
   --paper: #f6faff;
-  --apricot: #94dcff;
-  --guava: #4272dc;
+  --ice: #94dcff;
+  --azure: #4272dc;
   --demo: #081a3b;
   --nav-height: 90px;
   container-type: inline-size;
   background: var(--bg);
   color: var(--text);
-}
-:root[data-theme='dark'] .landing {
-  --bg: #070f20;
-  --surface: #101e36;
-  --elevated: #1b2b48;
-  --text: #e6f1ff;
-  --muted: #bbcee9;
-  --accent: #84c9ff;
-  --on-accent: #071932;
-  --tint: #132e57;
-  --border: #334a6d;
-  --control: #7791b9;
-  --focus: #a3ddff;
 }
 .landing-nav,
 .landing .hero,
@@ -60,16 +35,6 @@
 }
 .landing-nav nav > *:hover {
   color: var(--accent);
-}
-.landing .tone-btn[data-tone='light'] .tone-track {
-  background:
-    radial-gradient(circle at 77% 37%, white 1.3px, transparent 1.9px),
-    radial-gradient(circle at 67% 61%, #a8e5ff 1.5px, transparent 2.2px),
-    linear-gradient(115deg, #195bc3, #082351 80%);
-}
-.landing .tone-btn[data-tone='light'] .tone-thumb {
-  color: var(--accent);
-  background: var(--surface);
 }
 .landing .hero {
   isolation: isolate;
@@ -150,7 +115,12 @@
   touch-action: pan-y pinch-zoom;
   -webkit-touch-callout: none;
 }
-.orb-art::before {
+.orb-float {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.orb-float::before {
   content: '';
   position: absolute;
   inset: 4.6%;
@@ -242,7 +212,7 @@
   display: block;
   margin-bottom: 24px;
   font-weight: 520;
-  color: var(--apricot);
+  color: var(--ice);
 }
 #connections {
   position: relative;
@@ -264,6 +234,25 @@
 .journey[data-phase='start'] .connections {
   pointer-events: none;
 }
+/* A steady hit area keeps taps and the scroll camera independent of the artwork. */
+@keyframes float-globe {
+  0%, 100% {
+    translate: -0.45% 1.55%;
+    rotate: -0.85deg;
+  }
+  50% {
+    translate: 0.45% -1.55%;
+    rotate: 0.85deg;
+  }
+}
+@keyframes float-type {
+  0%, 100% {
+    translate: 0 -4.6%;
+  }
+  50% {
+    translate: 0 4.6%;
+  }
+}
 @keyframes arrive {
   from {
     scale: 0.92;
@@ -280,6 +269,24 @@
   .landing[data-quiet='false'] .orb-art {
     animation: arrive 0.68s var(--motion-exit);
     transform-origin: 50% 50%;
+  }
+  .landing[data-quiet='false'] .orb-float {
+    animation: float-globe 6.6s ease-in-out -1.25s infinite;
+    transform: translate3d(var(--follow-x, 0px), var(--follow-y, 0px), 0);
+    transition: transform 460ms var(--motion-exit);
+  }
+  .landing[data-quiet='false'] .orb-stage h1 svg {
+    animation: float-type 7.4s ease-in-out -1s infinite;
+    transform: translate3d(calc(-0.72 * var(--follow-x, 0px)), calc(-0.88 * var(--follow-y, 0px)), 0);
+    transition: transform 610ms var(--motion-exit);
+  }
+  .landing[data-quiet='false'] .orb-stage h1 span:last-child svg {
+    animation-delay: -4.7s;
+    transition-duration: 520ms;
+  }
+  .landing[data-quiet='false'] .orb-stage[data-active='false'] :is(.orb-float, h1 svg),
+  .landing[data-quiet='false'] .journey:is([data-phase='zoom'], [data-phase='open']) :is(.orb-float, h1 svg) {
+    animation-play-state: paused;
   }
   .landing[data-quiet='false'] .story-controls h3 span {
     display: inline-block;
@@ -323,7 +330,7 @@
 .story-copy h2 em {
   font-style: normal;
   display: block;
-  color: var(--apricot);
+  color: var(--ice);
 }
 .story-copy p,
 .directory-head p {
@@ -350,12 +357,12 @@
   inset: 0;
   border-radius: var(--radius);
   z-index: -1;
-  background: var(--guava);
+  background: var(--azure);
   transform: translateX(3%) rotate(5deg);
   transition: transform 420ms var(--motion-across);
 }
 .story-stack::before {
-  background: var(--apricot);
+  background: var(--ice);
   transform: translateX(-3%) rotate(-6deg);
 }
 .story-stack[data-story='1']::before {
@@ -554,7 +561,7 @@
   overflow: hidden;
   aspect-ratio: 3/1;
   border-radius: 8px;
-  background: linear-gradient(172deg, var(--guava), var(--apricot) 68%, var(--paper));
+  background: linear-gradient(172deg, var(--azure), var(--ice) 68%, var(--paper));
 }
 .coast i {
   display: block;
@@ -710,7 +717,7 @@
     font-size: 1.1rem;
     gap: 4px;
   }
-  .landing-nav .brand svg {
+  .landing-nav .brand img {
     width: 25px;
   }
   .landing-nav .sign-in {

@@ -112,39 +112,39 @@ function createRim(cx: number, cy: number, returning: boolean) {
     return node
   }
   const veins = add('path', {
-    fill: '#170919',
-    stroke: '#170919',
+    fill: '#061127',
+    stroke: '#061127',
     'stroke-width': '1.5',
     'stroke-linejoin': 'round',
   })
   const glints = add('path', {
     fill: 'none',
-    stroke: returning ? '#ffe2a9' : '#ff9daf',
+    stroke: returning ? '#e1f7ff' : '#80ceff',
     'stroke-width': '0.8',
   })
   const outline = add('path', {
     fill: 'none',
-    stroke: '#170919',
+    stroke: '#061127',
     'stroke-width': '7',
     'stroke-linejoin': 'round',
   })
   const bevel = add('path', {
     fill: 'none',
-    stroke: returning ? '#ffb131' : '#b61050',
+    stroke: returning ? '#51bbff' : '#134fc3',
     'stroke-width': '2',
     transform: 'translate(-0.6,-1)',
     'stroke-linejoin': 'round',
   })
   const shine = add('path', {
     fill: 'none',
-    stroke: returning ? '#ffffff' : '#ffa3bd',
+    stroke: returning ? '#ffffff' : '#b4deff',
     'stroke-width': '0.9',
     transform: 'translate(-0.6,-2)',
     'stroke-linejoin': 'round',
   })
   const drops = Array.from({ length: 9 }, () => [
-    add('circle', { fill: '#170919', stroke: '#ff769e' }),
-    add('circle', { fill: '#fff5ef' }),
+    add('circle', { fill: '#061127', stroke: '#62baff' }),
+    add('circle', { fill: '#f5f9ff' }),
   ])
   document.body.append(svg)
   return {

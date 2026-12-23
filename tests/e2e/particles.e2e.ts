@@ -4,6 +4,7 @@ import { button, fits, test } from './helpers'
 test.use({ hasTouch: true, viewport: { width: 390, height: 844 }, reducedMotion: 'no-preference' })
 
 test('touch wakes the globe without extra rotation or playback controls', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('vyra-motion', 'balanced'))
   await page.goto('/')
   const art = page.locator('.orb-art')
   await expect(art).toBeVisible()
@@ -11,11 +12,20 @@ test('touch wakes the globe without extra rotation or playback controls', async 
   await expect(art.locator('img')).toBeVisible()
   await expect(page.locator('.orb-stage').getByRole('button')).toHaveCount(0)
   await art.tap({ position: { x: 122, y: 160 } })
+  const moved = () =>
+    page.locator('.orb-float, .orb-stage h1 svg').evaluateAll((nodes) =>
+      nodes.every((node) => Math.abs(new DOMMatrix(getComputedStyle(node).transform).m42) > 1),
+    )
+  await expect.poll(moved).toBe(true)
   await expect(page.locator('.orb-art[data-ready=true] canvas')).toBeVisible({ timeout: 15000 })
   await expect(page.locator('.orb-stage').getByRole('button')).toHaveCount(0)
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await expect(art.locator('canvas')).toHaveCount(0)
   await expect(art.locator('img')).toHaveCSS('opacity', '1')
+  for (const layer of await page.locator('.orb-float, .orb-stage h1 svg').all()) {
+    await expect(layer).toHaveCSS('animation-name', 'none')
+    await expect(layer).toHaveCSS('transform', 'none')
+  }
   await fits(page)
 })
 
@@ -123,9 +133,45 @@ test.describe('desktop module explorer', () => {
 test.describe('desktop globe', () => {
   test.use({ hasTouch: false, viewport: { width: 1366, height: 768 } })
 
-  test('only dots near the cursor move and the wordmark stays in place', async ({ page }) => {
+  test('the globe and both words float before interaction and follow in opposite directions', async ({
+    page,
+  }) => {
     await page.addInitScript(() => localStorage.setItem('vyra-motion', 'balanced'))
     await page.goto('/')
+    const layers = page.locator('.orb-stage h1 svg, .orb-float')
+    await expect(layers).toHaveCount(3)
+    await expect(page.locator('.orb-stage')).toHaveAttribute('data-active', 'true')
+    const positions = () =>
+      layers.evaluateAll((els) => els.map((el) => getComputedStyle(el).translate))
+    const initial = await positions()
+    await expect
+      .poll(async () => (await positions()).every((y, i) => y !== initial[i] && y !== 'none'))
+      .toBe(true)
+    await expect(page.locator('.orb-art canvas')).toHaveCount(0)
+    const first = (await layers.first().boundingBox())!
+    await page.mouse.move(first.x + first.width * 0.35, first.y + first.height * 0.5)
+    const offsets = () =>
+      layers.evaluateAll((els) =>
+        els.map((el) => new DOMMatrix(getComputedStyle(el).transform).m41),
+      )
+    await expect
+      .poll(async () => {
+        const [your, verse, globe] = await offsets()
+        return your > 4 && verse > 4 && globe < -5
+      })
+      .toBe(true)
+    await page.mouse.move(1, 1)
+    await expect.poll(offsets).toEqual([0, 0, 0])
+    await expect(page.locator('.orb-art canvas')).toHaveCount(0)
+  })
+
+  test('the particle response stays local to the pointer on the floating globe', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('vyra-motion', 'balanced'))
+    await page.goto('/')
+    // Isolate the shader from the whole-layer motion measured in the previous test.
+    await page.addStyleTag({
+      content: '.orb-float, .orb-stage h1 svg { animation:none!important; transform:none!important; transition:none!important }',
+    })
     const heading = page.getByRole('heading', { name: 'YourVerse', exact: true })
     await expect(heading).toBeVisible()
     await expect(heading).toHaveCSS('pointer-events', 'none')
@@ -143,7 +189,7 @@ test.describe('desktop globe', () => {
     const before = await frame()
     const title = await heading.boundingBox()
     await page.mouse.move(1, 1)
-    // Compare the pixels of the full rendered globe, including any CSS transforms.
+    // Compare the pixels of the full rendered globe.
     const changedRadius = async () =>
       page.evaluate(
         async (frames) => {

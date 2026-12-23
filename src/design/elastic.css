@@ -28,7 +28,7 @@
     html:is([data-motion='balanced'], [data-motion='cinematic']):not(:has([data-motion-paused='true'])) {
       :is(button:enabled, a[href], summary):not(.tone-btn, .skip, [aria-disabled='true']):hover {
         animation: spring-control 230ms ease-in-out;
-        :is(svg.lucide, .brand svg, .icon-btn > svg) {
+        :is(svg.lucide, .brand img, .icon-btn > svg) {
           transform-origin: center;
           animation: spring-icon 290ms ease-in-out;
         }
