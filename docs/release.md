@@ -1,4 +1,6 @@
-# Release and recovery runbook
+# YourVerse release and recovery
+
+The active site is [YourVerse](https://yourverse-workspace.pages.dev/). Use the [current release runbook](https://github.com/abhiram0411/yourverse/blob/feature/ui-redesign/docs/release.md) on `feature/ui-redesign`. The former site returns HTTP 404. The following notes document the old checkpoint and its storage boundaries.
 
 ## Boundaries
 
@@ -8,7 +10,7 @@ The production build uses Supabase OAuth PKCE, PostgreSQL, a private Storage buc
 
 ## Current hosted project
 
-The dedicated VYRA project was empty on enrollment. Supabase recorded 001 and 002 together in `20261214060237_vyra_core_and_invite_only_storage` and 003 in `20261214061055_isolate_privileged_mutations`. Do not replay them on the provisioned project. On a new empty Supabase project, use a transaction for the first two scripts so admission cannot briefly open. Apply 003 and verify function grants before any test accounts. The `vyra` schema must stay outside exposed API schemas. Read access uses invoker views and owner RLS. Writes require version checks with authenticated roles and explicit ownership in the privileged implementation. The three internal tables intentionally have no end-user policies.
+The dedicated project was empty on enrollment. Supabase recorded 001 and 002 together in `20261214060237_vyra_core_and_invite_only_storage` and 003 in `20261214061055_isolate_privileged_mutations`. Do not replay them on the provisioned project. On a new empty Supabase project, use a transaction for the first two scripts so admission cannot briefly open. Apply 003 and verify function grants before any test accounts. The `vyra` schema must stay outside exposed API schemas. Read access uses invoker views and owner RLS. Writes require version checks with authenticated roles and explicit ownership in the privileged implementation. The three internal tables intentionally have no end-user policies.
 
 The `vyra.admission` table is empty by default. Only lowercase, explicitly approved GitHub or Google provider emails can enroll. The trigger serializes the 50-member maximum. Allow only consenting test identities and remove their admission entries when testing ends. Do not enable public email or password flows. The app also enforces 500 entries, 100 media reservations and 10 MiB per account, 1 MiB per image and up to 100 mutation batches per minute. These are ceilings, not a capacity guarantee. Inspect usage and halt invitations well before provider limits.
 
@@ -36,12 +38,12 @@ The public browser edition restores the original interface from 1cc2add. This ta
 From the repository root with the locked packages installed, run
 
 ```sh
-VITE_DEVICE_ONLY=true VITE_SUPABASE_URL= VITE_SUPABASE_PUBLISHABLE_KEY= VITE_SITE_URL=https://vyra-workspace.pages.dev npm run build
+VITE_DEVICE_ONLY=true VITE_SUPABASE_URL= VITE_SUPABASE_PUBLISHABLE_KEY= VITE_SITE_URL="${VITE_SITE_URL:?Set an approved test origin}" npm run build
 npm run test:release
 node scripts/check-device.mjs
 ```
 
-Supply only the generated static dist files and the generated _headers configuration to Pages Direct Upload on project vyra-workspace, production branch main. Record the SHA of the source checkpoint on feature/mvp. Exclude Functions and external bindings. No credentials are required in the deployed files. Confirm the deployment reports success, verify the canonical URL and deep links, and retain the last verified deployment for rollback. Do not replace this origin with an account-only version that makes local records inaccessible. Keep a way to access and export browser data before enabling a cloud migration. No automatic upload or migration is authorized.
+The archived release used only static dist files and the generated _headers configuration on Pages. For an approved test deployment, record the source SHA. Exclude Functions and external bindings. No credentials are required in the deployed files. Confirm the deployment reports success, verify the canonical URL and deep links, and retain the last verified deployment for rollback. Do not replace this origin with an account-only version that makes local records inaccessible. Keep a way to access and export browser data before enabling a cloud migration. No automatic upload or migration is authorized.
 
 The normal development and hosted builds use their existing adapters. Leave VITE_DEVICE_ONLY unset for those targets. The independent local account suite continues to exercise PostgreSQL ownership and linked writes. The browser edition has no public registration or cloud account data. Verify OAuth, storage, deletion and remaining launch gates separately before allowing hosted enrollment.
 
@@ -51,13 +53,13 @@ The current pilot keeps the browser edition at the same origin. A tab that alrea
 
 The hosted VYRA project now also has migration 004. Only the specifically approved GitHub account may register. The admission row binds the lowercase invited email and immutable numeric GitHub provider ID. Provider metadata comes from Supabase Auth. An identity trigger checks auth.identities during signup. No invitation details belong in Git or the public site. Removing an invitation blocks new enrollments and does not remove an existing user. Keep other providers and public enrollment closed. Do not grant a second invitation without explicit permission.
 
-The pilot uses a Supabase Edge Function named vyra-account. Deploy the three files in supabase/functions/vyra-account together using the Deno import map. It uses the built-in Supabase server environment, with no administrative key in Pages or the browser. JWT verification is in the handler via Auth getUser before admin operations. The legacy gateway JWT check is disabled to support asymmetric signing. Do not remove the handler check. CORS accepts only https://vyra-workspace.pages.dev. Destructive requests require recent OAuth. The fallback Cloudflare Pages Function imports the same handler and is unused by the pilot.
+The pilot uses a Supabase Edge Function named vyra-account. Deploy the three files in supabase/functions/vyra-account together using the Deno import map. It uses the built-in Supabase server environment, with no administrative key in Pages or the browser. JWT verification is in the handler via Auth getUser before admin operations. The legacy gateway JWT check is disabled to support asymmetric signing. Do not remove the handler check. CORS accepts only the retired Pages address. Destructive requests require recent OAuth. The fallback Cloudflare Pages Function imports the same handler and is unused by the pilot.
 
 With the project's public Supabase URL and publishable key in the ignored production env file, build and test in a subshell.
 
 ```sh
 (
- export VITE_SITE_URL=https://vyra-workspace.pages.dev VITE_ENABLE_GITHUB=true VITE_ENABLE_GOOGLE=false
+ export VITE_SITE_URL="${VITE_SITE_URL:?Set an approved test origin}" VITE_ENABLE_GITHUB=true VITE_ENABLE_GOOGLE=false
  export VITE_BROWSER_OPTION=true VITE_DEVICE_ONLY=false VITE_EDGE_ACCOUNT=true
  npm run build && npm run test:release && node scripts/check-github.mjs && node scripts/check-device.mjs
 )
