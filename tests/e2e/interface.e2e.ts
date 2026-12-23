@@ -1,5 +1,5 @@
 import { expect } from '@playwright/test'
-import { accessible, button, openModule, fits, signup, test } from './helpers'
+import { accessible, account, authenticate, button, openModule, fits, test } from './helpers'
 
 test('landing and registration reflow across desktop, tablet and narrow phone', async ({ page }) => {
   await page.goto('/')
@@ -38,33 +38,36 @@ test('landing and registration reflow across desktop, tablet and narrow phone', 
   await expect(open).toBeFocused()
 })
 
-for (const theme of ['light', 'dark']) {
-  test(`the ${theme} palette and logo carry through sign-in into the workspace`, async ({ page }) => {
-    await page.addInitScript((mode) => localStorage.setItem('vyra-theme', mode), theme)
-    await page.goto('/')
-    const palette = (selector: string) =>
-      page.locator(selector).first().evaluate((node) => {
-        const style = getComputedStyle(node)
-        return ['--bg', '--surface', '--text', '--accent', '--tint', '--border', '--focus'].map(
-          (key) => style.getPropertyValue(key).trim(),
-        )
-      })
+test('the logo and both palettes carry through sign-in into the workspace', async ({ page }) => {
+  const user = account()
+  const logo = '.brand img[src="/icon.svg"]'
+  const palette = (selector: string) =>
+    page.locator(selector).first().evaluate((node) => {
+      const style = getComputedStyle(node)
+      return ['--bg', '--surface', '--text', '--accent', '--tint', '--border', '--focus'].map(
+        (key) => style.getPropertyValue(key).trim(),
+      )
+    })
+  await page.goto('/')
+  for (const theme of ['light', 'dark']) {
+    if (theme === 'dark') await button(page, 'Switch to dark mode').click()
     const expected = await palette('.landing')
     expect(expected[0]).toBe(theme === 'light' ? '#f5f9ff' : '#070f20')
     await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', expected[0])
-    const logo = '.brand img[src="/icon.svg"]'
     await expect(page.locator('.landing-nav ' + logo)).toBeVisible()
     await button(page, 'Sign in').first().click()
     await expect(page.locator('.auth-panel ' + logo)).toBeVisible()
     expect(await palette('.auth-panel')).toEqual(expected)
     await page.keyboard.press('Escape')
-    await signup(page)
+    await authenticate(page, user, theme === 'light')
     await expect(page.locator('.sidebar ' + logo)).toBeVisible()
     expect(await palette('.workspace')).toEqual(expected)
     await openModule(page, 'Calendar')
     expect(await palette('.workspace')).toEqual(expected)
-  })
-}
+    await button(page, 'Sign out').click()
+    await expect(page.locator('.landing')).toBeVisible()
+  }
+})
 
 test.describe('motion on', () => {
   test.use({ reducedMotion: 'no-preference' })
