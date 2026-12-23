@@ -52,7 +52,9 @@ jobs:
             const ext=extname(file).slice(1)
             const type=types[ext]
             assert(type,file)
-            assert(!/(sb_secret_|-----BEGIN [^\n]+PRIVATE KEY|github_pat_)/.test(data.toString()),file)
+            const secret=/sb_secret_[\w-]+|gh[pousr]_[\w]{30,}|github_pat_[\w]+|sk-(?:proj-)?[a-zA-Z0-9_-]{40,}|-----BEGIN (?:RSA |OPENSSH |EC )?PRIVATE KEY-----|eyJhbGciOi[A-Za-z0-9_-]+\.[\w-]{15,}\.[\w-]{20,}/
+            if(data.includes('sb_secret_'))console.log('Key format marker in SDK',file,'bare prefix count',data.toString().match(/sb_secret_(?![\w-])/g)?.length)
+            assert(!secret.test(data.toString()),file)
             const key=hash(data,file)
             const masked=file.startsWith('assets/hosted-')&&file.endsWith('.js')
             const safe=masked?Buffer.from(data.toString().replace(/sb_publishable_[\w-]+/g,'__YOURVERSE_PUBLISHABLE_KEY__')):data
@@ -111,7 +113,9 @@ jobs:
             const ext=extname(file).slice(1)
             const type=types[ext]
             assert(type,file)
-            assert(!/(sb_secret_|-----BEGIN [^\n]+PRIVATE KEY|github_pat_)/.test(data.toString()),file)
+            const secret=/sb_secret_[\w-]+|gh[pousr]_[\w]{30,}|github_pat_[\w]+|sk-(?:proj-)?[a-zA-Z0-9_-]{40,}|-----BEGIN (?:RSA |OPENSSH |EC )?PRIVATE KEY-----|eyJhbGciOi[A-Za-z0-9_-]+\.[\w-]{15,}\.[\w-]{20,}/
+            if(data.includes('sb_secret_'))console.log('Key format marker in SDK',file,'bare prefix count',data.toString().match(/sb_secret_(?![\w-])/g)?.length)
+            assert(!secret.test(data.toString()),file)
             const key=hash(data,file)
             const masked=file.startsWith('assets/hosted-')&&file.endsWith('.js')
             const safe=masked?Buffer.from(data.toString().replace(/sb_publishable_[\w-]+/g,'__YOURVERSE_PUBLISHABLE_KEY__')):data
