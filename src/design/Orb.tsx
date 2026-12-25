@@ -127,7 +127,7 @@ export function Orb({ reduced }: { reduced: boolean }) {
     g.x = ((e.clientX - rect.left) / rect.width) * 2 - 1
     g.y = 1 - ((e.clientY - rect.top) / rect.height) * 2
     g.hover = e.pointerType === 'mouse'
-    g.pulse = 0.85
+    g.pulse = g.hover ? 2.5 : 0.85
     g.redraw?.()
   }
   function release() {

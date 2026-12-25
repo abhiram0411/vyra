@@ -95,7 +95,8 @@ function Globe({ gesture, onReady, onLost }: Props) {
     }
     const input = gesture.current
     const dt = Math.min(delta, 0.1)
-    if (!input.zooming && !input.hover) {
+    // Hold the map briefly while pointing, then keep turning under a resting cursor.
+    if (!input.zooming && !(input.hover && input.pulse > 0)) {
       globe.current!.rotation.y -= speed * dt
       input.longitude = globe.current!.rotation.y
     }

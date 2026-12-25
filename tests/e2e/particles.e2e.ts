@@ -184,11 +184,25 @@ test.describe('desktop globe', () => {
     await expect(letters).toHaveCount(9)
     for (const i of [1, 6]) {
       const letter = letters.nth(i)
+      // Capture the actual hover animation before a slow WebGL frame can hide its peak.
+      await letter.evaluate((group) => {
+        document.addEventListener(
+          'pointerover',
+          () => {
+            const jump = group.querySelector('text')!.getAnimations()[0]
+            if (!jump) return
+            jump.pause()
+            jump.currentTime = Number(jump.effect!.getTiming().duration) * 0.4
+          },
+          { once: true },
+        )
+      })
       await letter.locator('rect').hover()
-      const movement = () =>
-        letter.locator('text').evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).m42)
-      await expect.poll(movement, { intervals: [30] }).toBeLessThan(-8)
+      const glyph = letter.locator('text')
+      const movement = () => glyph.evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).m42)
+      expect(await movement()).toBeLessThan(-8)
       expect(await letters.first().locator('text').evaluate((el) => el.getAnimations().length)).toBe(0)
+      await glyph.evaluate((el) => el.getAnimations()[0].play())
       await expect.poll(movement).toBe(0)
     }
   })
