@@ -2,9 +2,9 @@
 
 ## Current deployment · YourVerse
 
-**[YourVerse](https://yourverse-workspace.pages.dev/) · 23 December 2026.** Cloudflare Pages project `yourverse-workspace` serves [application commit `1f1855a3`](https://github.com/abhiram0411/yourverse/commit/1f1855a3d64abb8c7c79a03187eeea3d828c09fb) from `feature/ui-redesign` in deployment `d15f46a9-a454-4980-ba89-3df8375242d9`. The Pages production branch label is `main`. [Node 24 release checks](https://github.com/abhiram0411/yourverse/actions/runs/51394661197) and [live checks](https://github.com/abhiram0411/yourverse/actions/runs/51396246512) passed. Public registration is closed. The active sign-in callback is `https://yourverse-workspace.pages.dev/app`.
+**[YourVerse](https://yourverse-workspace.pages.dev/) · 25 December 2026.** Cloudflare Pages project `yourverse-workspace` serves [application commit `37e1aa74`](https://github.com/abhiram0411/yourverse/commit/37e1aa7445526cdd665bdd6e45361e422af54f5f) from `feature/member-sign-in` in deployment `fc00644c-59c2-416e-8ba1-ac701f245838`. The Pages production branch label is `main`. [Node 24 release checks](https://github.com/abhiram0411/yourverse/actions/runs/51766269613) and [live checks](https://github.com/abhiram0411/yourverse/actions/runs/51767942055) passed. Public registration is closed. The active sign-in callback is `https://yourverse-workspace.pages.dev/app`. GitHub, Google and email are enabled. Apple remains disabled.
 
-The previous deployment on this same site was `68192970-7ecb-4cf7-8818-51002d9dfbec`. Keep the retired site at HTTP 404. Its retirement files in `ops/retired-origin/` belong only on the retired project. Browser-only data stays with its original browser and origin. The active site uses the existing Supabase database and private storage.
+The previous deployment on this same site was `d15f46a9-a454-4980-ba89-3df8375242d9`. Keep the retired site at HTTP 404. Its retirement files in `ops/retired-origin/` belong only on the retired project. Browser-only data stays with its original browser and origin. The active site uses the existing Supabase database and private storage.
 
 ## Boundaries
 
@@ -21,13 +21,21 @@ The `vyra.admission` table is empty by default. With migration 005 and public_op
 ## Release sequence
 
 1. Confirm owner authorization and verify free plan, spending controls and quotas in Supabase, GitHub and Cloudflare. No paid domain, card-required trial, AI binding, hosted CI runner or service upgrade is required for local verification. Run `npm ci`, `npm run check`, `npm audit` in the cloud workspace. Review failures before integration. Use cloud-local CI until GitHub Actions free minutes and spending controls are known. GitHub branch protection has not been verified.
-2. Retain both GitHub and Email in Supabase as requested by the owner. The live build offers GitHub and existing-member email sign-in. New accounts still require GitHub admission. Use the project's exact Supabase Auth callback shown by that dashboard. Keep the provider secret there. In Supabase URL configuration allow only the approved HTTPS frontend origin and its exact `/app` callback. Set VITE_ENABLE_GITHUB=true and VITE_ENABLE_GOOGLE=false. Run the read-only provider check below. Keep registration invite-only.
+2. Retain both GitHub and Email in Supabase as requested by the owner. The live build offers GitHub and existing-member email sign-in. New accounts still require GitHub admission. Use the project's exact Supabase Auth callback shown by that dashboard. Keep the provider secret there. In Supabase URL configuration allow only the approved HTTPS frontend origin and its exact `/app` callback. Enable GitHub, email and Google for the current release. Keep Apple off until configured. Run the read-only provider check below. Keep registration invite-only.
 3. Populate the Pages production environment with VITE_SUPABASE_URL, VITE_SUPABASE_PUBLISHABLE_KEY and the exact bare VITE_SITE_URL. Set VITE_EDGE_ACCOUNT=true and VITE_BROWSER_OPTION=true for the pilot. Leave Pages admin bindings unset. Never prefix the administrative key with VITE_. Do not share production credentials with branch previews. Keep `.env.production.local` ignored. A release without the site URL deliberately defaults to noindex. The build generates a canonical tag and sitemap only for a configured public site.
 4. With an authorized isolated environment, deploy only the generated static dist folder to Pages following the pilot instructions. Confirm HTTPS, deep links, headers, noindex rules, asset compression, install prompt support and service worker update behavior. The browser must make no cross-origin metadata or image fetches. Use the GitHub branch SHA for handoff. Never deploy from unresolved changes.
 5. Verify real OAuth with two unrelated, approved test users and an unapproved user. Test anonymous denial, cross-account reads, photo uploads and quota boundary behavior, logout, refresh, export, private media cleanup and account deletion. Deletion requires a recent OAuth authentication event within five minutes. Exercise server-owned storage cleanup before production, including retry after partial failure. Do not infer hosted storage behavior from the local byte-store tests.
 6. Finish accessibility, screen reader, physical Android and iOS testing, support and privacy contact details, legal review, free allowance measurements, backup drill and rollback on the isolated target. Publish only when all required checks pass and the owner approves the scope. Never promise unlimited users or uninterrupted availability.
 
-## GitHub and Email provider check
+## Sign-in providers for existing members
+
+Migration 007 (`20261225100024_existing_member_sign_in`) is installed. Keep the GitHub invitation and registration checks in 005. A new Google or Apple identity must have the same verified address as a confirmed member with an existing GitHub identity. A different Apple relay address will fail. Keep email links for current members and the recent OAuth check for deletion.
+
+Use the YourVerse Web client in Google Cloud project `yourverse-518809` with the production origin and the exact Supabase Auth callback. Google Auth Platform is in Testing. Request only basic sign-in scopes. Keep the client secret in Supabase. Keep Skip nonce checks and Allow users without an email off. The retired callback and old account function have been removed.
+
+For a future Apple launch, associate the Services ID with the approved primary App ID, configure the Supabase callback in Apple Developer and store the client secret in Supabase. Rotate it before six months. Keep the signing key private. Switch on `VITE_ENABLE_APPLE` only when configured and test with a matching verified member email.
+
+## Provider checks
 
 Run `node --test scripts/test-providers.mjs` offline. Then with the intended project origin and its browser publishable key in the ignored production environment, run `node scripts/check-providers.mjs`. This separate live check reads public Auth settings without creating a session. Stop the release on an error. Confirm the project, check Supabase Auth provider settings with the authorized administrator and repeat after any approved correction. Do not use a service key. A passing result still requires separate admission, real GitHub login and recovery evidence.
 
@@ -37,7 +45,7 @@ RELEASE-11 uses `VITE_ENABLE_EMAIL=true` on the approved private beta. Use false
 
 Before a live release, confirm that the [Supabase email template](https://supabase.com/docs/guides/auth/auth-email-passwordless) sends a working sign-in link, that the recipient is eligible under the actual mail service and quota, and that the exact HTTPS /app callback is allowed. Obtain authorization for a consenting existing member to test delivery. Open the newest link in the requesting browser profile. Confirm the same member ID and workspace, sign-out, expired-link recovery, and the separate GitHub reauthentication requirement for deletion. Do not log links or codes.
 
-No email signup is requested. Migration 005 rejects new non-GitHub identities. If a provider requires creating a new identity for an existing member, leave the option off and review the provider behavior. Do not relax the trigger or create a duplicate account. Do not enable paid SMTP or send test messages to unrelated addresses.
+No email signup is requested. Keep email account creation disabled in the client. Do not relax the trigger or create a duplicate account. Do not enable paid SMTP or send test messages to unrelated addresses.
 
 ## Recovery
 
@@ -67,7 +75,7 @@ The normal development and hosted builds use their existing adapters. Leave VITE
 
 The current pilot keeps the browser edition at the same origin. A tab that already has a browser workspace open can return to the landing screen with Close workspace. The GitHub option requires an invitation. Choosing it never imports IndexedDB data. The two storage adapters are separated by a full page load. The shared device warning still applies.
 
-The hosted project has migrations 001 through 006. Only the specifically approved GitHub account may register. The admission row binds the lowercase invited email and immutable numeric GitHub provider ID. Provider metadata comes from Supabase Auth. An identity trigger checks auth.identities during signup. No invitation details belong in Git or the public site. Removing an invitation blocks new enrollments and does not remove an existing user. Keep providers other than GitHub and Email disabled and public enrollment closed. Do not grant a second invitation without explicit permission.
+The hosted project has migrations 001 through 007. Only the specifically approved GitHub account may register. The admission row binds the lowercase invited email and immutable numeric GitHub provider ID. Provider metadata comes from Supabase Auth. An identity trigger checks auth.identities during signup. No invitation details belong in Git or the public site. Removing an invitation blocks new enrollments and does not remove an existing user. Keep public enrollment closed. Enable only GitHub, Email and Google. Do not grant a second invitation without explicit permission.
 
 The pilot uses a Supabase Edge Function named yourverse-account. Deploy the three files in supabase/functions/yourverse-account together using the Deno import map. It uses the built-in Supabase server environment, with no administrative key in Pages or the browser. JWT verification is in the handler via Auth getUser before admin operations. The legacy gateway JWT check is disabled to support asymmetric signing. Do not remove the handler check. CORS accepts only https://yourverse-workspace.pages.dev. Destructive requests require recent OAuth. The fallback Cloudflare Pages Function imports the same handler and is unused by the pilot.
 
@@ -75,7 +83,7 @@ With the project's public Supabase URL and publishable key in the ignored produc
 
 ```sh
 (
- export VITE_SITE_URL=https://yourverse-workspace.pages.dev VITE_ENABLE_GITHUB=true VITE_ENABLE_GOOGLE=false VITE_ENABLE_EMAIL=true
+ export VITE_SITE_URL=https://yourverse-workspace.pages.dev VITE_ENABLE_GITHUB=true VITE_ENABLE_GOOGLE=true VITE_ENABLE_APPLE=false VITE_ENABLE_EMAIL=true
  export VITE_BROWSER_OPTION=true VITE_DEVICE_ONLY=false VITE_EDGE_ACCOUNT=true
  npm run build && npm run test:release && node scripts/check-github.mjs && node scripts/check-device.mjs
 )
