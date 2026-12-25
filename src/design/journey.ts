@@ -7,24 +7,11 @@ function ramp(value: number, start: number, end: number) {
   return t * t * (3 - 2 * t)
 }
 
-// Use the same projected land samples as the shader. A pointer over water
-// picks the nearest coast. Without a gesture the camera aims at central India.
+// The poster starts over India. Once the globe turns, follow the nearest visible land.
 function destination(input: Gesture) {
-  const points = input.land
-  let x = 0.43,
-    y = 0.03,
-    best = Infinity
-  if (points && input.aimed) {
-    for (let i = 0; i < points.length; i += 2) {
-      const distance = (points[i] - input.x) ** 2 + (points[i + 1] - input.y) ** 2
-      if (distance < best) {
-        best = distance
-        x = points[i]
-        y = points[i + 1]
-      }
-    }
-  }
-  return { x, y }
+  const x = input.aimed ? input.x : 0.43
+  const y = input.aimed ? input.y : 0.03
+  return input.pick?.(x, y) ?? { x: 0.43, y: 0.03 }
 }
 
 export function useJourney(quiet: boolean, dialog: boolean) {
@@ -78,7 +65,8 @@ export function useCamera(
       const focus = aim ?? { x: 0, y: 0 }
       const input = gesture.current
       if (p > 0 && stage.style.getPropertyValue('--follow-y')) resetFollow(stage)
-      if (p > 0 && (input.hover || input.pulse)) {
+      if (input.zooming !== (p > 0)) {
+        input.zooming = p > 0
         input.hover = false
         input.pulse = 0
         input.redraw?.()

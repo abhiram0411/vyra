@@ -44,6 +44,12 @@ function supportsScene() {
   }
 }
 
+// Fixed hit areas keep the pointer over the letter even at the top of its jump.
+const words = [
+  { word: 'YOUR', edges: [0, 89, 185, 275, 360] },
+  { word: 'VERSE', edges: [0, 78, 145, 222, 294, 360] },
+]
+
 export function Orb({ reduced }: { reduced: boolean }) {
   const ref = useRef<HTMLDivElement>(null)
   const globe = useRef<HTMLDivElement>(null)
@@ -55,6 +61,16 @@ export function Orb({ reduced }: { reduced: boolean }) {
   const [ready, setReady] = useState(false)
   const onReady = useCallback(() => setReady(true), [])
   const onLost = useCallback(() => setLost(true), [])
+  const start = useCallback(() => {
+    if (supportsScene()) requestScene(true)
+    else setLost(true)
+  }, [])
+  useEffect(() => {
+    if (!active || reduced || requested || lost) return
+    // Paint the small poster first. A pointer can still start the scene immediately.
+    const timer = window.setTimeout(start, 700)
+    return () => window.clearTimeout(timer)
+  }, [active, reduced, requested, lost, start])
   useEffect(() => {
     const stage = ref.current
     return () => {
@@ -104,10 +120,7 @@ export function Orb({ reduced }: { reduced: boolean }) {
   }
   function point(e: PointerEvent<HTMLDivElement>) {
     if (reduced || lost || !globe.current || !e.isPrimary || window.scrollY > 12) return
-    if (!requested) {
-      if (supportsScene()) requestScene(true)
-      else setLost(true)
-    }
+    if (!requested) start()
     const rect = globe.current.getBoundingClientRect()
     const g = gesture.current
     g.aimed = true
@@ -123,6 +136,22 @@ export function Orb({ reduced }: { reduced: boolean }) {
     gesture.current.pulse = 0
     gesture.current.redraw?.()
   }
+  function jump(e: PointerEvent<SVGGElement>) {
+    if (reduced || !e.isPrimary || window.scrollY > 12) return
+    const letter = e.currentTarget.querySelector('text')
+    if (!letter || letter.getAnimations().length) return
+    letter.animate(
+      [
+        { transform: 'none' },
+        { transform: 'scale(1.05, .91)', offset: 0.12 },
+        { transform: 'translateY(-24%) scale(.96, 1.05)', offset: 0.4 },
+        { transform: 'scale(1.04, .94)', offset: 0.68 },
+        { transform: 'translateY(-5%)', offset: 0.83 },
+        { transform: 'none' },
+      ],
+      { duration: 560, easing: 'ease-in-out' },
+    )
+  }
   return (
     <div
       className="orb-stage"
@@ -136,12 +165,20 @@ export function Orb({ reduced }: { reduced: boolean }) {
       }}
     >
       <h1 aria-label="YourVerse">
-        {['Your', 'Verse'].map((word) => (
+        {words.map(({ word, edges }) => (
           <span key={word} aria-hidden="true">
             <svg viewBox="0 0 360 190" preserveAspectRatio="none" focusable="false">
-              <text x="0" y="179" textLength="360" lengthAdjust="spacingAndGlyphs">
-                {word.toUpperCase()}
-              </text>
+              {[...word].map((letter, i) => {
+                const width = edges[i + 1] - edges[i]
+                return (
+                  <g key={i} onPointerEnter={jump}>
+                    <rect x={edges[i]} width={width} height="190" fill="transparent" />
+                    <text x={edges[i]} y="179" textLength={width} lengthAdjust="spacingAndGlyphs">
+                      {letter}
+                    </text>
+                  </g>
+                )
+              })}
             </svg>
           </span>
         ))}

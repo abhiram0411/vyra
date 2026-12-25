@@ -102,7 +102,7 @@ test.describe('motion on', () => {
     })
     await page.goto('/')
     const mesh = page.locator('.orb-art[data-ready=true] canvas')
-    await expect(page.locator('canvas')).toHaveCount(0)
+    await expect(page.locator('.orb-art img')).toBeVisible()
     await page.locator('.orb-art').hover()
     await expect(mesh).toBeVisible({ timeout: 15_000 })
     const toggle = page.getByRole('button', { name: /Switch to (light|dark) mode/ })

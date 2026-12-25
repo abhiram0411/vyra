@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type RefObject } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
-import { Vector2, ShaderMaterial, BufferGeometry, Float32BufferAttribute } from 'three'
-import { particles, vertexShader, fragmentShader } from './particles'
+import { Vector2, Vector3, Points, ShaderMaterial, BufferGeometry, Float32BufferAttribute } from 'three'
+import { particles, vertexShader, fragmentShader, spacing } from './particles'
 
 export type Gesture = {
   x: number
@@ -9,8 +9,10 @@ export type Gesture = {
   hover: boolean
   pulse: number
   redraw?: () => void
-  land?: number[]
+  pick?: (x: number, y: number) => { x: number; y: number }
   aimed?: boolean
+  zooming?: boolean
+  longitude?: number
 }
 type Props = {
   gesture: RefObject<Gesture>
@@ -18,14 +20,16 @@ type Props = {
   onLost: () => void
 }
 
+const radians = Math.PI / 180
+const speed = (2 * Math.PI) / 120
+
 function Globe({ gesture, onReady, onLost }: Props) {
-  const [{ geometry, landPoints }] = useState(() => {
-    const { xyz, rgb, diameter, landPoints } = particles()
-    const geometry = new BufferGeometry()
+  const globe = useRef<Points>(null)
+  const [geometry] = useState(() => {
+    const { xyz, land } = particles()
+    return new BufferGeometry()
       .setAttribute('position', new Float32BufferAttribute(xyz, 3))
-      .setAttribute('pigment', new Float32BufferAttribute(rgb, 3))
-      .setAttribute('diameter', new Float32BufferAttribute(diameter, 1))
-    return { geometry, landPoints }
+      .setAttribute('land', new Float32BufferAttribute(land, 1))
   })
   const [material] = useState(
     () =>
@@ -33,11 +37,12 @@ function Globe({ gesture, onReady, onLost }: Props) {
         vertexShader,
         fragmentShader,
         transparent: true,
+        depthWrite: false,
         uniforms: {
           pointer: { value: new Vector2() },
           time: { value: 0 },
           strength: { value: 0 },
-          pixels: { value: 1 },
+          pitch: { value: 1 },
         },
       }),
   )
@@ -46,21 +51,40 @@ function Globe({ gesture, onReady, onLost }: Props) {
   useEffect(() => {
     const el = gl.domElement
     const input = gesture.current
-    input.land = landPoints
+    const mesh = globe.current!
+    mesh.rotation.set(16 * radians, input.longitude ?? -49 * radians, -12 * radians, 'ZXY')
+    // Pick once at the start of the zoom, using the same rotation as the visible hemisphere.
+    input.pick = (x, y) => {
+      const { position, land } = geometry.attributes
+      const point = new Vector3()
+      let target = { x, y }
+      let best = Infinity
+      for (let i = 0; i < position.count; i++) {
+        if (!land.getX(i)) continue
+        point.fromBufferAttribute(position, i).applyMatrix4(mesh.matrixWorld)
+        if (point.z <= 0) continue
+        const distance = (point.x - x) ** 2 + (point.y - y) ** 2
+        if (distance < best) {
+          best = distance
+          target = { x: point.x, y: point.y }
+        }
+      }
+      return target
+    }
     input.redraw = invalidate
     el.addEventListener('webglcontextlost', onLost)
     return () => {
-      input.land = undefined
+      input.pick = undefined
       input.redraw = undefined
       el.removeEventListener('webglcontextlost', onLost)
       geometry.dispose()
       material.dispose()
     }
-  }, [gl, gesture, invalidate, geometry, material, onLost, landPoints])
+  }, [gl, gesture, invalidate, geometry, material, onLost])
   useEffect(() => {
     camera.zoom = size.width / 2
     camera.updateProjectionMatrix()
-    uniforms.pixels.value = camera.zoom * gl.getPixelRatio()
+    uniforms.pitch.value = spacing * camera.zoom * gl.getPixelRatio()
     invalidate()
   }, [camera, gl, size, uniforms, invalidate])
   const first = useRef(true)
@@ -70,19 +94,20 @@ function Globe({ gesture, onReady, onLost }: Props) {
       onReady()
     }
     const input = gesture.current
-    const dt = Math.min(delta, 0.06)
-    const force = uniforms.strength
-    // A tap can finish before WebGL loads. Measure the ripple in rendered time
-    // and stop requesting frames once the pointer is stationary.
+    const dt = Math.min(delta, 0.1)
+    if (!input.zooming && !input.hover) {
+      globe.current!.rotation.y -= speed * dt
+      input.longitude = globe.current!.rotation.y
+    }
     input.pulse = Math.max(0, input.pulse - dt)
     const active = input.hover || input.pulse > 0.48
     uniforms.pointer.value.set(input.x, input.y)
     uniforms.time.value += dt
+    const force = uniforms.strength
     force.value += (Number(active) - force.value) * (1 - Math.exp(-dt * 16))
-    if (input.pulse || Math.abs(Number(active) - force.value) > 0.002) invalidate()
-    else force.value = Number(active)
+    if (!input.zooming || force.value > 0.002) invalidate()
   })
-  return <points geometry={geometry} material={material} />
+  return <points ref={globe} geometry={geometry} material={material} />
 }
 
 export default function OrbScene(props: Props) {

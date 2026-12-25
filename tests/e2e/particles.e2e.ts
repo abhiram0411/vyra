@@ -3,13 +3,15 @@ import { button, fits, test } from './helpers'
 
 test.use({ hasTouch: true, viewport: { width: 390, height: 844 }, reducedMotion: 'no-preference' })
 
-test('touch wakes the globe without extra rotation or playback controls', async ({ page }) => {
+test('touch moves the globe and jumps a letter without adding playback controls', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('vyra-motion', 'balanced'))
   await page.goto('/')
   const art = page.locator('.orb-art')
   await expect(art).toBeVisible()
-  await expect(art.locator('canvas')).toHaveCount(0)
   await expect(art.locator('img')).toBeVisible()
+  const firstLetter = page.locator('.orb-stage h1 g').first()
+  await firstLetter.locator('rect').tap({ force: true })
+  await expect.poll(() => firstLetter.locator('text').evaluate((el) => el.getAnimations().length)).toBe(1)
   await expect(page.locator('.orb-stage').getByRole('button')).toHaveCount(0)
   await art.tap({ position: { x: 122, y: 160 } })
   const moved = () =>
@@ -22,6 +24,8 @@ test('touch wakes the globe without extra rotation or playback controls', async 
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await expect(art.locator('canvas')).toHaveCount(0)
   await expect(art.locator('img')).toHaveCSS('opacity', '1')
+  await firstLetter.locator('rect').tap()
+  expect(await firstLetter.locator('text').evaluate((el) => el.getAnimations().length)).toBe(0)
   for (const layer of await page.locator('.orb-float, .orb-stage h1 svg').all()) {
     await expect(layer).toHaveCSS('animation-name', 'none')
     await expect(layer).toHaveCSS('transform', 'none')
@@ -147,7 +151,6 @@ test.describe('desktop globe', () => {
     await expect
       .poll(async () => (await positions()).every((y, i) => y !== initial[i] && y !== 'none'))
       .toBe(true)
-    await expect(page.locator('.orb-art canvas')).toHaveCount(0)
     const first = (await layers.first().boundingBox())!
     await page.mouse.move(first.x + first.width * 0.35, first.y + first.height * 0.5)
     const offsets = () =>
@@ -162,7 +165,32 @@ test.describe('desktop globe', () => {
       .toBe(true)
     await page.mouse.move(1, 1)
     await expect.poll(offsets).toEqual([0, 0, 0])
-    await expect(page.locator('.orb-art canvas')).toHaveCount(0)
+    await expect(page.locator('.orb-art[data-ready=true] canvas')).toBeVisible({ timeout: 15000 })
+  })
+
+  test('the map rotates without input and each letter can jump independently', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('vyra-motion', 'balanced'))
+    await page.goto('/')
+    await page.addStyleTag({
+      content: '.orb-float, .orb-stage h1 svg { animation:none!important; transform:none!important }',
+    })
+    const canvas = page.locator('.orb-art[data-ready=true] canvas')
+    await expect(canvas).toBeVisible({ timeout: 15000 })
+    await expect(page.locator('.orb-float img')).toHaveCSS('opacity', '0')
+    const clip = (await canvas.boundingBox())!
+    const first = await page.screenshot({ clip })
+    await expect.poll(async () => first.equals(await page.screenshot({ clip }))).toBe(false)
+    const letters = page.locator('.orb-stage h1 g')
+    await expect(letters).toHaveCount(9)
+    for (const i of [1, 6]) {
+      const letter = letters.nth(i)
+      await letter.locator('rect').hover()
+      const movement = () =>
+        letter.locator('text').evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).m42)
+      await expect.poll(movement, { intervals: [30] }).toBeLessThan(-8)
+      expect(await letters.first().locator('text').evaluate((el) => el.getAnimations().length)).toBe(0)
+      await expect.poll(movement).toBe(0)
+    }
   })
 
   test('the particle response stays local to the pointer on the floating globe', async ({ page }) => {
@@ -188,8 +216,8 @@ test.describe('desktop globe', () => {
     const frame = () => page.screenshot({ clip }).then((png) => png.toString('base64'))
     const before = await frame()
     const title = await heading.boundingBox()
-    await page.mouse.move(1, 1)
-    // Compare the pixels of the full rendered globe.
+    // Move inside the globe so rotation stays paused while comparing the two ripples.
+    await page.mouse.move(clip.x + clip.width * 0.525, clip.y + clip.height * 0.5)
     const changedRadius = async () =>
       page.evaluate(
         async (frames) => {

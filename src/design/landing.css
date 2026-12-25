@@ -101,6 +101,8 @@
   overflow: visible;
 }
 .orb-stage h1 text {
+  transform-box: fill-box;
+  transform-origin: center bottom;
   font:
     900 230px 'Inter Variable',
     Inter,
@@ -108,12 +110,21 @@
   letter-spacing: -0.055em;
   fill: currentColor;
 }
+.orb-stage h1 rect {
+  pointer-events: all;
+}
 .orb-art {
   width: var(--globe);
   aspect-ratio: 1;
-  pointer-events: auto;
   touch-action: pan-y pinch-zoom;
   -webkit-touch-callout: none;
+}
+.orb-art::after {
+  content: '';
+  position: absolute;
+  inset: 4%;
+  border-radius: 50%;
+  pointer-events: auto;
 }
 .orb-float {
   position: absolute;
@@ -123,10 +134,11 @@
 .orb-float::before {
   content: '';
   position: absolute;
-  inset: 4.6%;
-  background: radial-gradient(88% 88% at 27% 16%, #72bfed, #155098 35%, #051633 68%, #030d25);
+  inset: 4.2%;
+  background: radial-gradient(88% 88% at 27% 16%, #397ec3, #114590 35%, #051633 68%, #030d25);
   border-radius: 50%;
   box-shadow:
+    inset 0 0 18px 1px #77d5ff77,
     0 30px 80px -28px #224e9952,
     0 0 80px 12px #8ecfff47;
 }
@@ -266,6 +278,9 @@
   }
 }
 @media (prefers-reduced-motion: no-preference) {
+  .landing[data-quiet='false'] .orb-art[data-ready='true'] .orb-float > :is(img, div) {
+    transition: opacity 340ms ease;
+  }
   .landing[data-quiet='false'] .orb-art {
     animation: arrive 0.68s var(--motion-exit);
     transform-origin: 50% 50%;
