@@ -1,0 +1,28 @@
+name: Verify the compact planner across consecutive runs
+on:
+  push:
+    branches: [checks/phone-320]
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.repository == 'abhiram0411/yourverse'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: df4eea6b691bf8ed56301136aae57e93c0dbedab
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: npm ci
+      - run: npx --no-install playwright install chromium
+      - run: npx --no-install playwright test interface.e2e.ts --grep 'module drawer and task entry' --repeat-each=5 --trace retain-on-failure
+        env:
+          VYRA_DB: memory://
+      - if: failure()
+        run: |
+          find test-results -name error-context.md -exec tail -n 70 {} \;
