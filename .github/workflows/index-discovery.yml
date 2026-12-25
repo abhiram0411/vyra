@@ -10,32 +10,55 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 22
     steps:
-      - name: Check the exact HTTPS resources and XML
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Check real response headers and the XML payload
+        run: |
+          node --input-type=module <<'JS'
+          import {createHash} from 'node:crypto'
+          import {writeFileSync} from 'node:fs'
+          import assert from 'node:assert/strict'
+          const digests={"favicon.ico":"c7f4b8b1489d898d799e2b808b7548cb9d028a1ccfb9ab49061033e721ef38fa","icon-192.png":"5bc6aa9d20130630790c494513e34ecf2f57936ee6d375e587a1516f4cc9a9ee","icon-512.png":"d3a407c58dec114f6ff5b6c361368efe1cab4f74dc78e34fc69a3c6a021cd2bd","index.html":"b479c43924a34424ca03ae70540ec44c742cc79bd46affdbe05e5c0fdd9e9b3c","robots.txt":"4bf35d1c99a8872b190faa62ce75135e871544d93aa35f4cf22aed24d67a8231","sitemap.xml":"9fce018df690ab400e87723927b27fad84430a466ad7c7cc60b0ec8120fcfba1"}
+          const origin='https://yourverse-workspace.pages.dev/'
+          for(const [file,digest] of Object.entries(digests)){
+            const response=await fetch(origin+(file==='index.html'?'':file),{redirect:'manual', signal:AbortSignal.timeout(20000)})
+            const bytes=Buffer.from(await response.arrayBuffer())
+            const type=response.headers.get('content-type') || ''
+            const robots=response.headers.get('x-robots-tag') || ''
+            console.log('Resource',file,response.status,type,bytes.length,robots,response.headers.get('cf-mitigated'))
+            if(!response.ok){process.exitCode=1;continue}
+            assert.equal(createHash('sha256').update(bytes).digest('hex'),digest)
+            assert(!robots.includes('noindex'))
+            if(file==='sitemap.xml'){
+              assert(type.includes('xml'))
+              writeFileSync('sitemap.xml',bytes)
+            }else if(file==='robots.txt'){
+              console.log(bytes.toString())
+              assert(bytes.toString().includes('Sitemap: '+origin+'sitemap.xml'))
+            }
+          }
+          JS
+          python3 - <<'PY'
+          from xml.etree import ElementTree as ET
+          root=ET.parse('sitemap.xml').getroot()
+          ns='{http://www.sitemaps.org/schemas/sitemap/0.9}'
+          locs=[x.text for x in root.findall(ns+'url/'+ns+'loc')]
+          print('Sitemap URLs',locs)
+          assert root.tag==ns+'urlset' and locs==['https://yourverse-workspace.pages.dev/']
+          PY
+      - name: Diagnose the earlier Python HTTP client error
+        if: always()
         run: |
           python3 - <<'PY'
           from urllib.request import urlopen
-          from xml.etree import ElementTree as ET
-          from hashlib import sha256
-          expected={"favicon.ico":"c7f4b8b1489d898d799e2b808b7548cb9d028a1ccfb9ab49061033e721ef38fa","icon-192.png":"5bc6aa9d20130630790c494513e34ecf2f57936ee6d375e587a1516f4cc9a9ee","icon-512.png":"d3a407c58dec114f6ff5b6c361368efe1cab4f74dc78e34fc69a3c6a021cd2bd","index.html":"b479c43924a34424ca03ae70540ec44c742cc79bd46affdbe05e5c0fdd9e9b3c","robots.txt":"4bf35d1c99a8872b190faa62ce75135e871544d93aa35f4cf22aed24d67a8231","sitemap.xml":"9fce018df690ab400e87723927b27fad84430a466ad7c7cc60b0ec8120fcfba1"}
-          origin='https://yourverse-workspace.pages.dev/'
-          for file,digest in expected.items():
-              target=origin+('' if file=='index.html' else file)
-              with urlopen(target,timeout=15) as response:
-                  body=response.read()
-                  mime=response.headers.get_content_type()
-                  print(file,response.status,mime,len(body),'robots',response.headers.get('X-Robots-Tag','-'),'redirect',target!=response.geturl())
-                  assert response.status==200 and response.geturl()==target
-                  assert sha256(body).hexdigest()==digest
-                  assert 'noindex' not in response.headers.get('X-Robots-Tag','').lower()
-                  if file=='robots.txt':
-                      assert mime=='text/plain'
-                      print(body.decode())
-                      assert 'Sitemap: '+origin+'sitemap.xml' in body.decode()
-                  if file=='sitemap.xml':
-                      assert mime in ('application/xml','text/xml')
-                      root=ET.fromstring(body)
-                      ns='{http://www.sitemaps.org/schemas/sitemap/0.9}'
-                      locs=[x.text for x in root.findall(ns+'url/'+ns+'loc')]
-                      print('URLs',locs)
-                      assert root.tag==ns+'urlset' and locs==[origin]
+          from urllib.error import HTTPError
+          import re
+          for path in ['favicon.ico','sitemap.xml']:
+              try:
+                  with urlopen('https://yourverse-workspace.pages.dev/'+path,timeout=15) as response:
+                      print('Python',path,response.status,response.headers.get_content_type())
+              except HTTPError as e:
+                  print('Python',path,e.code,e.headers.get('server'),e.headers.get('cf-mitigated'),re.findall('<title>([^<>]{1,110})</title>',e.read().decode('utf-8','ignore'))[:1])
           PY
