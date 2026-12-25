@@ -42,14 +42,14 @@ jobs:
               const target=page.locator('.orb-art[data-ready=true] canvas')
               await target.waitFor({timeout:15000})
               await page.waitForTimeout(1100)
-              report('hero'+width,(await page.screenshot({type:'jpeg',quality:91})).toString('base64'))
+              report('hero'+width,(await page.screenshot({type:'jpeg',quality:78})).toString('base64'))
               const hit=page.locator('.orb-stage h1 rect')
               const positions=await hit.evaluateAll(rs=>rs.map(e=>{let b=e.getBoundingClientRect();return [e.nextElementSibling.textContent,document.elementFromPoint(b.x+b.width/2,b.y+b.height/2)?.tagName]}))
               console.log('Letter hit targets',JSON.stringify(positions))
               if(width>600){
-                await hit.nth(1).hover()
+                const b=await hit.nth(1).boundingBox(); await page.mouse.move(b.x+b.width/2,b.y+b.height/2)
                 await page.waitForTimeout(180)
-                report('jump',(await page.screenshot({type:'jpeg',quality:90,clip:{x:0,y:100,width:490,height:370}})).toString('base64'))
+                report('jump',(await page.screenshot({type:'jpeg',quality:81,clip:{x:0,y:100,width:490,height:370}})).toString('base64'))
               }
               await page.close()
             }

@@ -119,7 +119,7 @@
   touch-action: pan-y pinch-zoom;
   -webkit-touch-callout: none;
 }
-.orb-art::after {
+.orb-float::after {
   content: '';
   position: absolute;
   inset: 4%;
@@ -130,6 +130,11 @@
   position: absolute;
   inset: 0;
   pointer-events: none;
+}
+/* Let the exposed lettering receive events through the corners of the WebGL layer. */
+.orb-float > div,
+.orb-float canvas {
+  pointer-events: none !important;
 }
 .orb-float::before {
   content: '';
