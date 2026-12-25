@@ -61,8 +61,20 @@ const headers = [
 if (site) {
   const landing = site + '/'
   const shareImage = site + '/design/share-card.jpg'
+  const website = {
+    '@context': 'https://schema.org',
+    '@type': 'WebSite',
+    name: 'YourVerse',
+    url: landing,
+    publisher: {
+      '@type': 'Organization',
+      name: 'YourVerse',
+      url: landing,
+      logo: landing + 'icon-512.png',
+    },
+  }
   const metadata = [
-    `<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@type': 'WebSite', name: 'YourVerse', url: landing })}</script>`,
+    `<script type="application/ld+json">${JSON.stringify(website)}</script>`,
     `<link rel="canonical" href="${landing}" />`,
     `<meta property="og:url" content="${landing}" />`,
     `<meta property="og:image" content="${shareImage}" />`,

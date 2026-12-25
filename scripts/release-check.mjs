@@ -15,6 +15,15 @@ if (publicSite) {
   const landing = html.match(/<link rel="canonical" href="([^"]+)" \/>/)?.[1]
   assert(landing)
   assert.equal(new URL(landing).pathname, '/')
+  const website = JSON.parse(html.match(/<script type="application\/ld\+json">(.*?)<\/script>/)[1])
+  assert.equal(website.publisher.logo, landing + 'icon-512.png')
+  assert(html.includes('rel="icon" type="image/png" sizes="192x192" href="/icon-192.png"'))
+  for (const size of [192, 512]) {
+    const png = readFileSync(`dist/icon-${size}.png`)
+    assert.equal(png.readUInt32BE(16), size)
+    assert.equal(png.readUInt32BE(20), size)
+    if (size === 192) assert(readFileSync('dist/favicon.ico').subarray(22).equals(png))
+  }
   assert.deepEqual(
     [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((entry) => entry[1]),
     [landing],
