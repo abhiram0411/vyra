@@ -1,0 +1,45 @@
+name: Verify member sign-in
+on:
+  push:
+    branches: [checks/member-sign-in]
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.repository == 'abhiram0411/yourverse'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: npm ci
+      - run: npm audit
+      - run: npx --no-install playwright install --with-deps chromium
+      - run: node --test scripts/test-providers.mjs
+      - name: Simulate private beta sign-in in Chromium
+        env:
+          VITE_SITE_URL: https://yourverse-workspace.pages.dev
+          VITE_SUPABASE_URL: https://example.supabase.co
+          VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_fixture
+          VITE_ENABLE_GITHUB: 'true'
+          VITE_ENABLE_EMAIL: 'true'
+          VITE_BROWSER_OPTION: 'true'
+          VITE_DEVICE_ONLY: 'false'
+          VITE_EDGE_ACCOUNT: 'true'
+        run: |
+          for providers in current google both; do
+            export VITE_ENABLE_GOOGLE=false VITE_ENABLE_APPLE=false
+            if [ "$providers" != current ]; then export VITE_ENABLE_GOOGLE=true; fi
+            if [ "$providers" = both ]; then export VITE_ENABLE_APPLE=true; fi
+            npm run build
+            node scripts/check-github.mjs
+          done
+          node scripts/check-device.mjs
+      - run: npm run check
+        env:
+          VYRA_DB: memory://
