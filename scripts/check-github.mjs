@@ -20,6 +20,7 @@ try {
   let emailRequests = 0
   let verified = false
   let accept = false
+  let expectedProvider = 'github'
   let read = false
   let accountStatus = 403
   const deletions = []
@@ -84,7 +85,7 @@ try {
     if (u.pathname === '/auth/v1/authorize') {
       const p = u.searchParams
       if (
-        p.get('provider') !== 'github' ||
+        p.get('provider') !== expectedProvider ||
         p.get('redirect_to') !== origin + '/app' ||
         p.get('code_challenge_method') !== 's256'
       )
@@ -155,11 +156,41 @@ try {
   await page.goto(origin)
   await button('Get started').click()
   const signup = page.getByRole('dialog', { name: 'Create your workspace' })
+  const linked = [
+    ['google', 'Continue with Google'],
+    ['apple', 'Sign in with Apple'],
+  ]
   await signup.getByText('The beta is for adults 18 and older.', { exact: false }).waitFor()
+  for (const [, label] of linked) assert.equal(await button(label).count(), 0)
   assert.equal(await signup.getByRole('link', { name: 'Terms' }).getAttribute('href'), '/terms.html')
   assert.equal(await signup.getByRole('link', { name: 'Privacy' }).getAttribute('href'), '/privacy.html')
   await page.keyboard.press('Escape')
   await button('Sign in').click()
+  for (const [provider, label] of linked) {
+    if (process.env['VITE_ENABLE_' + provider.toUpperCase()] !== 'true') {
+      assert.equal(await button(label).count(), 0)
+      continue
+    }
+    expectedProvider = provider
+    user.app_metadata.provider = provider
+    await page.setViewportSize({ width: 320, height: 640 })
+    await button(label).click()
+    await page.getByRole('alert').waitFor()
+    assert(!read)
+    assert(await page.evaluate(() => document.body.scrollWidth <= innerWidth))
+    accept = true
+    await button(label).click()
+    await button('Modules').click()
+    await button('Sign out').waitFor()
+    assert(verified && read)
+    await button('Sign out').click()
+    await button('Get started').waitFor()
+    accept = verified = read = false
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await button('Sign in').click()
+    console.log('Simulated ' + provider + ' cancellation, PKCE, workspace and logout passed.')
+  }
+  expectedProvider = user.app_metadata.provider = 'github'
   const emailButton = button('Continue with email')
   if (process.env.VITE_ENABLE_EMAIL === 'true') {
     await page.setViewportSize({ width: 320, height: 640 })

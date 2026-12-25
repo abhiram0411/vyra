@@ -20,6 +20,12 @@ if (!response.ok) throw Error('Auth settings unavailable (HTTP ' + response.stat
 const result = z.object({ external: z.record(z.string(), z.boolean()) }).safeParse(await response.json())
 if (!result.success) throw Error('Unexpected Auth settings response. Review before release.')
 const providers = result.data.external
-if (!providers.github || !providers.email || Object.values(providers).filter(Boolean).length !== 2)
-  throw Error('Expected exactly GitHub and Email. Keep enrollment closed.')
-console.log('Auth settings advertise GitHub and Email. Verify enrollment separately.')
+const expected = ['github', 'email']
+if (env.VITE_ENABLE_GOOGLE === 'true') expected.push('google')
+if (env.VITE_ENABLE_APPLE === 'true') expected.push('apple')
+if (
+  expected.some((name) => !providers[name]) ||
+  Object.values(providers).filter(Boolean).length !== expected.length
+)
+  throw Error('Expected exactly ' + expected.join(', ') + '. Keep enrollment closed.')
+console.log('Auth settings match ' + expected.join(', ') + '. Verify enrollment separately.')

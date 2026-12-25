@@ -9,10 +9,14 @@ it('binds a private invitation to both the GitHub ID and email', async () => {
       create table vyra.admission(email text primary key);
       alter table vyra.admission enable row level security;
       alter table auth.users add column raw_app_meta_data jsonb;
-      create table auth.identities(user_id uuid references auth.users, provider text, provider_id text);
+      alter table auth.users add column email_confirmed_at timestamptz;
+      create table auth.identities(
+        user_id uuid references auth.users, provider text, provider_id text, identity_data jsonb
+      );
     `)
     await db.exec(readFileSync('supabase/migrations/004_github_admission.sql', 'utf8'))
     await db.exec(readFileSync('supabase/migrations/005_public_beta_control.sql', 'utf8'))
+    await db.exec(readFileSync('supabase/migrations/007_member_sign_in.sql', 'utf8'))
     await db.exec("insert into vyra.admission values('pilot@example.invalid','12345')")
     const register = (provider: string, id: string | null, email = 'pilot@example.invalid') =>
       db.transaction(async (tx) => {
@@ -25,12 +29,27 @@ it('binds a private invitation to both the GitHub ID and email', async () => {
       })
     await expect(register('email', '12345')).rejects.toThrow('Registration paused')
     await expect(register('google', '12345')).rejects.toThrow('Registration paused')
+    await expect(register('apple', '12345')).rejects.toThrow('Registration paused')
     await expect(register('github', '12345', 'other@example.invalid')).rejects.toThrow(
       'Registration paused',
     )
     await expect(register('github', '22222')).rejects.toThrow('Registration paused')
     await expect(register('github', null)).rejects.toThrow('Registration paused')
     await register('github', '12345', 'Pilot@example.invalid')
+    const link = (provider: string, email = 'pilot@example.invalid', verified = true) =>
+      db.query(
+        `insert into auth.identities
+         select id, $1, 'linked-id', $2::jsonb from auth.users where email='Pilot@example.invalid'`,
+        [provider, JSON.stringify({ email, email_verified: verified })],
+      )
+    await expect(link('google')).rejects.toThrow('Registration paused')
+    await db.exec('update auth.users set email_confirmed_at=now()')
+    await expect(link('google', undefined, false)).rejects.toThrow('Registration paused')
+    await expect(link('apple', 'relay@privaterelay.appleid.com')).rejects.toThrow('Registration paused')
+    await expect(link('facebook')).rejects.toThrow('Registration paused')
+    await link('google')
+    await link('apple')
+    expect((await db.query('select provider from auth.identities')).rows).toHaveLength(3)
     expect((await db.query('select user_id from vyra.members')).rows).toHaveLength(1)
     await db.exec('update vyra.registration set public_open=true')
     await register('github', '22222', 'other@example.invalid')

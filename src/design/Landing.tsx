@@ -7,13 +7,12 @@ import { pageLabel, type LandingProps, type Page } from '../contract'
 import { Brand } from './Primitives'
 import { modules, suggest } from '../model'
 import { ThemeSwitch } from './theme'
-import { device, browserOption, emailEnabled, requestEmailLink } from '../api'
+import { appleEnabled, browserOption, device, emailEnabled, googleEnabled, requestEmailLink } from '../api'
 import { ModuleExplorer } from './ModuleExplorer'
 import { Orb } from './Orb'
 import { useJourney } from './journey'
 import './landing.css'
 
-const google = import.meta.env.VITE_ENABLE_GOOGLE === 'true'
 const github = import.meta.env.VITE_ENABLE_GITHUB === 'true'
 const stories: { title: string; example: string; steps: [Page, string][] }[] = [
   {
@@ -363,9 +362,11 @@ export function Landing(props: LandingProps) {
                   ? 'This edition saves records and photos in this browser only. Anyone using this browser profile can open them. Use a personal device and export a backup before clearing site data. Browser entries stay separate from cloud accounts.'
                   : local
                     ? 'Development server. Use a test email and a unique password.'
-                    : google || github
-                      ? 'YourVerse is in limited beta. Continue with your cloud account.'
-                      : 'Hosted registration is closed.'}
+                    : login && (googleEnabled || appleEnabled)
+                      ? 'Use the same email address you use for YourVerse.'
+                      : github
+                        ? 'YourVerse is in limited beta. Continue with your cloud account.'
+                        : 'Hosted registration is closed.'}
               </Dialog.Description>
               {browser ? (
                 <button
@@ -417,26 +418,33 @@ export function Landing(props: LandingProps) {
                 </form>
               ) : (
                 <div className="stack">
-                  {google && (
-                    <button disabled={busy} onClick={() => void onAuth('google')}>
-                      Continue with Google
-                    </button>
-                  )}
                   {github && (
                     <button className="primary" disabled={busy} onClick={() => void onAuth('github')}>
                       Continue with GitHub
                     </button>
                   )}
-                  {login && emailEnabled && <EmailSignIn busy={busy} pending={setSending} />}
-                  {!login &&
-                    (github || google) &&
-                    import.meta.env.PROD &&
-                    import.meta.env.VITE_SITE_URL && (
+                  {login && googleEnabled && (
+                    <button disabled={busy} onClick={() => void onAuth('google')}>
+                      Continue with Google
+                    </button>
+                  )}
+                  {login && appleEnabled && (
+                    <>
+                      <button disabled={busy} onClick={() => void onAuth('apple')}>
+                        Sign in with Apple
+                      </button>
                       <small className="muted">
-                        The beta is for adults 18 and older. Review the {policyLink('Terms')} and{' '}
-                        {policyLink('Privacy')} policy before creating an account.
+                        Choose Share My Email with Apple so we can match your existing account.
                       </small>
-                    )}
+                    </>
+                  )}
+                  {login && emailEnabled && <EmailSignIn busy={busy} pending={setSending} />}
+                  {!login && github && import.meta.env.PROD && import.meta.env.VITE_SITE_URL && (
+                    <small className="muted">
+                      The beta is for adults 18 and older. Review the {policyLink('Terms')} and{' '}
+                      {policyLink('Privacy')} policy before creating an account.
+                    </small>
+                  )}
                   {browserOption && (
                     <>
                       <hr />

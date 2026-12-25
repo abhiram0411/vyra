@@ -1,6 +1,7 @@
 import { createClient } from '@supabase/supabase-js'
 import { SignInRequired } from './api'
 import type { Entry, Session } from './model'
+import type { OAuthProvider } from './contract'
 const url = import.meta.env.VITE_SUPABASE_URL,
   key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY
 const client = url && key ? createClient(url, key, { auth: { flowType: 'pkce' } }) : null
@@ -40,7 +41,7 @@ export async function requestEmailLink(email: string) {
   })
   if (error) throw Error('Email sign-in unavailable')
 }
-export async function oauth(provider: 'google' | 'github') {
+export async function oauth(provider: OAuthProvider) {
   if (import.meta.env.VITE_SITE_URL && location.origin !== import.meta.env.VITE_SITE_URL)
     throw Error('Open the official site to sign in.')
   check(

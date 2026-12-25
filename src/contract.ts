@@ -22,13 +22,11 @@ export interface Appearance {
   reduced: boolean
   toggleTheme: () => void
 }
+export type OAuthProvider = 'github' | 'google' | 'apple'
+export type AuthAction = 'browser' | 'login' | 'signup' | OAuthProvider
 export interface LandingProps extends Appearance {
   local: boolean
-  onAuth: (
-    mode: 'browser' | 'login' | 'signup' | 'github' | 'google',
-    email?: string,
-    password?: string,
-  ) => Promise<void>
+  onAuth: (mode: AuthAction, email?: string, password?: string) => Promise<void>
   error: string
   busy: boolean
   legal: (page: 'Privacy' | 'Terms') => void
